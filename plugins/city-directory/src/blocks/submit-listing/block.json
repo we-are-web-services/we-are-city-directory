@@ -1,0 +1,16 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "city-directory/submit-listing",
+	"title": "CD: Submission Form",
+	"category": "widgets",
+	"icon": "plus-alt",
+	"description": "The front-end listing submission form — same as the [cd_submit_listing] shortcode.",
+	"attributes": {
+		"postType": { "type": "string", "default": "" }
+	},
+	"supports": { "html": false },
+	"textdomain": "city-directory",
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php"
+}

@@ -1,0 +1,345 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Registers every directory type (post type) the admin has configured — one row per type in
+ * wp_cd_directory_types, each with its own real WordPress CPT + a "{post_type}_category" /
+ * "{post_type}_tag" taxonomy pair, mirroring GeoDirectory's Places/Events/Jobs model. This
+ * replaces the old CD_CPT, which only ever registered the single hardcoded cd_listing type —
+ * cd_listing is now just the first seeded row here (CD_DB::maybe_upgrade), with the exact
+ * same post_type key/taxonomies/table it always had, so nothing about it changes on upgrade.
+ */
+class CD_Directory_Types {
+
+	const MENU_SLUG = 'cd-directory';
+
+	public static function table_name() {
+		global $wpdb;
+		return $wpdb->prefix . 'cd_directory_types';
+	}
+
+	public static function init() {
+		add_action( 'init', array( __CLASS__, 'register_all' ) );
+		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ), 5 );
+		add_action( 'admin_post_cd_save_directory_type', array( __CLASS__, 'handle_save' ) );
+		add_action( 'admin_post_cd_delete_directory_type', array( __CLASS__, 'handle_delete' ) );
+		add_action( 'admin_post_cd_set_default_directory_type', array( __CLASS__, 'handle_set_default' ) );
+		add_action( 'before_delete_post', array( __CLASS__, 'on_delete_post' ) );
+	}
+
+	public static function all( $active_only = true ) {
+		global $wpdb;
+		$sql = 'SELECT * FROM ' . self::table_name();
+		if ( $active_only ) {
+			$sql .= ' WHERE active = 1';
+		}
+		$sql .= ' ORDER BY sort_order ASC, id ASC';
+		return $wpdb->get_results( $sql, ARRAY_A ) ?: array();
+	}
+
+	public static function get( $post_type ) {
+		global $wpdb;
+		return $wpdb->get_row(
+			$wpdb->prepare( 'SELECT * FROM ' . self::table_name() . ' WHERE post_type = %s', $post_type ),
+			ARRAY_A
+		);
+	}
+
+	public static function get_by_id( $id ) {
+		global $wpdb;
+		return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table_name() . ' WHERE id = %d', $id ), ARRAY_A );
+	}
+
+	public static function is_registered( $post_type ) {
+		return (bool) self::get( $post_type );
+	}
+
+	public static function default_post_type() {
+		global $wpdb;
+		$post_type = $wpdb->get_var( 'SELECT post_type FROM ' . self::table_name() . ' WHERE is_default = 1 AND active = 1 LIMIT 1' );
+		if ( $post_type ) {
+			return $post_type;
+		}
+		$first = self::all( true );
+		return $first ? $first[0]['post_type'] : 'cd_listing';
+	}
+
+	/**
+	 * @return array{value:string,label:string}[] Every active type as a plain option list —
+	 *         shared by CD_Shortcode_Builder and CD_Blocks so both offer identical choices.
+	 */
+	public static function select_options() {
+		return array_map(
+			static fn( $type ) => array( 'value' => $type['post_type'], 'label' => $type['name_plural'] ),
+			self::all( true )
+		);
+	}
+
+	public static function category_tax( $post_type ) {
+		return $post_type . '_category';
+	}
+
+	public static function tag_tax( $post_type ) {
+		return $post_type . '_tag';
+	}
+
+	public static function register_all() {
+		foreach ( self::all( true ) as $type ) {
+			self::register_post_type_for( $type );
+			self::register_taxonomies_for( $type );
+		}
+	}
+
+	protected static function register_post_type_for( array $type ) {
+		register_post_type(
+			$type['post_type'],
+			array(
+				'labels'       => array(
+					'name'          => $type['name_plural'],
+					'singular_name' => $type['name_singular'],
+					/* translators: %s: singular type name, e.g. "Business" */
+					'add_new_item'  => sprintf( __( 'Add New %s', 'city-directory' ), $type['name_singular'] ),
+					/* translators: %s: singular type name, e.g. "Business" */
+					'edit_item'     => sprintf( __( 'Edit %s', 'city-directory' ), $type['name_singular'] ),
+					/* translators: %s: plural type name, e.g. "Businesses" */
+					'search_items'  => sprintf( __( 'Search %s', 'city-directory' ), $type['name_plural'] ),
+				),
+				'public'       => true,
+				'has_archive'  => $type['slug'],
+				'show_in_rest' => true,
+				'menu_icon'    => $type['icon'] ?: 'dashicons-location-alt',
+				'show_in_menu' => self::MENU_SLUG,
+				'rewrite'      => array( 'slug' => $type['slug'], 'with_front' => false ),
+				'supports'     => array( 'title', 'editor', 'thumbnail', 'excerpt', 'comments', 'author' ),
+			)
+		);
+	}
+
+	protected static function register_taxonomies_for( array $type ) {
+		register_taxonomy(
+			self::category_tax( $type['post_type'] ),
+			$type['post_type'],
+			array(
+				'labels'       => array(
+					/* translators: %s: plural type name, e.g. "Businesses" */
+					'name'          => sprintf( __( '%s Categories', 'city-directory' ), $type['name_plural'] ),
+					/* translators: %s: singular type name, e.g. "Business" */
+					'singular_name' => sprintf( __( '%s Category', 'city-directory' ), $type['name_singular'] ),
+				),
+				'hierarchical' => true,
+				'show_in_rest' => true,
+				'rewrite'      => array( 'slug' => $type['slug'] . '-category' ),
+			)
+		);
+
+		register_taxonomy(
+			self::tag_tax( $type['post_type'] ),
+			$type['post_type'],
+			array(
+				'labels'       => array(
+					/* translators: %s: plural type name, e.g. "Businesses" */
+					'name'          => sprintf( __( '%s Tags', 'city-directory' ), $type['name_plural'] ),
+					/* translators: %s: singular type name, e.g. "Business" */
+					'singular_name' => sprintf( __( '%s Tag', 'city-directory' ), $type['name_singular'] ),
+				),
+				'hierarchical' => false,
+				'show_in_rest' => true,
+				'rewrite'      => array( 'slug' => $type['slug'] . '-tag' ),
+			)
+		);
+	}
+
+	public static function on_delete_post( $post_id ) {
+		if ( self::is_registered( get_post_type( $post_id ) ) ) {
+			CD_DB::delete_details( $post_id );
+		}
+	}
+
+	public static function deactivate() {
+		flush_rewrite_rules();
+	}
+
+	protected static function unique_post_type_slug( $base ) {
+		global $wpdb;
+		$base = 'cd_' . substr( $base, 0, 17 );
+		$slug = $base;
+		$i    = 2;
+		while ( $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . self::table_name() . ' WHERE post_type = %s', $slug ) ) ) {
+			$suffix = (string) $i;
+			$slug   = substr( $base, 0, 20 - strlen( $suffix ) ) . $suffix;
+			$i++;
+		}
+		return $slug;
+	}
+
+	public static function add_menu() {
+		add_menu_page(
+			__( 'City Directory', 'city-directory' ),
+			__( 'City Directory', 'city-directory' ),
+			'manage_options',
+			self::MENU_SLUG,
+			array( __CLASS__, 'render_list_page' ),
+			'dashicons-location-alt',
+			25
+		);
+		add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Directory Types', 'city-directory' ),
+			__( 'Directory Types', 'city-directory' ),
+			'manage_options',
+			self::MENU_SLUG,
+			array( __CLASS__, 'render_list_page' )
+		);
+	}
+
+	public static function render_list_page() {
+		$editing = isset( $_GET['edit'] ) ? self::get_by_id( (int) $_GET['edit'] ) : null;
+		$types   = self::all( false );
+		include CD_PLUGIN_DIR . 'templates/admin/directory-types-list.php';
+	}
+
+	public static function handle_save() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Not authorized.', 'city-directory' ) );
+		}
+		check_admin_referer( 'cd_save_directory_type' );
+
+		$id             = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0;
+		$name_singular  = sanitize_text_field( wp_unslash( $_POST['name_singular'] ?? '' ) );
+		$name_plural    = sanitize_text_field( wp_unslash( $_POST['name_plural'] ?? '' ) );
+		$slug           = sanitize_title( wp_unslash( $_POST['slug'] ?? '' ) ) ?: sanitize_title( $name_plural );
+		$icon           = sanitize_text_field( wp_unslash( $_POST['icon'] ?? '' ) ) ?: 'dashicons-location-alt';
+		$active         = ! empty( $_POST['active'] ) ? 1 : 0;
+		$archive_page_id = (int) ( $_POST['archive_page_id'] ?? 0 ) ?: null;
+		$single_page_id  = (int) ( $_POST['single_page_id'] ?? 0 ) ?: null;
+
+		if ( '' === $name_singular || '' === $name_plural || '' === $slug ) {
+			wp_die( esc_html__( 'Singular name, plural name, and slug are all required.', 'city-directory' ) );
+		}
+
+		global $wpdb;
+
+		if ( $id ) {
+			// post_type itself is immutable once created — only display/rewrite details change.
+			$wpdb->update(
+				self::table_name(),
+				array(
+					'name_singular'   => $name_singular,
+					'name_plural'     => $name_plural,
+					'slug'            => $slug,
+					'icon'            => $icon,
+					'active'          => $active,
+					'archive_page_id' => $archive_page_id,
+					'single_page_id'  => $single_page_id,
+					'updated_at'      => current_time( 'mysql' ),
+				),
+				array( 'id' => $id )
+			);
+		} else {
+			$post_type   = self::unique_post_type_slug( sanitize_key( $name_singular ) );
+			$is_first    = 0 === (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . self::table_name() );
+			$sort_order  = (int) $wpdb->get_var( 'SELECT COALESCE(MAX(sort_order), 0) FROM ' . self::table_name() ) + 1;
+
+			$wpdb->insert(
+				self::table_name(),
+				array(
+					'post_type'       => $post_type,
+					'name_singular'   => $name_singular,
+					'name_plural'     => $name_plural,
+					'slug'            => $slug,
+					'icon'            => $icon,
+					'is_default'      => $is_first ? 1 : 0,
+					'active'          => $active,
+					'sort_order'      => $sort_order,
+					'archive_page_id' => $archive_page_id,
+					'single_page_id'  => $single_page_id,
+					'created_at'      => current_time( 'mysql' ),
+					'updated_at'      => current_time( 'mysql' ),
+				)
+			);
+
+			CD_DB::create_details_table( $post_type );
+
+			$clone_from = sanitize_key( $_POST['clone_from'] ?? '' );
+			if ( $clone_from && self::get( $clone_from ) ) {
+				CD_Custom_Fields::clone_fields( $clone_from, $post_type );
+			}
+		}
+
+		// register_all() already ran on this request's own init hook, before this row
+		// existed (or before its slug/labels changed) — flush_rewrite_rules() only bakes in
+		// whatever's registered *right now* in this same request, so without re-registering
+		// this exact type first, the flush would cache rewrite rules that are missing (or
+		// stale for) the type just saved, and its archive URL would 404 until some later,
+		// unrelated request happened to trigger another flush.
+		$type = self::get_by_id( $id ) ?: self::get( $post_type );
+		self::register_post_type_for( $type );
+		self::register_taxonomies_for( $type );
+		flush_rewrite_rules();
+
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::MENU_SLUG . '&saved=1' ) );
+		exit;
+	}
+
+	public static function handle_delete() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Not authorized.', 'city-directory' ) );
+		}
+		check_admin_referer( 'cd_delete_directory_type' );
+
+		$id   = (int) ( $_POST['id'] ?? 0 );
+		$type = self::get_by_id( $id );
+		if ( ! $type ) {
+			wp_die( esc_html__( 'Directory type not found.', 'city-directory' ) );
+		}
+
+		if ( count( self::all( true ) ) <= 1 ) {
+			wp_die( esc_html__( 'You can\'t delete the only remaining directory type.', 'city-directory' ), '', array( 'back_link' => true ) );
+		}
+
+		$counts     = (array) wp_count_posts( $type['post_type'] );
+		$post_count = array_sum( $counts );
+		if ( $post_count > 0 ) {
+			wp_die(
+				esc_html__( 'This directory type still has listings assigned to it and cannot be deleted. Deactivate it instead, or move/delete its listings first.', 'city-directory' ),
+				'',
+				array( 'back_link' => true )
+			);
+		}
+
+		global $wpdb;
+		$table = CD_DB::table_name( $type['post_type'] );
+		$wpdb->query( "DROP TABLE IF EXISTS {$table}" );
+		$wpdb->delete( CD_Custom_Fields::table_name(), array( 'post_type' => $type['post_type'] ) );
+		$wpdb->delete( self::table_name(), array( 'id' => $id ) );
+
+		if ( $type['is_default'] ) {
+			$remaining = self::all( true );
+			if ( $remaining ) {
+				$wpdb->update( self::table_name(), array( 'is_default' => 1 ), array( 'id' => $remaining[0]['id'] ) );
+			}
+		}
+
+		flush_rewrite_rules();
+
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::MENU_SLUG . '&deleted=1' ) );
+		exit;
+	}
+
+	public static function handle_set_default() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Not authorized.', 'city-directory' ) );
+		}
+		check_admin_referer( 'cd_set_default_directory_type' );
+
+		global $wpdb;
+		$id = (int) ( $_POST['id'] ?? 0 );
+		$wpdb->query( 'UPDATE ' . self::table_name() . ' SET is_default = 0' );
+		$wpdb->update( self::table_name(), array( 'is_default' => 1 ), array( 'id' => $id ) );
+
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::MENU_SLUG . '&default_set=1' ) );
+		exit;
+	}
+}

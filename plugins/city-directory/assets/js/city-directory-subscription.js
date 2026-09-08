@@ -1,0 +1,177 @@
+/* global Stripe, cdSettings */
+(function () {
+	'use strict';
+
+	function restPost(endpoint, body) {
+		return fetch(cdSettings.restBase + endpoint, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': cdSettings.restNonce,
+			},
+			body: JSON.stringify(body),
+		}).then(function (response) {
+			return response.json().then(function (data) {
+				if (!response.ok) {
+					throw new Error(data.message || 'Something went wrong.');
+				}
+				return data;
+			});
+		});
+	}
+
+	function setMessage(card, text, isError) {
+		var el = card.querySelector('.cd-subscription-message');
+		el.textContent = text || '';
+		el.style.color = isError ? '#b32d2e' : '#1a7f37';
+	}
+
+	function initCard(card) {
+		var listingId = card.getAttribute('data-listing-id');
+
+		var cancelBtn = card.querySelector('.cd-cancel-subscription');
+		if (cancelBtn) {
+			cancelBtn.addEventListener('click', function () {
+				if (!window.confirm('Cancel this listing\'s subscription? It will be unpublished once canceled.')) {
+					return;
+				}
+				cancelBtn.disabled = true;
+				restPost('cancel-subscription', { listing_id: listingId })
+					.then(function () {
+						setMessage(card, 'Subscription canceled.', false);
+						setTimeout(function () { window.location.reload(); }, 1500);
+					})
+					.catch(function (err) {
+						setMessage(card, err.message, true);
+						cancelBtn.disabled = false;
+					});
+			});
+		}
+
+		var select = card.querySelector('.cd-change-package-select');
+		var preview = card.querySelector('.cd-change-package-preview');
+		var confirmBtn = card.querySelector('.cd-change-package-confirm');
+		if (select && confirmBtn) {
+			select.addEventListener('change', function () {
+				var packageId = select.value;
+				if (!packageId) {
+					preview.textContent = '';
+					confirmBtn.hidden = true;
+					return;
+				}
+				preview.textContent = 'Calculating…';
+				restPost('preview-upgrade', { listing_id: listingId, package_id: packageId })
+					.then(function (data) {
+						var amount = (data.amount_due / 100).toFixed(2);
+						var sign = data.amount_due < 0 ? 'credit of' : 'charge of';
+						preview.textContent = 'This change will result in a ' + sign + ' $' + Math.abs(amount) + ' today.';
+						confirmBtn.hidden = false;
+					})
+					.catch(function (err) {
+						preview.textContent = '';
+						setMessage(card, err.message, true);
+					});
+			});
+
+			confirmBtn.addEventListener('click', function () {
+				confirmBtn.disabled = true;
+				restPost('change-subscription', { listing_id: listingId, package_id: select.value })
+					.then(function () {
+						setMessage(card, 'Plan changed successfully.', false);
+						setTimeout(function () { window.location.reload(); }, 1500);
+					})
+					.catch(function (err) {
+						setMessage(card, err.message, true);
+						confirmBtn.disabled = false;
+					});
+			});
+		}
+
+		var upgradeSelect = card.querySelector('.cd-upgrade-select');
+		var upgradeConfirm = card.querySelector('.cd-upgrade-confirm');
+		if (upgradeSelect && upgradeConfirm) {
+			upgradeSelect.addEventListener('change', function () {
+				upgradeConfirm.disabled = !upgradeSelect.value;
+			});
+
+			upgradeConfirm.addEventListener('click', function () {
+				upgradeConfirm.disabled = true;
+				restPost('begin-upgrade', { listing_id: listingId, package_id: upgradeSelect.value })
+					.then(function () {
+						var url = new URL(window.location.href);
+						url.searchParams.set('cd_checkout', listingId);
+						window.location.href = url.toString();
+					})
+					.catch(function (err) {
+						setMessage(card, err.message, true);
+						upgradeConfirm.disabled = false;
+					});
+			});
+		}
+
+		var discardBtn = card.querySelector('.cd-discard-upgrade');
+		if (discardBtn) {
+			discardBtn.addEventListener('click', function () {
+				if (!window.confirm('Discard this upgrade attempt? Your listing will stay on the free plan.')) {
+					return;
+				}
+				discardBtn.disabled = true;
+				restPost('discard-upgrade', { listing_id: listingId })
+					.then(function () {
+						setMessage(card, 'Upgrade discarded — back on the free plan.', false);
+						setTimeout(function () { window.location.reload(); }, 1500);
+					})
+					.catch(function (err) {
+						setMessage(card, err.message, true);
+						discardBtn.disabled = false;
+					});
+			});
+		}
+
+		var updateCardBtn = card.querySelector('.cd-update-payment-method');
+		var paymentMethodBox = card.querySelector('.cd-subscription-payment-method');
+		if (updateCardBtn && paymentMethodBox) {
+			updateCardBtn.addEventListener('click', function () {
+				updateCardBtn.disabled = true;
+				restPost('update-payment-method', { listing_id: listingId })
+					.then(function (data) {
+						var stripe = Stripe(data.publishable_key);
+						var elements = stripe.elements({ clientSecret: data.client_secret });
+						elements.create('payment').mount(paymentMethodBox.querySelector('.cd-setup-element'));
+						paymentMethodBox.hidden = false;
+						updateCardBtn.hidden = true;
+
+						var setupError = paymentMethodBox.querySelector('.cd-setup-error');
+						paymentMethodBox.querySelector('.cd-setup-confirm').addEventListener('click', function () {
+							setupError.textContent = '';
+							stripe.confirmSetup({ elements: elements, redirect: 'if_required' }).then(function (result) {
+								if (result.error) {
+									setupError.textContent = result.error.message;
+									return;
+								}
+								restPost('confirm-payment-method', {
+									listing_id: listingId,
+									payment_method_id: result.setupIntent.payment_method,
+								})
+									.then(function () {
+										setMessage(card, 'Payment method updated.', false);
+										setTimeout(function () { window.location.reload(); }, 1500);
+									})
+									.catch(function (err) {
+										setMessage(card, err.message, true);
+									});
+							});
+						});
+					})
+					.catch(function (err) {
+						setMessage(card, err.message, true);
+						updateCardBtn.disabled = false;
+					});
+			});
+		}
+	}
+
+	document.addEventListener('DOMContentLoaded', function () {
+		document.querySelectorAll('.cd-subscription-card').forEach(initCard);
+	});
+})();

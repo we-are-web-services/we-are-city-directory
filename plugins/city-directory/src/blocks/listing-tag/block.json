@@ -1,0 +1,20 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "city-directory/listing-tag",
+	"title": "CD: Listing Data",
+	"category": "widgets",
+	"icon": "media-text",
+	"description": "One piece of the current listing's own data (title, address, a custom field...) — for use on a custom detail page. Only shows real data on the front end, viewing an actual listing.",
+	"attributes": {
+		"tag": { "type": "string", "default": "title" },
+		"size": { "type": "string", "default": "large" },
+		"helperPostType": { "type": "string", "default": "" },
+		"fieldKey": { "type": "string", "default": "" },
+		"exclude": { "type": "string", "default": "" }
+	},
+	"supports": { "html": false },
+	"textdomain": "city-directory",
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php"
+}

@@ -1,0 +1,13 @@
+{
+  "name": "city-directory",
+  "private": true,
+  "version": "0.5.0",
+  "description": "Block-editor source for the City Directory WordPress plugin. Run `npm install && npm run build` in this directory to compile the blocks in src/blocks into build/blocks — the PHP side (CD_Blocks) registers whatever it finds there and no-ops gracefully if this hasn't been run yet.",
+  "scripts": {
+    "build": "wp-scripts build",
+    "start": "wp-scripts start"
+  },
+  "devDependencies": {
+    "@wordpress/scripts": "^30.0.0"
+  }
+}

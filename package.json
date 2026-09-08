@@ -1,0 +1,19 @@
+{
+  "name": "we-are-city-directory",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Local WordPress dev environment + plugin for the City Directory build (GeoDirectory-style listings).",
+  "scripts": {
+    "postinstall": "patch-package",
+    "start": "wp-env start",
+    "stop": "wp-env stop",
+    "destroy": "wp-env destroy",
+    "logs": "wp-env logs",
+    "cli": "wp-env run cli wp",
+    "db": "wp-env run cli wp db query"
+  },
+  "devDependencies": {
+    "@wordpress/env": "^10.9.0",
+    "patch-package": "^8.0.1"
+  }
+}

@@ -1,0 +1,273 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class CD_Admin_Settings {
+
+	const OPTION_GROUP = 'cd_settings';
+	const PAGE_SLUG    = 'city-directory-settings';
+
+	public static function init() {
+		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ) );
+		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
+	}
+
+	public static function add_menu() {
+		add_submenu_page(
+			CD_Directory_Types::MENU_SLUG,
+			__( 'City Directory Settings', 'city-directory' ),
+			__( 'Settings', 'city-directory' ),
+			'manage_options',
+			self::PAGE_SLUG,
+			array( __CLASS__, 'render_page' )
+		);
+	}
+
+	public static function register_settings() {
+		register_setting( self::OPTION_GROUP, 'cd_google_maps_api_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( self::OPTION_GROUP, 'cd_default_search_radius_km', array( 'sanitize_callback' => 'absint', 'default' => 25 ) );
+		register_setting( self::OPTION_GROUP, 'cd_results_per_page', array( 'sanitize_callback' => 'absint', 'default' => 20 ) );
+		register_setting( self::OPTION_GROUP, 'cd_require_moderation', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
+		register_setting( self::OPTION_GROUP, 'cd_reviews_enabled', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
+		register_setting( self::OPTION_GROUP, 'cd_claims_require_admin_review', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
+		register_setting( self::OPTION_GROUP, 'cd_terms_page_id', array( 'sanitize_callback' => 'absint', 'default' => 0 ) );
+		register_setting( self::OPTION_GROUP, 'cd_stripe_mode', array( 'sanitize_callback' => 'sanitize_text_field', 'default' => 'test' ) );
+		foreach ( array( 'test', 'live' ) as $mode ) {
+			register_setting( self::OPTION_GROUP, "cd_stripe_secret_key_{$mode}", array( 'sanitize_callback' => 'sanitize_text_field' ) );
+			register_setting( self::OPTION_GROUP, "cd_stripe_publishable_key_{$mode}", array( 'sanitize_callback' => 'sanitize_text_field' ) );
+			register_setting( self::OPTION_GROUP, "cd_stripe_webhook_secret_{$mode}", array( 'sanitize_callback' => 'sanitize_text_field' ) );
+		}
+
+		add_settings_section( 'cd_main', __( 'Map & Search', 'city-directory' ), '__return_false', self::PAGE_SLUG );
+		add_settings_section( 'cd_reviews', __( 'Reviews & Ratings', 'city-directory' ), '__return_false', self::PAGE_SLUG );
+		add_settings_section( 'cd_claims', __( 'Listing Claims', 'city-directory' ), '__return_false', self::PAGE_SLUG );
+		add_settings_section( 'cd_stripe', __( 'Stripe (Paid Packages)', 'city-directory' ), array( __CLASS__, 'section_stripe' ), self::PAGE_SLUG );
+
+		add_settings_field(
+			'cd_google_maps_api_key',
+			__( 'Google Maps API Key', 'city-directory' ),
+			array( __CLASS__, 'field_api_key' ),
+			self::PAGE_SLUG,
+			'cd_main'
+		);
+		add_settings_field(
+			'cd_default_search_radius_km',
+			__( 'Default Search Radius (km)', 'city-directory' ),
+			array( __CLASS__, 'field_radius' ),
+			self::PAGE_SLUG,
+			'cd_main'
+		);
+		add_settings_field(
+			'cd_results_per_page',
+			__( 'Results Per Page', 'city-directory' ),
+			array( __CLASS__, 'field_per_page' ),
+			self::PAGE_SLUG,
+			'cd_main'
+		);
+		add_settings_field(
+			'cd_require_moderation',
+			__( 'Front-End Submissions', 'city-directory' ),
+			array( __CLASS__, 'field_moderation' ),
+			self::PAGE_SLUG,
+			'cd_main'
+		);
+		add_settings_field(
+			'cd_reviews_enabled',
+			__( 'Reviews & Ratings', 'city-directory' ),
+			array( __CLASS__, 'field_reviews_enabled' ),
+			self::PAGE_SLUG,
+			'cd_reviews'
+		);
+		add_settings_field(
+			'cd_claims_require_admin_review',
+			__( 'Approval', 'city-directory' ),
+			array( __CLASS__, 'field_claims_require_admin_review' ),
+			self::PAGE_SLUG,
+			'cd_claims'
+		);
+		add_settings_field(
+			'cd_terms_page_id',
+			__( 'Terms & Conditions Page', 'city-directory' ),
+			array( __CLASS__, 'field_terms_page' ),
+			self::PAGE_SLUG,
+			'cd_claims'
+		);
+		add_settings_field(
+			'cd_stripe_mode',
+			__( 'Mode', 'city-directory' ),
+			array( __CLASS__, 'field_stripe_mode' ),
+			self::PAGE_SLUG,
+			'cd_stripe'
+		);
+		foreach ( array( 'test', 'live' ) as $mode ) {
+			add_settings_field(
+				"cd_stripe_secret_key_{$mode}",
+				sprintf( __( 'Secret Key (%s)', 'city-directory' ), ucfirst( $mode ) ),
+				array( __CLASS__, 'field_stripe_secret_key' ),
+				self::PAGE_SLUG,
+				'cd_stripe',
+				array( 'mode' => $mode )
+			);
+			add_settings_field(
+				"cd_stripe_publishable_key_{$mode}",
+				sprintf( __( 'Publishable Key (%s)', 'city-directory' ), ucfirst( $mode ) ),
+				array( __CLASS__, 'field_stripe_publishable_key' ),
+				self::PAGE_SLUG,
+				'cd_stripe',
+				array( 'mode' => $mode )
+			);
+			add_settings_field(
+				"cd_stripe_webhook_secret_{$mode}",
+				sprintf( __( 'Webhook Signing Secret (%s)', 'city-directory' ), ucfirst( $mode ) ),
+				array( __CLASS__, 'field_stripe_webhook_secret' ),
+				self::PAGE_SLUG,
+				'cd_stripe',
+				array( 'mode' => $mode )
+			);
+		}
+	}
+
+	public static function field_api_key() {
+		$value = get_option( 'cd_google_maps_api_key', '' );
+		printf(
+			'<input type="text" class="regular-text" name="cd_google_maps_api_key" value="%s" placeholder="AIza..." />
+			<p class="description">%s</p>',
+			esc_attr( $value ),
+			esc_html__( 'Needs the Geocoding API and Maps JavaScript API enabled in Google Cloud.', 'city-directory' )
+		);
+	}
+
+	public static function field_radius() {
+		printf(
+			'<input type="number" min="1" name="cd_default_search_radius_km" value="%d" />',
+			(int) get_option( 'cd_default_search_radius_km', 25 )
+		);
+	}
+
+	public static function field_per_page() {
+		printf(
+			'<input type="number" min="1" name="cd_results_per_page" value="%d" />',
+			(int) get_option( 'cd_results_per_page', 20 )
+		);
+	}
+
+	public static function field_moderation() {
+		printf(
+			'<label><input type="checkbox" name="cd_require_moderation" value="1" %s /> %s</label>',
+			checked( 1, (int) get_option( 'cd_require_moderation', 1 ), false ),
+			esc_html__( 'Hold front-end listing submissions for admin approval before publishing', 'city-directory' )
+		);
+	}
+
+	public static function field_reviews_enabled() {
+		printf(
+			'<label><input type="checkbox" name="cd_reviews_enabled" value="1" %s /> %s</label>
+			<p class="description">%s</p>',
+			checked( 1, (int) get_option( 'cd_reviews_enabled', 1 ), false ),
+			esc_html__( 'Enable star ratings & reviews across the directory', 'city-directory' ),
+			esc_html__( 'When off, the review form and existing reviews are hidden on every listing, and new review submissions are rejected even if sent directly. To close reviews on just one listing instead, use that listing\'s own Discussion setting in the editor.', 'city-directory' )
+		);
+	}
+
+	public static function field_claims_require_admin_review() {
+		printf(
+			'<label><input type="checkbox" name="cd_claims_require_admin_review" value="1" %s /> %s</label>
+			<p class="description">%s</p>',
+			checked( 1, (int) get_option( 'cd_claims_require_admin_review', 1 ), false ),
+			esc_html__( 'Require manual admin approval for listing claims', 'city-directory' ),
+			esc_html__( 'When off, a claim is approved automatically the moment the claimant confirms it by email — no admin action needed. When on (default), confirming a claim only moves it into the Claims review queue.', 'city-directory' )
+		);
+	}
+
+	public static function field_terms_page() {
+		$selected = (int) get_option( 'cd_terms_page_id', 0 );
+		printf( '<select name="cd_terms_page_id"><option value="0">%s</option>', esc_html__( '— None —', 'city-directory' ) );
+		foreach ( get_pages( array( 'sort_column' => 'post_title' ) ) as $page ) {
+			printf( '<option value="%1$d" %2$s>%3$s</option>', $page->ID, selected( $selected, $page->ID, false ), esc_html( $page->post_title ) );
+		}
+		echo '</select>
+			<p class="description">' . esc_html__( 'Linked from the claim-confirmation email and the claim form, if set.', 'city-directory' ) . '</p>';
+	}
+
+	/**
+	 * @return string|null The Terms page's permalink, or null if none is configured.
+	 */
+	public static function terms_page_url() {
+		$page_id = (int) get_option( 'cd_terms_page_id', 0 );
+		if ( ! $page_id ) {
+			return null;
+		}
+		$url = get_permalink( $page_id );
+		return $url ?: null;
+	}
+
+	public static function section_stripe() {
+		$webhook_url = rest_url( 'city-directory/v1/stripe-webhook' );
+		printf(
+			'<p class="description">%s<br /><code>%s</code></p>',
+			esc_html__( 'Point a webhook endpoint at your Stripe Dashboard (Developers → Webhooks) to this URL, listening for: customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed.', 'city-directory' ),
+			esc_html( $webhook_url )
+		);
+	}
+
+	public static function field_stripe_mode() {
+		$mode = get_option( 'cd_stripe_mode', 'test' );
+		printf(
+			'<select name="cd_stripe_mode">
+				<option value="test" %s>%s</option>
+				<option value="live" %s>%s</option>
+			</select>
+			<p class="description">%s</p>',
+			selected( $mode, 'test', false ),
+			esc_html__( 'Test', 'city-directory' ),
+			selected( $mode, 'live', false ),
+			esc_html__( 'Live', 'city-directory' ),
+			esc_html__( 'Which set of keys below is actually used for checkout right now.', 'city-directory' )
+		);
+	}
+
+	public static function field_stripe_secret_key( $args ) {
+		$option = "cd_stripe_secret_key_{$args['mode']}";
+		printf(
+			'<input type="password" class="regular-text" autocomplete="off" name="%1$s" value="%2$s" placeholder="sk_%3$s_..." />',
+			esc_attr( $option ),
+			esc_attr( get_option( $option, '' ) ),
+			esc_attr( $args['mode'] )
+		);
+	}
+
+	public static function field_stripe_publishable_key( $args ) {
+		$option = "cd_stripe_publishable_key_{$args['mode']}";
+		printf(
+			'<input type="text" class="regular-text" name="%1$s" value="%2$s" placeholder="pk_%3$s_..." />',
+			esc_attr( $option ),
+			esc_attr( get_option( $option, '' ) ),
+			esc_attr( $args['mode'] )
+		);
+	}
+
+	public static function field_stripe_webhook_secret( $args ) {
+		$option = "cd_stripe_webhook_secret_{$args['mode']}";
+		printf(
+			'<input type="password" class="regular-text" autocomplete="off" name="%1$s" value="%2$s" placeholder="whsec_..." />',
+			esc_attr( $option ),
+			esc_attr( get_option( $option, '' ) )
+		);
+	}
+
+	public static function render_page() {
+		?>
+		<div class="wrap">
+			<h1><?php esc_html_e( 'City Directory Settings', 'city-directory' ); ?></h1>
+			<form method="post" action="options.php">
+				<?php
+				settings_fields( self::OPTION_GROUP );
+				do_settings_sections( self::PAGE_SLUG );
+				submit_button();
+				?>
+			</form>
+		</div>
+		<?php
+	}
+}

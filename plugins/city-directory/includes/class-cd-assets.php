@@ -1,0 +1,89 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class CD_Assets {
+
+	public static function init() {
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'maybe_enqueue' ) );
+	}
+
+	public static function maybe_enqueue() {
+		if ( ! self::should_load() ) {
+			return;
+		}
+
+		wp_enqueue_style( 'cd-city-directory', CD_PLUGIN_URL . 'assets/css/city-directory.css', array(), CD_VERSION );
+
+		// cd-map defines window.cdInitMap, which the Maps bundle below calls once it finishes
+		// loading — it must execute first, so it's declared as cd-google-maps's dependency
+		// rather than the other way around (loading order here is what makes the callback safe).
+		wp_enqueue_script( 'cd-map', CD_PLUGIN_URL . 'assets/js/city-directory-map.js', array(), CD_VERSION, true );
+		wp_localize_script(
+			'cd-map',
+			'cdSettings',
+			array(
+				'restUrl'       => esc_url_raw( rest_url( 'city-directory/v1/listings' ) ),
+				'restBase'      => esc_url_raw( rest_url( 'city-directory/v1/' ) ),
+				'restNonce'     => wp_create_nonce( 'wp_rest' ),
+				'defaultRadius' => (int) get_option( 'cd_default_search_radius_km', 25 ),
+				'hasApiKey'     => (bool) CD_Geocoding::api_key(),
+			)
+		);
+
+		$api_key = CD_Geocoding::api_key();
+		if ( $api_key ) {
+			wp_enqueue_script(
+				'cd-google-maps',
+				add_query_arg(
+					array(
+						'key'       => $api_key,
+						'libraries' => 'places',
+						'loading'   => 'async',
+						'callback'  => 'cdInitMap',
+					),
+					'https://maps.googleapis.com/maps/api/js'
+				),
+				array( 'cd-map' ),
+				null,
+				true
+			);
+		}
+
+		if ( self::has_shortcode( 'cd_submit_listing' ) && ! empty( $_GET['cd_checkout'] ) ) {
+			wp_enqueue_script( 'stripe-js', 'https://js.stripe.com/v3/', array(), null, true );
+			wp_enqueue_script( 'cd-checkout', CD_PLUGIN_URL . 'assets/js/city-directory-checkout.js', array( 'stripe-js', 'cd-map' ), CD_VERSION, true );
+		}
+
+		if ( self::has_shortcode( 'cd_my_subscription' ) ) {
+			wp_enqueue_script( 'stripe-js', 'https://js.stripe.com/v3/', array(), null, true );
+			wp_enqueue_script( 'cd-subscription', CD_PLUGIN_URL . 'assets/js/city-directory-subscription.js', array( 'stripe-js', 'cd-map' ), CD_VERSION, true );
+		}
+	}
+
+	protected static function should_load() {
+		$post_types = wp_list_pluck( CD_Directory_Types::all( true ), 'post_type' );
+
+		if ( $post_types ) {
+			if ( is_singular( $post_types ) || is_post_type_archive( $post_types ) ) {
+				return true;
+			}
+			foreach ( $post_types as $post_type ) {
+				if ( is_tax( CD_Directory_Types::category_tax( $post_type ) ) || is_tax( CD_Directory_Types::tag_tax( $post_type ) ) ) {
+					return true;
+				}
+			}
+		}
+
+		return self::has_shortcode( 'cd_search_form' )
+			|| self::has_shortcode( 'cd_listings' )
+			|| self::has_shortcode( 'cd_submit_listing' )
+			|| self::has_shortcode( 'cd_my_subscription' );
+	}
+
+	protected static function has_shortcode( $tag ) {
+		global $post;
+		return $post instanceof WP_Post && has_shortcode( $post->post_content, $tag );
+	}
+}

@@ -1,0 +1,81 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class CD_Metabox {
+
+	const NONCE_ACTION = 'cd_save_details';
+	const NONCE_FIELD  = 'cd_details_nonce';
+
+	public static function init() {
+		add_action( 'add_meta_boxes', array( __CLASS__, 'add_metabox' ) );
+		add_action( 'save_post', array( __CLASS__, 'save' ) );
+	}
+
+	public static function add_metabox() {
+		$post_types = wp_list_pluck( CD_Directory_Types::all( true ), 'post_type' );
+		if ( ! $post_types ) {
+			return;
+		}
+		add_meta_box(
+			'cd_listing_details',
+			__( 'Listing Details', 'city-directory' ),
+			array( __CLASS__, 'render' ),
+			$post_types,
+			'normal',
+			'high'
+		);
+	}
+
+	public static function render( $post ) {
+		wp_nonce_field( self::NONCE_ACTION, self::NONCE_FIELD );
+		$post_type     = $post->post_type;
+		$details       = CD_DB::get_details( $post->ID, $post_type );
+		$custom_fields = CD_Custom_Fields::for_type( $post_type );
+		include CD_PLUGIN_DIR . 'templates/admin/metabox-details.php';
+	}
+
+	public static function save( $post_id ) {
+		if ( ! CD_Directory_Types::is_registered( get_post_type( $post_id ) ) ) {
+			return;
+		}
+		if ( ! isset( $_POST[ self::NONCE_FIELD ] ) || ! wp_verify_nonce( $_POST[ self::NONCE_FIELD ], self::NONCE_ACTION ) ) {
+			return;
+		}
+		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
+			return;
+		}
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			return;
+		}
+
+		$post_type = get_post_type( $post_id );
+		$fields    = self::collect_fields_from_request( $post_type );
+		$result    = CD_DB::save_details( $post_id, $post_type, $fields );
+
+		if ( is_wp_error( $result ) ) {
+			set_transient( 'cd_geocode_error_' . $post_id, $result->get_error_message(), 45 );
+		} else {
+			delete_transient( 'cd_geocode_error_' . $post_id );
+		}
+	}
+
+	/**
+	 * Base address fields (present on every directory type) plus whichever custom fields
+	 * that type defines — shared by the admin metabox save handler and the front-end
+	 * submission form, so the two never sanitize the same POST data two different ways.
+	 */
+	public static function collect_fields_from_request( $post_type ) {
+		$fields = array(
+			'address_line1' => wp_unslash( $_POST['cd_address_line1'] ?? '' ),
+			'address_line2' => wp_unslash( $_POST['cd_address_line2'] ?? '' ),
+			'city'          => wp_unslash( $_POST['cd_city'] ?? '' ),
+			'region'        => wp_unslash( $_POST['cd_region'] ?? '' ),
+			'postal_code'   => wp_unslash( $_POST['cd_postal_code'] ?? '' ),
+			'country'       => wp_unslash( $_POST['cd_country'] ?? '' ),
+		);
+
+		return array_merge( $fields, CD_Custom_Fields::sanitize_submitted( $post_type ) );
+	}
+}

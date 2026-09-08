@@ -1,0 +1,63 @@
+/* Shortcode Builder — shared between the classic-editor modal and the standalone admin page */
+.cd-sb-modal[hidden] {
+	display: none;
+}
+.cd-sb-modal {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+.cd-sb-modal-backdrop {
+	position: absolute;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.5);
+}
+.cd-sb-modal-box {
+	position: relative;
+	background: #fff;
+	padding: 24px;
+	border-radius: 6px;
+	max-width: 520px;
+	width: 90%;
+	max-height: 80vh;
+	overflow-y: auto;
+	box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
+}
+.cd-sb-modal-box h2 {
+	margin-top: 0;
+}
+
+.cd-sb-builder {
+	max-width: 480px;
+}
+.cd-sb-shortcode-select {
+	width: 100%;
+	margin-bottom: 12px;
+}
+.cd-sb-fields {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin-bottom: 12px;
+}
+.cd-sb-field label {
+	display: block;
+	font-weight: 600;
+	margin-bottom: 4px;
+}
+.cd-sb-field input,
+.cd-sb-field select {
+	width: 100%;
+}
+.cd-sb-output-row {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+.cd-sb-output {
+	flex: 1;
+	font-family: monospace;
+}

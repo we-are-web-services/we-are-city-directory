@@ -1,0 +1,140 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * A visual "pick a shortcode, fill in its options, get the generated text" tool — for anyone
+ * placing this plugin's shortcodes without hand-typing attribute syntax, especially Divi/
+ * Elementor users who have no native block-editor equivalent to fall back on (see CD_Blocks
+ * for the Gutenberg-native version of the same functionality). Two entry points share one
+ * registry() so they can never drift apart: a classic-editor toolbar button + modal (inserts
+ * directly into whichever wp_editor() instance opened it) and a standalone admin page (builds
+ * the shortcode text to copy/paste into a page builder's own shortcode/text field).
+ */
+class CD_Shortcode_Builder {
+
+	const PAGE_SLUG = 'city-directory-shortcodes';
+
+	public static function init() {
+		add_action( 'media_buttons', array( __CLASS__, 'render_button' ), 20 );
+		add_action( 'admin_footer-post.php', array( __CLASS__, 'render_modal' ) );
+		add_action( 'admin_footer-post-new.php', array( __CLASS__, 'render_modal' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
+		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ) );
+	}
+
+	public static function add_menu() {
+		add_submenu_page(
+			CD_Directory_Types::MENU_SLUG,
+			__( 'Shortcode Builder', 'city-directory' ),
+			__( 'Shortcode Builder', 'city-directory' ),
+			'edit_posts',
+			self::PAGE_SLUG,
+			array( __CLASS__, 'render_page' )
+		);
+	}
+
+	public static function render_page() {
+		include CD_PLUGIN_DIR . 'templates/admin/shortcode-builder.php';
+	}
+
+	public static function enqueue( $hook ) {
+		$is_editor_screen = in_array( $hook, array( 'post.php', 'post-new.php' ), true );
+		$is_builder_page  = isset( $_GET['page'] ) && self::PAGE_SLUG === $_GET['page'];
+		if ( ! $is_editor_screen && ! $is_builder_page ) {
+			return;
+		}
+
+		wp_enqueue_style( 'cd-admin', CD_PLUGIN_URL . 'assets/css/city-directory-admin.css', array(), CD_VERSION );
+		wp_enqueue_script( 'cd-shortcode-builder', CD_PLUGIN_URL . 'assets/js/city-directory-shortcode-builder.js', array(), CD_VERSION, true );
+		wp_localize_script( 'cd-shortcode-builder', 'cdShortcodeBuilder', array(
+			'registry'    => self::registry(),
+			'fieldsByType' => CD_Custom_Fields::fields_by_type(),
+		) );
+	}
+
+	public static function render_button( $editor_id = 'content' ) {
+		printf(
+			'<button type="button" class="button cd-shortcode-builder-btn" data-editor-id="%s"><span class="dashicons dashicons-location-alt" style="vertical-align:text-bottom;line-height:1;"></span> %s</button>',
+			esc_attr( $editor_id ),
+			esc_html__( 'City Directory Shortcode', 'city-directory' )
+		);
+	}
+
+	public static function render_modal() {
+		?>
+		<div id="cd-shortcode-builder-modal" class="cd-sb-modal" hidden>
+			<div class="cd-sb-modal-backdrop"></div>
+			<div class="cd-sb-modal-box" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e( 'City Directory Shortcode Builder', 'city-directory' ); ?>">
+				<h2><?php esc_html_e( 'Insert a City Directory Shortcode', 'city-directory' ); ?></h2>
+				<div class="cd-sb-builder" data-mode="insert"></div>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * The one source of truth for every buildable shortcode and its configurable attributes —
+	 * drives both the modal and the standalone page's form rendering in JS.
+	 */
+	public static function registry() {
+		$post_types = CD_Directory_Types::select_options();
+		$image_sizes = array(
+			array( 'value' => 'thumbnail', 'label' => __( 'Thumbnail', 'city-directory' ) ),
+			array( 'value' => 'medium', 'label' => __( 'Medium', 'city-directory' ) ),
+			array( 'value' => 'large', 'label' => __( 'Large', 'city-directory' ) ),
+			array( 'value' => 'full', 'label' => __( 'Full Size', 'city-directory' ) ),
+		);
+
+		return array(
+			'cd_listings'         => array(
+				'label'  => __( 'Listings Grid + Map', 'city-directory' ),
+				'fields' => array(
+					array( 'key' => 'post_type', 'label' => __( 'Directory Type', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true ),
+					array( 'key' => 'category', 'label' => __( 'Category Slug', 'city-directory' ), 'type' => 'text', 'optional' => true ),
+				),
+			),
+			'cd_search_form'      => array(
+				'label'  => __( 'Search Form', 'city-directory' ),
+				'fields' => array(
+					array( 'key' => 'post_type', 'label' => __( 'Directory Type', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true ),
+				),
+			),
+			'cd_submit_listing'   => array(
+				'label'  => __( 'Submission Form', 'city-directory' ),
+				'fields' => array(
+					array( 'key' => 'post_type', 'label' => __( 'Directory Type', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true ),
+				),
+			),
+			'cd_my_subscription'  => array( 'label' => __( 'My Subscription Manager', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_title'    => array( 'label' => __( 'Listing: Title', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_content'  => array( 'label' => __( 'Listing: Description', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_image'    => array(
+				'label'  => __( 'Listing: Featured Image', 'city-directory' ),
+				'fields' => array(
+					array( 'key' => 'size', 'label' => __( 'Image Size', 'city-directory' ), 'type' => 'select', 'options' => $image_sizes, 'optional' => true ),
+				),
+			),
+			'cd_listing_address'    => array( 'label' => __( 'Listing: Address', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_map'        => array( 'label' => __( 'Listing: Map', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_categories' => array( 'label' => __( 'Listing: Categories', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_rating'     => array( 'label' => __( 'Listing: Rating', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_reviews'    => array( 'label' => __( 'Listing: Reviews', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_claim'      => array( 'label' => __( 'Listing: Claim This Listing', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_field'      => array(
+				'label'  => __( 'Listing: One Custom Field', 'city-directory' ),
+				'fields' => array(
+					array( 'key' => '_helper_post_type', 'label' => __( 'Directory Type (to pick a field from)', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true, 'helper_only' => true ),
+					array( 'key' => 'key', 'label' => __( 'Field', 'city-directory' ), 'type' => 'field_key', 'optional' => false ),
+				),
+			),
+			'cd_listing_fields'     => array(
+				'label'  => __( 'Listing: All Custom Fields', 'city-directory' ),
+				'fields' => array(
+					array( 'key' => 'exclude', 'label' => __( 'Exclude Keys (comma-separated)', 'city-directory' ), 'type' => 'text', 'optional' => true ),
+				),
+			),
+		);
+	}
+}

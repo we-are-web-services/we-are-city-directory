@@ -1,0 +1,71 @@
+<?php
+/**
+ * Plugin Name: City Directory
+ * Description: A GeoDirectory-style location listing directory — configurable directory types (custom post types) with per-type custom fields, geocoded location fields, map + radius search, front-end submission with moderation, admin metabox for structured fields, star ratings & reviews, paid listing packages via Stripe.
+ * Version: 0.4.0
+ * Requires PHP: 8.0
+ * Requires at least: 6.4
+ * Author: We Are City Hubs
+ * Text Domain: city-directory
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+define( 'CD_VERSION', '0.6.0' );
+define( 'CD_DB_VERSION', '7' );
+define( 'CD_PLUGIN_FILE', __FILE__ );
+define( 'CD_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
+define( 'CD_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
+
+require_once CD_PLUGIN_DIR . 'includes/class-cd-custom-fields.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-directory-types.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-db.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-geocoding.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-admin-settings.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-metabox.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-search.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-rest.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-submission-form.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-template-loader.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-assets.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-reviews.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-stripe.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-packages.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-subscriptions.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-checkout.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-dynamic-tags.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-custom-pages.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-shortcode-builder.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-blocks.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-email-verification.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-claims.php';
+
+register_activation_hook( __FILE__, array( 'CD_DB', 'activate' ) );
+register_deactivation_hook( __FILE__, array( 'CD_Directory_Types', 'deactivate' ) );
+
+add_action( 'plugins_loaded', 'cd_bootstrap' );
+
+function cd_bootstrap() {
+	CD_DB::maybe_upgrade();
+	CD_Directory_Types::init();
+	CD_Custom_Fields::init();
+	CD_Admin_Settings::init();
+	CD_Metabox::init();
+	CD_Search::init();
+	CD_REST::init();
+	CD_Submission_Form::init();
+	CD_Template_Loader::init();
+	CD_Assets::init();
+	CD_Reviews::init();
+	CD_Packages::init();
+	CD_Subscriptions::init();
+	CD_Checkout::init();
+	CD_Dynamic_Tags::init();
+	CD_Custom_Pages::init();
+	CD_Shortcode_Builder::init();
+	CD_Blocks::init();
+	CD_Email_Verification::init();
+	CD_Claims::init();
+}

@@ -1,0 +1,216 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Shortcodes usable inside a custom detail page (see CD_Custom_Pages) — each one renders a
+ * piece of "whichever listing is actually being viewed," a concept that doesn't exist for a
+ * plain WordPress Page on its own. CD_Custom_Pages stashes the real listing here via
+ * set_current_listing() before swapping the main query to render the chosen wrapper Page, so
+ * these tags keep working even though the global $post/queried object now points at that Page,
+ * not the listing.
+ */
+class CD_Dynamic_Tags {
+
+	protected static $current_listing = null;
+
+	public static function init() {
+		add_shortcode( 'cd_listing_title', array( __CLASS__, 'tag_title' ) );
+		add_shortcode( 'cd_listing_content', array( __CLASS__, 'tag_content' ) );
+		add_shortcode( 'cd_listing_image', array( __CLASS__, 'tag_image' ) );
+		add_shortcode( 'cd_listing_address', array( __CLASS__, 'tag_address' ) );
+		add_shortcode( 'cd_listing_map', array( __CLASS__, 'tag_map' ) );
+		add_shortcode( 'cd_listing_categories', array( __CLASS__, 'tag_categories' ) );
+		add_shortcode( 'cd_listing_rating', array( __CLASS__, 'tag_rating' ) );
+		add_shortcode( 'cd_listing_reviews', array( __CLASS__, 'tag_reviews' ) );
+		add_shortcode( 'cd_listing_field', array( __CLASS__, 'tag_field' ) );
+		add_shortcode( 'cd_listing_fields', array( __CLASS__, 'tag_fields' ) );
+		add_shortcode( 'cd_listing_claim', array( __CLASS__, 'tag_claim' ) );
+	}
+
+	public static function set_current_listing( $post ) {
+		self::$current_listing = $post;
+	}
+
+	/**
+	 * Falls back to the real global $post only when it's genuinely one of our directory
+	 * types — so a tag pasted onto some unrelated page renders blank instead of showing
+	 * whatever post happens to be current.
+	 */
+	public static function current_listing() {
+		if ( self::$current_listing ) {
+			return self::$current_listing;
+		}
+		global $post;
+		if ( $post instanceof WP_Post && CD_Directory_Types::is_registered( $post->post_type ) ) {
+			return $post;
+		}
+		return null;
+	}
+
+	public static function tag_title() {
+		$listing = self::current_listing();
+		return $listing ? esc_html( get_the_title( $listing ) ) : '';
+	}
+
+	public static function tag_content() {
+		$listing = self::current_listing();
+		return $listing ? apply_filters( 'the_content', $listing->post_content ) : '';
+	}
+
+	public static function tag_image( $atts ) {
+		$listing = self::current_listing();
+		if ( ! $listing || ! has_post_thumbnail( $listing ) ) {
+			return '';
+		}
+		$atts = shortcode_atts( array( 'size' => 'large' ), (array) $atts );
+		return get_the_post_thumbnail( $listing, $atts['size'] );
+	}
+
+	public static function tag_address() {
+		$listing = self::current_listing();
+		if ( ! $listing ) {
+			return '';
+		}
+		$details = CD_DB::get_details( $listing->ID, $listing->post_type );
+		if ( ! $details['address_line1'] ) {
+			return '';
+		}
+		return esc_html( trim( "{$details['address_line1']} {$details['address_line2']}, {$details['city']} {$details['region']} {$details['postal_code']}" ) );
+	}
+
+	public static function tag_map() {
+		$listing = self::current_listing();
+		if ( ! $listing ) {
+			return '';
+		}
+		$details = CD_DB::get_details( $listing->ID, $listing->post_type );
+		if ( ! $details['lat'] || ! $details['lng'] ) {
+			return '';
+		}
+		// Shares the one #cd-map id the existing map JS already assumes is unique per page
+		// (single-listing.php's own map has the same limitation) — only one map-producing
+		// tag/template piece should appear on any one page.
+		return sprintf(
+			'<div class="cd-map cd-single-map" id="cd-map" data-listings="%s"></div>',
+			esc_attr(
+				wp_json_encode(
+					array(
+						array(
+							'id'        => $listing->ID,
+							'title'     => get_the_title( $listing ),
+							'lat'       => (float) $details['lat'],
+							'lng'       => (float) $details['lng'],
+							'permalink' => get_permalink( $listing ),
+						),
+					)
+				)
+			)
+		);
+	}
+
+	public static function tag_categories() {
+		$listing = self::current_listing();
+		if ( ! $listing ) {
+			return '';
+		}
+		return (string) get_the_term_list(
+			$listing->ID,
+			CD_Directory_Types::category_tax( $listing->post_type ),
+			'<div class="cd-listing-categories">',
+			', ',
+			'</div>'
+		);
+	}
+
+	public static function tag_rating() {
+		$listing = self::current_listing();
+		if ( ! $listing || ! CD_Reviews::enabled() ) {
+			return '';
+		}
+		$details = CD_DB::get_details( $listing->ID, $listing->post_type );
+		return CD_Reviews::stars_html( $details['rating_avg'], $details['rating_count'] );
+	}
+
+	/**
+	 * Renders the review list + submission form directly against the real listing's id,
+	 * rather than via comments_template()/comment_form()'s usual reliance on the global
+	 * $post — that global now points at the wrapper Page once CD_Custom_Pages has swapped
+	 * the query, so the normal automatic comment-form injection can't be used here.
+	 */
+	public static function tag_reviews() {
+		$listing = self::current_listing();
+		if ( ! $listing || ! CD_Reviews::enabled() ) {
+			return '';
+		}
+
+		ob_start();
+		$comments = get_comments( array( 'post_id' => $listing->ID, 'status' => 'approve', 'order' => 'ASC' ) );
+		if ( $comments ) {
+			echo '<ul class="cd-review-list">';
+			wp_list_comments(
+				array( 'callback' => array( 'CD_Reviews', 'render_comment' ), 'style' => 'ul' ),
+				$comments
+			);
+			echo '</ul>';
+		}
+		if ( comments_open( $listing->ID ) ) {
+			comment_form( array(), $listing->ID );
+		}
+		return ob_get_clean();
+	}
+
+	public static function tag_field( $atts ) {
+		$listing = self::current_listing();
+		$atts    = shortcode_atts( array( 'key' => '' ), (array) $atts );
+		if ( ! $listing || '' === $atts['key'] ) {
+			return '';
+		}
+
+		foreach ( CD_Custom_Fields::for_type( $listing->post_type ) as $field ) {
+			if ( $field['field_key'] === $atts['key'] ) {
+				$details = CD_DB::get_details( $listing->ID, $listing->post_type );
+				return CD_Custom_Fields::display_value( $field, $details[ $field['field_key'] ] ?? '' );
+			}
+		}
+		return '';
+	}
+
+	public static function tag_claim() {
+		$listing = self::current_listing();
+		return $listing ? CD_Claims::render_claim_box( $listing ) : '';
+	}
+
+	public static function tag_fields( $atts ) {
+		$listing = self::current_listing();
+		if ( ! $listing ) {
+			return '';
+		}
+		$atts    = shortcode_atts( array( 'exclude' => '' ), (array) $atts );
+		$exclude = array_filter( array_map( 'trim', explode( ',', $atts['exclude'] ) ) );
+		$details = CD_DB::get_details( $listing->ID, $listing->post_type );
+
+		$html = '';
+		foreach ( CD_Custom_Fields::for_type( $listing->post_type ) as $field ) {
+			if ( in_array( $field['field_key'], $exclude, true ) ) {
+				continue;
+			}
+			$display = CD_Custom_Fields::display_value( $field, $details[ $field['field_key'] ] ?? '' );
+			if ( '' === $display ) {
+				continue;
+			}
+			if ( 'hours' === $field['field_type'] ) {
+				$html .= $display; // already a full <table>, not a label/value line.
+				continue;
+			}
+			$html .= sprintf(
+				'<p class="cd-meta-field cd-meta-field-%1$s"><strong>%2$s:</strong> %3$s</p>',
+				esc_attr( $field['field_key'] ),
+				esc_html( $field['label'] ),
+				wp_kses_post( $display )
+			);
+		}
+		return $html;
+	}
+}

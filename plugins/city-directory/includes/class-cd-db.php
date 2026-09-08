@@ -1,0 +1,431 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Structured, searchable listing fields (address, lat/lng, phone, hours...) live in their
+ * own table rather than postmeta — postmeta can't be indexed for the range/radius queries
+ * search relies on, and a single joined table keeps that query to one pass over one index.
+ */
+class CD_DB {
+
+	/**
+	 * Every directory type's details table is named from its post_type key, stripping a
+	 * leading "cd_" so it isn't doubled (cd_listing -> wp_cd_listing_details, exactly the
+	 * table this plugin has always used; cd_business -> wp_cd_business_details, etc.).
+	 */
+	public static function table_name( $post_type ) {
+		global $wpdb;
+		$slug = ( 0 === strpos( $post_type, 'cd_' ) ) ? substr( $post_type, 3 ) : $post_type;
+		return $wpdb->prefix . 'cd_' . $slug . '_details';
+	}
+
+	/**
+	 * The columns every directory type gets unconditionally, regardless of its own custom
+	 * fields — geolocation, ratings, and paid-package state all apply the same way across
+	 * every type, so these are never exposed as removable custom fields.
+	 */
+	public static function base_columns_sql() {
+		return "listing_id BIGINT UNSIGNED NOT NULL,
+			address_line1 VARCHAR(255) NOT NULL DEFAULT '',
+			address_line2 VARCHAR(255) NOT NULL DEFAULT '',
+			city VARCHAR(100) NOT NULL DEFAULT '',
+			region VARCHAR(100) NOT NULL DEFAULT '',
+			postal_code VARCHAR(20) NOT NULL DEFAULT '',
+			country VARCHAR(100) NOT NULL DEFAULT '',
+			lat DECIMAL(10,7) DEFAULT NULL,
+			lng DECIMAL(10,7) DEFAULT NULL,
+			geocode_status VARCHAR(20) NOT NULL DEFAULT 'pending',
+			rating_avg DECIMAL(3,2) DEFAULT NULL,
+			rating_count SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+			package_id BIGINT UNSIGNED DEFAULT NULL,
+			featured TINYINT(1) NOT NULL DEFAULT 0,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY  (listing_id),
+			KEY lat_lng (lat, lng),
+			KEY city (city),
+			KEY rating_avg (rating_avg),
+			KEY featured (featured)";
+	}
+
+	/**
+	 * Creates a brand-new directory type's details table with just the base columns above —
+	 * called by CD_Directory_Types::handle_save() when a new type is added. Any cloned custom
+	 * fields are added as real columns separately, by CD_Custom_Fields::clone_fields().
+	 */
+	public static function create_details_table( $post_type ) {
+		global $wpdb;
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		$table_name      = self::table_name( $post_type );
+		$charset_collate = $wpdb->get_charset_collate();
+		dbDelta( "CREATE TABLE {$table_name} (" . self::base_columns_sql() . ") {$charset_collate};" );
+	}
+
+	public static function activate() {
+		self::maybe_upgrade();
+		CD_Directory_Types::register_all();
+		flush_rewrite_rules();
+	}
+
+	public static function maybe_upgrade() {
+		if ( get_option( 'cd_db_version' ) === CD_DB_VERSION ) {
+			return;
+		}
+
+		global $wpdb;
+		$table_name      = self::table_name( 'cd_listing' );
+		$charset_collate = $wpdb->get_charset_collate();
+
+		// cd_listing's table keeps its original, non-generic column list (phone/website/email/
+		// price_range/hours baked in directly) rather than only the generic base columns —
+		// this table already exists in production shape and dbDelta() only ever adds columns,
+		// never drops them, so nothing here can lose data. Those five columns are then seeded
+		// as ordinary wp_cd_custom_fields rows below, which is what makes them editable/
+		// removable/clonable through the new admin UI instead of being permanently hardcoded.
+		$sql = "CREATE TABLE {$table_name} (
+			" . self::base_columns_sql() . ",
+			phone VARCHAR(50) NOT NULL DEFAULT '',
+			website VARCHAR(255) NOT NULL DEFAULT '',
+			email VARCHAR(255) NOT NULL DEFAULT '',
+			price_range TINYINT DEFAULT NULL,
+			hours LONGTEXT DEFAULT NULL
+		) {$charset_collate};";
+
+		$packages_table = CD_Packages::table_name();
+		$sql           .= "CREATE TABLE {$packages_table} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			name VARCHAR(191) NOT NULL,
+			description TEXT DEFAULT NULL,
+			price_cents INT UNSIGNED NOT NULL DEFAULT 0,
+			billing_interval VARCHAR(10) NOT NULL DEFAULT '',
+			is_featured TINYINT(1) NOT NULL DEFAULT 0,
+			max_categories SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+			stripe_product_id VARCHAR(191) DEFAULT NULL,
+			stripe_price_id VARCHAR(191) DEFAULT NULL,
+			active TINYINT(1) NOT NULL DEFAULT 1,
+			sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY  (id)
+		) {$charset_collate};";
+
+		// fallback_package_id: set only while a free listing is mid-upgrade to a paid package —
+		// holds the free package to revert to if the upgrade is abandoned/fails outright, so a
+		// listing that already worked fine on the free tier never gets disrupted by a failed
+		// upgrade attempt. See CD_Subscriptions::update_from_stripe_subscription().
+		$subscriptions_table = CD_Subscriptions::table_name();
+		$sql                 .= "CREATE TABLE {$subscriptions_table} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			listing_id BIGINT UNSIGNED NOT NULL,
+			user_id BIGINT UNSIGNED NOT NULL,
+			package_id BIGINT UNSIGNED NOT NULL,
+			fallback_package_id BIGINT UNSIGNED DEFAULT NULL,
+			stripe_customer_id VARCHAR(191) DEFAULT NULL,
+			stripe_subscription_id VARCHAR(191) DEFAULT NULL,
+			status VARCHAR(20) NOT NULL DEFAULT 'incomplete',
+			current_period_end DATETIME DEFAULT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY  (id),
+			UNIQUE KEY listing_id (listing_id),
+			KEY stripe_subscription_id (stripe_subscription_id),
+			KEY user_id (user_id)
+		) {$charset_collate};";
+
+		$directory_types_table = CD_Directory_Types::table_name();
+		$sql                  .= "CREATE TABLE {$directory_types_table} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			post_type VARCHAR(20) NOT NULL,
+			name_singular VARCHAR(100) NOT NULL,
+			name_plural VARCHAR(100) NOT NULL,
+			slug VARCHAR(100) NOT NULL,
+			icon VARCHAR(50) NOT NULL DEFAULT 'dashicons-location-alt',
+			is_default TINYINT(1) NOT NULL DEFAULT 0,
+			active TINYINT(1) NOT NULL DEFAULT 1,
+			sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+			archive_page_id BIGINT UNSIGNED DEFAULT NULL,
+			single_page_id BIGINT UNSIGNED DEFAULT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY  (id),
+			UNIQUE KEY post_type (post_type)
+		) {$charset_collate};";
+
+		$custom_fields_table = CD_Custom_Fields::table_name();
+		$sql                .= "CREATE TABLE {$custom_fields_table} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			post_type VARCHAR(20) NOT NULL,
+			field_key VARCHAR(64) NOT NULL,
+			label VARCHAR(150) NOT NULL,
+			field_type VARCHAR(20) NOT NULL,
+			options LONGTEXT DEFAULT NULL,
+			is_required TINYINT(1) NOT NULL DEFAULT 0,
+			is_searchable TINYINT(1) NOT NULL DEFAULT 0,
+			sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY  (id),
+			UNIQUE KEY post_type_field_key (post_type, field_key)
+		) {$charset_collate};";
+
+		$claims_table = CD_Claims::table_name();
+		$sql         .= "CREATE TABLE {$claims_table} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			listing_id BIGINT UNSIGNED NOT NULL,
+			user_id BIGINT UNSIGNED NOT NULL,
+			name VARCHAR(150) NOT NULL DEFAULT '',
+			email VARCHAR(255) NOT NULL DEFAULT '',
+			phone VARCHAR(50) NOT NULL DEFAULT '',
+			note TEXT DEFAULT NULL,
+			status VARCHAR(20) NOT NULL DEFAULT 'pending_confirmation',
+			confirmed_at DATETIME DEFAULT NULL,
+			resolved_at DATETIME DEFAULT NULL,
+			resolved_by BIGINT UNSIGNED DEFAULT NULL,
+			auto_approved TINYINT(1) NOT NULL DEFAULT 0,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY  (id),
+			KEY listing_id (listing_id),
+			KEY user_id (user_id),
+			KEY status (status)
+		) {$charset_collate};";
+
+		// purpose: 'account' (new-user email verification) or 'claim' (confirms a specific
+		// claims row — see CD_Claims::confirm_claim()). One shared token mechanism for both,
+		// since they're the same "prove you control this email" primitive either way.
+		$tokens_table = CD_Email_Verification::table_name();
+		$sql         .= "CREATE TABLE {$tokens_table} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			user_id BIGINT UNSIGNED NOT NULL,
+			token VARCHAR(64) NOT NULL,
+			purpose VARCHAR(20) NOT NULL,
+			claim_id BIGINT UNSIGNED DEFAULT NULL,
+			expires_at DATETIME NOT NULL,
+			used_at DATETIME DEFAULT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY  (id),
+			UNIQUE KEY token (token),
+			KEY user_id (user_id)
+		) {$charset_collate};";
+
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		dbDelta( $sql );
+
+		self::maybe_seed_default_directory_type();
+		self::maybe_grandfather_existing_users_as_verified();
+
+		update_option( 'cd_db_version', CD_DB_VERSION );
+	}
+
+	/**
+	 * Seeds cd_listing as the first directory-type row (and its five pre-existing columns as
+	 * ordinary custom-field rows) the first time this runs on a site that predates the
+	 * Directory Types system — a no-op on every later upgrade, and on a fresh install it seeds
+	 * immediately so cd_listing works exactly as it always did with no manual setup step.
+	 */
+	protected static function maybe_seed_default_directory_type() {
+		if ( CD_Directory_Types::get( 'cd_listing' ) ) {
+			return;
+		}
+
+		global $wpdb;
+		$wpdb->insert(
+			CD_Directory_Types::table_name(),
+			array(
+				'post_type'     => 'cd_listing',
+				'name_singular' => __( 'Listing', 'city-directory' ),
+				'name_plural'   => __( 'Listings', 'city-directory' ),
+				'slug'          => 'listings',
+				'icon'          => 'dashicons-location-alt',
+				'is_default'    => 1,
+				'active'        => 1,
+				'sort_order'    => 1,
+				'created_at'    => current_time( 'mysql' ),
+				'updated_at'    => current_time( 'mysql' ),
+			)
+		);
+
+		$legacy_fields = array(
+			array( 'field_key' => 'phone', 'label' => __( 'Phone', 'city-directory' ), 'field_type' => 'phone', 'sort_order' => 1 ),
+			array( 'field_key' => 'website', 'label' => __( 'Website', 'city-directory' ), 'field_type' => 'url', 'sort_order' => 2 ),
+			array( 'field_key' => 'email', 'label' => __( 'Email', 'city-directory' ), 'field_type' => 'email', 'sort_order' => 3 ),
+			array( 'field_key' => 'price_range', 'label' => __( 'Price Range', 'city-directory' ), 'field_type' => 'price_range', 'sort_order' => 4 ),
+			array( 'field_key' => 'hours', 'label' => __( 'Business Hours', 'city-directory' ), 'field_type' => 'hours', 'sort_order' => 5 ),
+		);
+		foreach ( $legacy_fields as $field ) {
+			$wpdb->insert(
+				CD_Custom_Fields::table_name(),
+				array(
+					'post_type'  => 'cd_listing',
+					'field_key'  => $field['field_key'],
+					'label'      => $field['label'],
+					'field_type' => $field['field_type'],
+					'sort_order' => $field['sort_order'],
+					'created_at' => current_time( 'mysql' ),
+					'updated_at' => current_time( 'mysql' ),
+				)
+			);
+		}
+	}
+
+	/**
+	 * Runs exactly once, ever (gated on its own option flag rather than CD_DB_VERSION, so it
+	 * doesn't re-scan every user on every future schema bump) — marks every account that
+	 * existed before email verification did as already verified, so nobody already using the
+	 * site gets retroactively locked out of submitting/claiming once this feature ships.
+	 */
+	protected static function maybe_grandfather_existing_users_as_verified() {
+		if ( get_option( 'cd_verification_grandfather_done' ) ) {
+			return;
+		}
+
+		$users = get_users( array( 'fields' => 'ID' ) );
+		foreach ( $users as $user_id ) {
+			if ( '' === get_user_meta( $user_id, CD_Email_Verification::META_KEY, true ) ) {
+				update_user_meta( $user_id, CD_Email_Verification::META_KEY, 1 );
+			}
+		}
+
+		update_option( 'cd_verification_grandfather_done', 1 );
+	}
+
+	public static function get_details( $listing_id, $post_type = null ) {
+		global $wpdb;
+		$post_type = $post_type ?: get_post_type( $listing_id );
+		$row       = $wpdb->get_row(
+			$wpdb->prepare( "SELECT * FROM " . self::table_name( $post_type ) . " WHERE listing_id = %d", $listing_id ),
+			ARRAY_A
+		);
+		return $row ? $row : self::empty_details();
+	}
+
+	/**
+	 * Base-only shape — a directory type's own custom field values aren't included here
+	 * since there's no one fixed set of them any more. Callers that need a field's value
+	 * (templates, the metabox) read it directly off the row CD_Custom_Fields::for_type()
+	 * describes, not off a hardcoded key in this array.
+	 */
+	public static function empty_details() {
+		return array(
+			'listing_id'     => 0,
+			'address_line1'  => '',
+			'address_line2'  => '',
+			'city'           => '',
+			'region'         => '',
+			'postal_code'    => '',
+			'country'        => '',
+			'lat'            => null,
+			'lng'            => null,
+			'geocode_status' => 'pending',
+			'rating_avg'     => null,
+			'rating_count'   => 0,
+			'package_id'     => null,
+			'featured'       => 0,
+		);
+	}
+
+	public static function set_featured_package( $listing_id, $package_id, $featured, $post_type = null ) {
+		global $wpdb;
+		$post_type = $post_type ?: get_post_type( $listing_id );
+		$wpdb->update(
+			self::table_name( $post_type ),
+			array( 'package_id' => $package_id, 'featured' => $featured ? 1 : 0 ),
+			array( 'listing_id' => $listing_id )
+		);
+	}
+
+	/**
+	 * Upserts the details row and re-geocodes only when the address text actually
+	 * changed — avoids burning a geocoding API call on every unrelated post save.
+	 *
+	 * $fields carries the base address keys directly, plus one entry per the type's own
+	 * custom fields (already sanitized by CD_Custom_Fields::sanitize_submitted() — this
+	 * method doesn't re-sanitize them, just writes whichever of the type's real columns
+	 * are present in the array).
+	 */
+	public static function save_details( $listing_id, $post_type, array $fields ) {
+		global $wpdb;
+
+		$existing        = self::get_details( $listing_id, $post_type );
+		$address_changed = self::address_string( $existing ) !== self::address_string( $fields );
+
+		$data = array(
+			'address_line1' => sanitize_text_field( $fields['address_line1'] ?? '' ),
+			'address_line2' => sanitize_text_field( $fields['address_line2'] ?? '' ),
+			'city'          => sanitize_text_field( $fields['city'] ?? '' ),
+			'region'        => sanitize_text_field( $fields['region'] ?? '' ),
+			'postal_code'   => sanitize_text_field( $fields['postal_code'] ?? '' ),
+			'country'       => sanitize_text_field( $fields['country'] ?? '' ),
+			'updated_at'    => current_time( 'mysql' ),
+		);
+
+		foreach ( CD_Custom_Fields::for_type( $post_type ) as $custom_field ) {
+			$key = $custom_field['field_key'];
+			if ( array_key_exists( $key, $fields ) ) {
+				$data[ $key ] = $fields[ $key ];
+			}
+		}
+
+		if ( $address_changed ) {
+			$geocoded = CD_Geocoding::geocode( self::address_string( $fields ) );
+			if ( is_wp_error( $geocoded ) ) {
+				$data['geocode_status'] = 'failed';
+				$data['lat']            = null;
+				$data['lng']            = null;
+			} else {
+				$data['geocode_status'] = 'success';
+				$data['lat']            = $geocoded['lat'];
+				$data['lng']            = $geocoded['lng'];
+			}
+		}
+
+		$table = self::table_name( $post_type );
+		if ( $existing['listing_id'] ) {
+			$wpdb->update( $table, $data, array( 'listing_id' => $listing_id ) );
+		} else {
+			$data['listing_id'] = $listing_id;
+			$data['created_at'] = current_time( 'mysql' );
+			$wpdb->insert( $table, $data );
+		}
+
+		return is_wp_error( $geocoded ?? null ) ? $geocoded : true;
+	}
+
+	public static function address_string( array $fields ) {
+		return trim(
+			implode(
+				', ',
+				array_filter(
+					array(
+						$fields['address_line1'] ?? '',
+						$fields['city'] ?? '',
+						$fields['region'] ?? '',
+						$fields['postal_code'] ?? '',
+						$fields['country'] ?? '',
+					)
+				)
+			)
+		);
+	}
+
+	public static function delete_details( $listing_id, $post_type = null ) {
+		global $wpdb;
+		$post_type = $post_type ?: get_post_type( $listing_id );
+		$wpdb->delete( self::table_name( $post_type ), array( 'listing_id' => $listing_id ) );
+	}
+
+	public static function update_rating( $listing_id, $avg, $count, $post_type = null ) {
+		global $wpdb;
+		$post_type = $post_type ?: get_post_type( $listing_id );
+		$wpdb->update(
+			self::table_name( $post_type ),
+			array(
+				'rating_avg'   => $count > 0 ? round( (float) $avg, 2 ) : null,
+				'rating_count' => (int) $count,
+			),
+			array( 'listing_id' => $listing_id )
+		);
+	}
+}

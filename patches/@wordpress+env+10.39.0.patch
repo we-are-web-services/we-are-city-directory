@@ -1,0 +1,17 @@
+diff --git a/node_modules/@wordpress/env/lib/runtime/docker/get-host-user.js b/node_modules/@wordpress/env/lib/runtime/docker/get-host-user.js
+index 79104fa..801329e 100644
+--- a/node_modules/@wordpress/env/lib/runtime/docker/get-host-user.js
++++ b/node_modules/@wordpress/env/lib/runtime/docker/get-host-user.js
+@@ -19,7 +19,11 @@ module.exports = function getHostUser() {
+ 	const gid = ( hostUser.gid === -1 ? 1000 : hostUser.gid ).toString();
+ 
+ 	return {
+-		name: hostUser.username,
++		// Substituted unquoted into shell commands (addgroup/adduser) inside the container's
++		// Dockerfile — a Windows account name with spaces (e.g. a Microsoft-account-derived
++		// "First Middle Last" username) breaks those commands, so strip anything that isn't
++		// safe in a Linux username.
++		name: hostUser.username.replace( /[^a-zA-Z0-9_-]/g, '' ) || 'wpenv',
+ 		uid,
+ 		gid,
+ 		fullUser: uid + ':' + gid,

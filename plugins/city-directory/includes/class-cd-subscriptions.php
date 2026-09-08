@@ -1,0 +1,327 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * One row per listing (a listing has exactly one package/subscription at a time).
+ * Status vocabulary: 'free' (no Stripe involved), 'incomplete' (awaiting first payment
+ * confirmation), 'active', 'past_due', 'canceled' — mapped from Stripe's own richer status
+ * set in update_from_stripe_subscription(). 'featured'/'package_id' are also cached onto
+ * wp_cd_listing_details (CD_DB) so search sorting never has to join this table at query time.
+ */
+class CD_Subscriptions {
+
+	public static function table_name() {
+		global $wpdb;
+		return $wpdb->prefix . 'cd_subscriptions';
+	}
+
+	public static function init() {
+		// Nothing to hook yet — CD_Checkout/CD_REST own the webhook and submission-time calls
+		// into this class. Kept as an init() for consistency with every other class's bootstrap.
+	}
+
+	public static function get_by_listing( $listing_id ) {
+		global $wpdb;
+		return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table_name() . ' WHERE listing_id = %d', $listing_id ), ARRAY_A );
+	}
+
+	public static function get_by_stripe_subscription_id( $stripe_subscription_id ) {
+		global $wpdb;
+		return $wpdb->get_row(
+			$wpdb->prepare( 'SELECT * FROM ' . self::table_name() . ' WHERE stripe_subscription_id = %s', $stripe_subscription_id ),
+			ARRAY_A
+		);
+	}
+
+	public static function status_label( $status ) {
+		$labels = array(
+			'free'       => __( 'Free', 'city-directory' ),
+			'incomplete' => __( 'Awaiting payment', 'city-directory' ),
+			'active'     => __( 'Active', 'city-directory' ),
+			'past_due'   => __( 'Payment failed', 'city-directory' ),
+			'canceled'   => __( 'Canceled', 'city-directory' ),
+		);
+		return $labels[ $status ] ?? $status;
+	}
+
+	public static function get_package_for_listing( $listing_id ) {
+		$row = self::get_by_listing( $listing_id );
+		if ( ! $row ) {
+			return null;
+		}
+		return CD_Packages::get( $row['package_id'] );
+	}
+
+	public static function assign_free_package( $listing_id, $user_id, $package_id ) {
+		self::upsert(
+			$listing_id,
+			array(
+				'user_id'    => $user_id,
+				'package_id' => $package_id,
+				'status'     => 'free',
+			)
+		);
+		self::sync_listing_columns( $listing_id );
+	}
+
+	public static function create_pending_subscription( $listing_id, $user_id, $package_id, $stripe_customer_id = null, $stripe_subscription_id = null ) {
+		self::upsert(
+			$listing_id,
+			array(
+				'user_id'                => $user_id,
+				'package_id'             => $package_id,
+				'stripe_customer_id'     => $stripe_customer_id,
+				'stripe_subscription_id' => $stripe_subscription_id,
+				'status'                 => 'incomplete',
+			)
+		);
+		self::sync_listing_columns( $listing_id );
+	}
+
+	/**
+	 * Starts a self-service upgrade of an already-published free listing to a paid package.
+	 * Records the current (free) package as fallback_package_id so the listing can be cleanly
+	 * reverted — never left disrupted — if the upgrade is abandoned or fails outright; see
+	 * update_from_stripe_subscription() for the other half of that mechanism.
+	 */
+	public static function begin_upgrade( $listing_id, $new_package_id ) {
+		$row = self::get_by_listing( $listing_id );
+		if ( ! $row || 'free' !== $row['status'] ) {
+			return new WP_Error( 'cd_not_free', __( 'Only a listing currently on a free package can be upgraded this way.', 'city-directory' ) );
+		}
+
+		global $wpdb;
+		$wpdb->update(
+			self::table_name(),
+			array(
+				'fallback_package_id' => $row['package_id'],
+				'package_id'          => $new_package_id,
+				'status'              => 'incomplete',
+				'updated_at'          => current_time( 'mysql' ),
+			),
+			array( 'listing_id' => $listing_id )
+		);
+		self::sync_listing_columns( $listing_id );
+
+		return true;
+	}
+
+	protected static function upsert( $listing_id, array $fields ) {
+		global $wpdb;
+		$fields['updated_at'] = current_time( 'mysql' );
+
+		$existing = self::get_by_listing( $listing_id );
+		if ( $existing ) {
+			$wpdb->update( self::table_name(), $fields, array( 'listing_id' => $listing_id ) );
+		} else {
+			$fields['listing_id'] = $listing_id;
+			$fields['created_at'] = current_time( 'mysql' );
+			$wpdb->insert( self::table_name(), $fields );
+		}
+	}
+
+	/**
+	 * Maps Stripe's own richer subscription status vocabulary down to ours and applies it —
+	 * this is the one place Stripe's `status` string gets translated, so webhook handling and
+	 * any direct API response (e.g. right after creating a subscription) can share it.
+	 */
+	public static function update_from_stripe_subscription( array $stripe_subscription ) {
+		$row = self::get_by_stripe_subscription_id( $stripe_subscription['id'] );
+		if ( ! $row ) {
+			return;
+		}
+
+		$status_map = array(
+			'active'             => 'active',
+			'trialing'           => 'active',
+			'past_due'           => 'past_due',
+			'unpaid'             => 'past_due',
+			'incomplete'         => 'incomplete',
+			'incomplete_expired' => 'canceled',
+			'canceled'           => 'canceled',
+			'paused'             => 'canceled',
+		);
+		$status = $status_map[ $stripe_subscription['status'] ] ?? 'incomplete';
+
+		// An upgrade attempted from a free listing never disrupts its (already live) visibility
+		// while Stripe is still trying — it either fully succeeds (commit to the paid package)
+		// or is fully abandoned (revert cleanly to free), with nothing in between ever touching
+		// the listing. 'incomplete'/'past_due' while a fallback is set are deliberately no-ops.
+		if ( $row['fallback_package_id'] ) {
+			if ( 'active' === $status ) {
+				self::commit_upgrade( $row, $status, $stripe_subscription );
+			} elseif ( 'canceled' === $status ) {
+				self::revert_upgrade( $row );
+			}
+			return;
+		}
+
+		global $wpdb;
+		$wpdb->update(
+			self::table_name(),
+			array(
+				'status'              => $status,
+				'current_period_end' => ! empty( $stripe_subscription['current_period_end'] )
+					? gmdate( 'Y-m-d H:i:s', $stripe_subscription['current_period_end'] )
+					: null,
+				'updated_at'         => current_time( 'mysql' ),
+			),
+			array( 'id' => $row['id'] )
+		);
+
+		self::sync_listing_columns( $row['listing_id'] );
+		self::apply_publish_state( $row['listing_id'], $status );
+	}
+
+	protected static function commit_upgrade( array $row, $status, array $stripe_subscription ) {
+		global $wpdb;
+		$wpdb->update(
+			self::table_name(),
+			array(
+				'status'              => $status,
+				'fallback_package_id' => null,
+				'current_period_end' => ! empty( $stripe_subscription['current_period_end'] )
+					? gmdate( 'Y-m-d H:i:s', $stripe_subscription['current_period_end'] )
+					: null,
+				'updated_at'         => current_time( 'mysql' ),
+			),
+			array( 'id' => $row['id'] )
+		);
+		self::sync_listing_columns( $row['listing_id'] );
+		// No apply_publish_state() call — the listing was already published as a free listing
+		// throughout the upgrade attempt and stays exactly that way, just on the new package now.
+	}
+
+	protected static function revert_upgrade( array $row ) {
+		global $wpdb;
+		$wpdb->update(
+			self::table_name(),
+			array(
+				'package_id'             => $row['fallback_package_id'],
+				'fallback_package_id'    => null,
+				'status'                 => 'free',
+				'stripe_subscription_id' => null,
+				'current_period_end'     => null,
+				'updated_at'             => current_time( 'mysql' ),
+			),
+			array( 'id' => $row['id'] )
+		);
+		self::sync_listing_columns( $row['listing_id'] );
+	}
+
+	/**
+	 * Caches featured/package_id onto wp_cd_listing_details so CD_Search never has to join
+	 * this table (or wp_cd_packages) at query time — same reasoning as rating_avg/rating_count.
+	 */
+	public static function sync_listing_columns( $listing_id ) {
+		$row = self::get_by_listing( $listing_id );
+		if ( ! $row ) {
+			return;
+		}
+		$package     = CD_Packages::get( $row['package_id'] );
+		$is_active   = in_array( $row['status'], array( 'free', 'active' ), true );
+		$is_featured = $is_active && $package && (int) $package['is_featured'] === 1;
+
+		CD_DB::set_featured_package( $listing_id, $row['package_id'], $is_featured );
+	}
+
+	/**
+	 * A listing whose payment isn't (yet, or no longer) confirmed shouldn't sit published —
+	 * flips it to draft rather than leaving a paid-tier listing publicly visible with nothing
+	 * actually paid. Moderation (pending vs. publish) is applied separately, the normal way,
+	 * once payment succeeds — payment status and moderation are deliberately orthogonal.
+	 */
+	protected static function apply_publish_state( $listing_id, $status ) {
+		$post = get_post( $listing_id );
+		if ( ! $post || ! CD_Directory_Types::is_registered( $post->post_type ) ) {
+			return;
+		}
+
+		if ( 'active' === $status ) {
+			if ( 'draft' === $post->post_status ) {
+				$target = get_option( 'cd_require_moderation', 1 ) ? 'pending' : 'publish';
+				wp_update_post( array( 'ID' => $listing_id, 'post_status' => $target ) );
+			}
+		} elseif ( in_array( $status, array( 'past_due', 'canceled' ), true ) && 'draft' !== $post->post_status ) {
+			wp_update_post( array( 'ID' => $listing_id, 'post_status' => 'draft' ) );
+		}
+	}
+
+	public static function cancel( $listing_id ) {
+		$row = self::get_by_listing( $listing_id );
+		if ( ! $row || ! $row['stripe_subscription_id'] ) {
+			return new WP_Error( 'cd_no_subscription', __( 'No active subscription found for this listing.', 'city-directory' ) );
+		}
+
+		$result = CD_Stripe::cancel_subscription( $row['stripe_subscription_id'] );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		self::update_from_stripe_subscription( $result );
+		return true;
+	}
+
+	/**
+	 * Backs out of an in-progress free-to-paid upgrade (CD_Checkout's "Discard Upgrade" button)
+	 * — cancels the real Stripe subscription first if one was actually created (i.e. the
+	 * customer got as far as the payment page), otherwise there's nothing on Stripe's side to
+	 * touch and this just reverts the row locally.
+	 */
+	public static function discard_upgrade( $listing_id ) {
+		$row = self::get_by_listing( $listing_id );
+		if ( ! $row || ! $row['fallback_package_id'] ) {
+			return new WP_Error( 'cd_no_upgrade', __( 'No in-progress upgrade found for this listing.', 'city-directory' ) );
+		}
+
+		if ( $row['stripe_subscription_id'] ) {
+			$result = CD_Stripe::cancel_subscription( $row['stripe_subscription_id'] );
+			if ( is_wp_error( $result ) ) {
+				return $result;
+			}
+			self::update_from_stripe_subscription( $result );
+			return true;
+		}
+
+		self::revert_upgrade( $row );
+		return true;
+	}
+
+	public static function change_package( $listing_id, $new_package_id ) {
+		$row = self::get_by_listing( $listing_id );
+		if ( ! $row || ! $row['stripe_subscription_id'] ) {
+			return new WP_Error( 'cd_no_subscription', __( 'This listing has no billable subscription yet — use "Upgrade" instead of "Change Plan" to move a free listing onto a paid package.', 'city-directory' ) );
+		}
+
+		$new_package = CD_Packages::get( $new_package_id );
+		if ( ! $new_package || ! $new_package['stripe_price_id'] ) {
+			return new WP_Error( 'cd_invalid_package', __( 'That package is not available.', 'city-directory' ) );
+		}
+
+		$subscription = CD_Stripe::retrieve_subscription( $row['stripe_subscription_id'] );
+		if ( is_wp_error( $subscription ) ) {
+			return $subscription;
+		}
+		$item_id = $subscription['items']['data'][0]['id'] ?? null;
+		if ( ! $item_id ) {
+			return new WP_Error( 'cd_subscription_item_missing', __( 'Could not find the subscription item to update.', 'city-directory' ) );
+		}
+
+		$updated = CD_Stripe::change_subscription_price( $row['stripe_subscription_id'], $item_id, $new_package['stripe_price_id'] );
+		if ( is_wp_error( $updated ) ) {
+			return $updated;
+		}
+
+		global $wpdb;
+		$wpdb->update(
+			self::table_name(),
+			array( 'package_id' => $new_package_id, 'updated_at' => current_time( 'mysql' ) ),
+			array( 'listing_id' => $listing_id )
+		);
+
+		self::update_from_stripe_subscription( $updated );
+		return true;
+	}
+}

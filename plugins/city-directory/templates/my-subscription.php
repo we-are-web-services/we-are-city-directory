@@ -1,0 +1,119 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+/** @var WP_Post[] $listings */
+
+$paid_packages = array_filter( CD_Packages::all( true ), static fn( $p ) => ! CD_Packages::is_free( $p ) );
+?>
+<div class="cd-my-subscriptions">
+	<h2><?php esc_html_e( 'My Listing Subscriptions', 'city-directory' ); ?></h2>
+
+	<?php if ( empty( $listings ) ) : ?>
+		<p><?php esc_html_e( "You don't have any listings yet.", 'city-directory' ); ?></p>
+	<?php endif; ?>
+
+	<?php foreach ( $listings as $listing ) :
+		$sub_row = CD_Subscriptions::get_by_listing( $listing->ID );
+		if ( ! $sub_row ) {
+			continue; // Predates the packages feature — nothing to manage here.
+		}
+		$package = CD_Packages::get( $sub_row['package_id'] );
+		if ( ! $package ) {
+			continue;
+		}
+		$is_paid = ! CD_Packages::is_free( $package );
+		?>
+		<div class="cd-subscription-card" data-listing-id="<?php echo esc_attr( $listing->ID ); ?>" data-status="<?php echo esc_attr( $sub_row['status'] ); ?>">
+			<h3><a href="<?php echo esc_url( get_permalink( $listing ) ); ?>"><?php echo esc_html( get_the_title( $listing ) ); ?></a></h3>
+
+			<p>
+				<?php
+				printf(
+					/* translators: 1: package name, 2: status label */
+					esc_html__( 'Package: %1$s — Status: %2$s', 'city-directory' ),
+					esc_html( $package['name'] ),
+					esc_html( CD_Subscriptions::status_label( $sub_row['status'] ) )
+				);
+				?>
+			</p>
+
+			<?php if ( $is_paid && $sub_row['current_period_end'] && 'active' === $sub_row['status'] ) : ?>
+				<p class="description">
+					<?php
+					printf(
+						esc_html__( 'Next billing date: %s', 'city-directory' ),
+						esc_html( date_i18n( get_option( 'date_format' ), strtotime( $sub_row['current_period_end'] ) ) )
+					);
+					?>
+				</p>
+			<?php endif; ?>
+
+			<?php if ( 'past_due' === $sub_row['status'] ) : ?>
+				<p class="cd-subscription-alert">
+					<?php esc_html_e( 'Your last payment failed. Update your payment method to reactivate this listing.', 'city-directory' ); ?>
+				</p>
+			<?php endif; ?>
+
+			<?php if ( 'incomplete' === $sub_row['status'] && ! empty( $sub_row['fallback_package_id'] ) ) : ?>
+				<p class="cd-subscription-alert">
+					<?php esc_html_e( 'Upgrade in progress — this listing stays exactly as it is on the free plan until payment is completed.', 'city-directory' ); ?>
+				</p>
+				<div class="cd-subscription-actions">
+					<a class="cd-complete-upgrade-link" href="<?php echo esc_url( add_query_arg( 'cd_checkout', $listing->ID ) ); ?>">
+						<?php esc_html_e( 'Complete Payment', 'city-directory' ); ?>
+					</a>
+					<button type="button" class="cd-discard-upgrade"><?php esc_html_e( 'Discard Upgrade', 'city-directory' ); ?></button>
+				</div>
+			<?php elseif ( 'free' === $sub_row['status'] && count( $paid_packages ) > 0 ) : ?>
+				<div class="cd-subscription-actions">
+					<label>
+						<?php esc_html_e( 'Upgrade to:', 'city-directory' ); ?>
+						<select class="cd-upgrade-select">
+							<option value=""><?php esc_html_e( '— Select a plan —', 'city-directory' ); ?></option>
+							<?php foreach ( $paid_packages as $option ) : ?>
+								<option value="<?php echo esc_attr( $option['id'] ); ?>">
+									<?php echo esc_html( $option['name'] ); ?> ($<?php echo esc_html( number_format_i18n( $option['price_cents'] / 100, 2 ) ); ?>/<?php echo esc_html( 'year' === $option['billing_interval'] ? __( 'yr', 'city-directory' ) : __( 'mo', 'city-directory' ) ); ?>)
+								</option>
+							<?php endforeach; ?>
+						</select>
+					</label>
+					<button type="button" class="cd-upgrade-confirm" disabled><?php esc_html_e( 'Upgrade', 'city-directory' ); ?></button>
+				</div>
+				<p class="description"><?php esc_html_e( "Your listing stays exactly as it is, published on the free plan, unless and until you complete payment for the upgrade.", 'city-directory' ); ?></p>
+			<?php endif; ?>
+
+			<?php if ( $is_paid && in_array( $sub_row['status'], array( 'active', 'past_due' ), true ) ) : ?>
+				<div class="cd-subscription-actions">
+					<button type="button" class="cd-update-payment-method"><?php esc_html_e( 'Update Payment Method', 'city-directory' ); ?></button>
+
+					<?php if ( count( $paid_packages ) > 1 ) : ?>
+						<label>
+							<?php esc_html_e( 'Change plan:', 'city-directory' ); ?>
+							<select class="cd-change-package-select">
+								<option value=""><?php esc_html_e( '— Select a plan —', 'city-directory' ); ?></option>
+								<?php foreach ( $paid_packages as $option ) : ?>
+									<?php if ( (int) $option['id'] === (int) $package['id'] ) : continue; endif; ?>
+									<option value="<?php echo esc_attr( $option['id'] ); ?>">
+										<?php echo esc_html( $option['name'] ); ?> ($<?php echo esc_html( number_format_i18n( $option['price_cents'] / 100, 2 ) ); ?>/<?php echo esc_html( 'year' === $option['billing_interval'] ? __( 'yr', 'city-directory' ) : __( 'mo', 'city-directory' ) ); ?>)
+									</option>
+								<?php endforeach; ?>
+							</select>
+						</label>
+						<span class="cd-change-package-preview"></span>
+						<button type="button" class="cd-change-package-confirm" hidden><?php esc_html_e( 'Confirm Change', 'city-directory' ); ?></button>
+					<?php endif; ?>
+
+					<button type="button" class="cd-cancel-subscription"><?php esc_html_e( 'Cancel Subscription', 'city-directory' ); ?></button>
+				</div>
+				<div class="cd-subscription-payment-method" hidden>
+					<div class="cd-setup-element"></div>
+					<div class="cd-setup-error" role="alert"></div>
+					<button type="button" class="cd-setup-confirm"><?php esc_html_e( 'Save Card', 'city-directory' ); ?></button>
+				</div>
+			<?php endif; ?>
+
+			<div class="cd-subscription-message" role="status"></div>
+		</div>
+	<?php endforeach; ?>
+</div>

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "city-directory/my-subscription",
+  "title": "CD: My Subscription Manager",
+  "category": "widgets",
+  "icon": "id",
+  "description": "Lets a logged-in listing owner manage their subscription — same as the [cd_my_subscription] shortcode.",
+  "supports": {
+    "html": false
+  },
+  "textdomain": "city-directory",
+  "editorScript": "file:./index.js",
+  "render": "file:./render.php"
+}

@@ -1,0 +1,17 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "city-directory/listings",
+	"title": "CD: Listings Grid + Map",
+	"category": "widgets",
+	"icon": "location-alt",
+	"description": "The map + grid of listings for a directory type — same as the [cd_listings] shortcode.",
+	"attributes": {
+		"postType": { "type": "string", "default": "" },
+		"category": { "type": "string", "default": "" }
+	},
+	"supports": { "html": false },
+	"textdomain": "city-directory",
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php"
+}

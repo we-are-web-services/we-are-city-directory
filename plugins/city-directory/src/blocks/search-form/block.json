@@ -1,0 +1,16 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "city-directory/search-form",
+	"title": "CD: Search Form",
+	"category": "widgets",
+	"icon": "search",
+	"description": "The keyword/category/location search form — same as the [cd_search_form] shortcode.",
+	"attributes": {
+		"postType": { "type": "string", "default": "" }
+	},
+	"supports": { "html": false },
+	"textdomain": "city-directory",
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php"
+}
