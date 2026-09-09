@@ -37,6 +37,7 @@ class CD_Listing_Links {
 				'args'                => array(
 					'search'  => array( 'type' => 'string' ),
 					'exclude' => array( 'type' => 'integer' ),
+					'limit'   => array( 'type' => 'integer' ),
 				),
 			)
 		);
@@ -207,18 +208,28 @@ class CD_Listing_Links {
 		return $results;
 	}
 
+	const SEARCH_DEFAULT_LIMIT = 10;
+	const SEARCH_MAX_LIMIT     = 50;
+
 	/**
+	 * Each directory type is queried (and capped) separately, since each has its own details
+	 * table — $limit_per_type is that per-type cap, not a total across all types combined.
+	 * $truncated (by reference) is set true if any type's results were cut off by the limit, so
+	 * the caller knows there may be more to fetch with a higher limit.
+	 *
 	 * @return array{id:int,title:string,type_label:string}[]
 	 */
-	public static function search_linkable( $search, $exclude_id, $user_id ) {
+	public static function search_linkable( $search, $exclude_id, $user_id, $limit_per_type = self::SEARCH_DEFAULT_LIMIT, &$truncated = null ) {
 		global $wpdb;
-		$search      = trim( (string) $search );
-		$exclude_id  = (int) $exclude_id;
-		$already     = self::get_linked_ids( $exclude_id );
-		$already[]   = $exclude_id;
-		$placeholders = implode( ',', array_fill( 0, count( $already ), '%d' ) );
+		$search         = trim( (string) $search );
+		$exclude_id     = (int) $exclude_id;
+		$limit_per_type = min( self::SEARCH_MAX_LIMIT, max( 1, (int) $limit_per_type ) );
+		$already        = self::get_linked_ids( $exclude_id );
+		$already[]      = $exclude_id;
+		$placeholders   = implode( ',', array_fill( 0, count( $already ), '%d' ) );
 
-		$is_admin = user_can( $user_id, 'manage_options' );
+		$is_admin  = user_can( $user_id, 'manage_options' );
+		$truncated = false;
 
 		$results = array();
 		foreach ( CD_Directory_Types::all( true ) as $type ) {
@@ -236,9 +247,13 @@ class CD_Listing_Links {
 				$sql   .= ' AND p.post_title LIKE %s';
 				$args[] = '%' . $wpdb->esc_like( $search ) . '%';
 			}
-			$sql .= ' ORDER BY p.post_title ASC LIMIT 10';
+			$sql   .= ' ORDER BY p.post_title ASC LIMIT %d';
+			$args[] = $limit_per_type;
 
 			$rows = $wpdb->get_results( $wpdb->prepare( $sql, $args ), ARRAY_A );
+			if ( count( $rows ) === $limit_per_type ) {
+				$truncated = true;
+			}
 			foreach ( $rows as $row ) {
 				$results[] = array(
 					'id'         => (int) $row['ID'],
@@ -255,8 +270,9 @@ class CD_Listing_Links {
 		if ( ! self::can_manage( $exclude, get_current_user_id() ) ) {
 			return new WP_Error( 'cd_forbidden', __( 'Not authorized.', 'city-directory' ), array( 'status' => 403 ) );
 		}
-		$results = self::search_linkable( $request->get_param( 'search' ), $exclude, get_current_user_id() );
-		return new WP_REST_Response( $results, 200 );
+		$limit   = $request->get_param( 'limit' ) ? (int) $request->get_param( 'limit' ) : self::SEARCH_DEFAULT_LIMIT;
+		$results = self::search_linkable( $request->get_param( 'search' ), $exclude, get_current_user_id(), $limit, $truncated );
+		return new WP_REST_Response( array( 'results' => $results, 'truncated' => $truncated ), 200 );
 	}
 
 	public static function route_link( WP_REST_Request $request ) {

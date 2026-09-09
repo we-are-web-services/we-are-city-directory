@@ -111,3 +111,8 @@
 	width: 100%;
 	text-align: left;
 }
+.cd-link-search-show-more {
+	padding: 6px 10px;
+	border-top: 1px solid #dcdcde;
+	text-align: center;
+}

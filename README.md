@@ -70,11 +70,13 @@ something ships without being fully checked out, remove an item once it's actual
 - ~~No front-end "edit my listing" page.~~ **Closed, Phase 7.** `CD_Listing_Editor` now provides
   one at `?cd_edit=<id>` on the same page as `[cd_submit_listing]`, and claim approval no longer
   promotes anyone to the Author role as a result — see Phase 7 below.
-- **Linked Listings' search box (Phase 11) caps results at 10 per directory type per search.**
-  Fine for a search with a keyword typed in, but browsing with an empty/short search on a site
-  with more than 10 listings of one type means some won't appear in the results at all — there's
-  no pagination or "show more" in the search dropdown yet. Worth adding if a real site's catalog
-  grows large enough for this to matter in practice.
+- ~~Linked Listings' search box (Phase 11) caps results at 10 per directory type per search, with
+  no way to see more.~~ **Closed, Phase 11.1.** `search_linkable()` now takes a `limit_per_type`
+  and reports whether any type's results were actually cut off by it; the search box shows a
+  "Show more results…" link whenever that happens, requesting 10 more per click up to a
+  server-enforced ceiling of 50 per type (a client-supplied `limit` above that is silently
+  clamped, not rejected — the search box is the only caller today, but the REST route itself
+  can't assume that stays true forever).
 
 ## Phase 1 — core (done)
 
@@ -811,6 +813,39 @@ clean on every file touched. Also fixed, found while writing the test data: `CD_
 was missing the new `allow_external_links` key, which would have thrown an undefined-array-key
 warning for any listing with no details row yet (e.g. one created without going through the normal
 save pipeline).
+
+## Phase 11.1 — Linked Listings search pagination (done)
+
+Closed the one gap Phase 11 shipped with and flagged in its own write-up: the search box's
+10-per-type cap had no way to see past it.
+
+- **`CD_Listing_Links::search_linkable()`** takes a `$limit_per_type` argument now (still 10 by
+  default) and, via a by-reference `$truncated` out-parameter, reports whether any single
+  directory type's result set was actually cut off by that limit — computed by checking whether
+  that type's query returned exactly `$limit_per_type` rows, not by running a second `COUNT(*)`
+  query per type. `route_search()` accepts an optional `limit` request param and returns
+  `{ results, truncated }` instead of a bare array (a breaking response-shape change, but this
+  endpoint has exactly one real caller, the search box's own JS, updated in the same pass).
+- **A hard server-side ceiling, `SEARCH_MAX_LIMIT = 50`**, clamps whatever a request asks for
+  (`min(50, max(1, $limit))`) rather than trusting it outright — confirmed directly by requesting
+  `limit=1000` and inspecting the actual executed SQL's `LIMIT` clause, not just the returned row
+  count (a request for more rows than actually exist would return the same result whether or not
+  the clamp was working, so the row count alone can't prove the clamp is real).
+  Requesting an over-ceiling value is silently capped, not rejected with an error.
+- **The search box's JS** tracks its own current limit (reset to 10 on every new search term),
+  and renders a "Show more results…" link at the bottom of the dropdown whenever the response
+  says `truncated: true` and the current limit hasn't already hit the ceiling — clicking it
+  re-runs the same search at `limit + 10` and replaces the dropdown's contents. Deliberately kept
+  as simple, replace-not-append pagination rather than infinite scroll or numbered pages, matching
+  the scale this feature actually needs to handle.
+
+**Verified against the real dev environment, not just written**: seeded 15 real same-owner test
+listings sharing a title substring (one more than a single "show more" click needs to fully
+resolve, to prove the multi-step case, not just "does one extra page exist"), confirmed the
+default search returned exactly 10 with `truncated: true`, confirmed `limit=20` returned all 15
+with `truncated: false`, and confirmed a request for `limit=1000` was clamped to a real `LIMIT 50`
+in the executed SQL. All test data was deleted afterward. `debug.log` stayed empty throughout;
+`php -l` clean on every file touched; `node --check` clean on the changed JS.
 
 ## Not yet built (later phases)
 
