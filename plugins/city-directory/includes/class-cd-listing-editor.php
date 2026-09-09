@@ -81,6 +81,18 @@ class CD_Listing_Editor {
 			wp_die( esc_html__( 'A listing name is required.', 'city-directory' ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
 
+		// Admins are trusted to override this — same bypass the admin metabox already gets.
+		if ( ! current_user_can( 'manage_options' ) ) {
+			$location = CD_Locations::submitted_city_state();
+			if ( ! CD_Locations::is_allowed( $location['city'], $location['state'] ) ) {
+				wp_die(
+					esc_html( sprintf( __( 'That address isn\'t in a city this directory covers. Accepted: %s.', 'city-directory' ), CD_Locations::allowed_locations_label() ) ),
+					'',
+					array( 'response' => 400, 'back_link' => true )
+				);
+			}
+		}
+
 		wp_update_post( array( 'ID' => $post_id, 'post_title' => $title, 'post_content' => $body ) );
 
 		if ( isset( $_POST['cd_category'] ) ) {

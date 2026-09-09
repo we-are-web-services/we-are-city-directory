@@ -25,6 +25,9 @@ class CD_Admin_Settings {
 	}
 
 	public static function register_settings() {
+		register_setting( self::OPTION_GROUP, 'cd_primary_city', array( 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( self::OPTION_GROUP, 'cd_primary_state', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_state' ) ) );
+		register_setting( self::OPTION_GROUP, 'cd_additional_cities', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_additional_cities' ) ) );
 		register_setting( self::OPTION_GROUP, 'cd_google_maps_api_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_default_search_radius_km', array( 'sanitize_callback' => 'absint', 'default' => 25 ) );
 		register_setting( self::OPTION_GROUP, 'cd_results_per_page', array( 'sanitize_callback' => 'absint', 'default' => 20 ) );
@@ -39,11 +42,33 @@ class CD_Admin_Settings {
 			register_setting( self::OPTION_GROUP, "cd_stripe_webhook_secret_{$mode}", array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		}
 
+		add_settings_section( 'cd_location', __( 'Service Area', 'city-directory' ), array( __CLASS__, 'section_location' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_main', __( 'Map & Search', 'city-directory' ), '__return_false', self::PAGE_SLUG );
 		add_settings_section( 'cd_reviews', __( 'Reviews & Ratings', 'city-directory' ), '__return_false', self::PAGE_SLUG );
 		add_settings_section( 'cd_claims', __( 'Listing Claims', 'city-directory' ), '__return_false', self::PAGE_SLUG );
 		add_settings_section( 'cd_stripe', __( 'Stripe (Paid Packages)', 'city-directory' ), array( __CLASS__, 'section_stripe' ), self::PAGE_SLUG );
 
+		add_settings_field(
+			'cd_primary_city',
+			__( 'Primary City', 'city-directory' ),
+			array( __CLASS__, 'field_primary_city' ),
+			self::PAGE_SLUG,
+			'cd_location'
+		);
+		add_settings_field(
+			'cd_primary_state',
+			__( 'Primary State', 'city-directory' ),
+			array( __CLASS__, 'field_primary_state' ),
+			self::PAGE_SLUG,
+			'cd_location'
+		);
+		add_settings_field(
+			'cd_additional_cities',
+			__( 'Additional Accepted Cities', 'city-directory' ),
+			array( __CLASS__, 'field_additional_cities' ),
+			self::PAGE_SLUG,
+			'cd_location'
+		);
 		add_settings_field(
 			'cd_google_maps_api_key',
 			__( 'Google Maps API Key', 'city-directory' ),
@@ -126,6 +151,67 @@ class CD_Admin_Settings {
 				array( 'mode' => $mode )
 			);
 		}
+	}
+
+	public static function sanitize_state( $value ) {
+		$value = strtoupper( sanitize_text_field( $value ) );
+		return array_key_exists( $value, CD_Locations::us_states() ) ? $value : '';
+	}
+
+	/**
+	 * Re-normalizes every line to "City, ST" (title-cased city, uppercased state) and drops any
+	 * malformed line outright, rather than saving whatever was typed as-is — CD_Locations parses
+	 * this same option back apart on every request, so keeping it clean here means that parsing
+	 * never has to guess at odd casing/spacing saved by a previous version of this form.
+	 */
+	public static function sanitize_additional_cities( $value ) {
+		$lines = array();
+		foreach ( preg_split( '/\r\n|\r|\n/', (string) $value ) as $line ) {
+			$line = trim( sanitize_text_field( $line ) );
+			if ( '' === $line ) {
+				continue;
+			}
+			$parts = array_map( 'trim', explode( ',', $line, 2 ) );
+			if ( count( $parts ) < 2 || '' === $parts[0] || ! array_key_exists( strtoupper( $parts[1] ), CD_Locations::us_states() ) ) {
+				continue;
+			}
+			$lines[] = $parts[0] . ', ' . strtoupper( $parts[1] );
+		}
+		return implode( "\n", $lines );
+	}
+
+	public static function section_location() {
+		printf(
+			'<p class="description">%s</p>',
+			esc_html__( 'Every listing submission must have an address in one of these cities — a single-city directory, per the product scope. Leave Primary City/State blank to accept any address (e.g. during initial setup).', 'city-directory' )
+		);
+	}
+
+	public static function field_primary_city() {
+		printf(
+			'<input type="text" class="regular-text" name="cd_primary_city" value="%s" placeholder="%s" />',
+			esc_attr( get_option( 'cd_primary_city', '' ) ),
+			esc_attr__( 'Goliad', 'city-directory' )
+		);
+	}
+
+	public static function field_primary_state() {
+		$selected = get_option( 'cd_primary_state', '' );
+		echo '<select name="cd_primary_state"><option value="">' . esc_html__( '— None —', 'city-directory' ) . '</option>';
+		foreach ( CD_Locations::us_states() as $code => $name ) {
+			printf( '<option value="%1$s" %2$s>%3$s</option>', esc_attr( $code ), selected( $selected, $code, false ), esc_html( $name ) );
+		}
+		echo '</select>';
+	}
+
+	public static function field_additional_cities() {
+		printf(
+			'<textarea name="cd_additional_cities" rows="4" cols="40" placeholder="%s">%s</textarea>
+			<p class="description">%s</p>',
+			esc_attr__( "Berclair, TX\nFannin, TX", 'city-directory' ),
+			esc_textarea( get_option( 'cd_additional_cities', '' ) ),
+			esc_html__( 'One "City, State" per line — small outlying towns considered part of this directory\'s community. Not neighborhoods within the primary city; those aren\'t supported.', 'city-directory' )
+		);
 	}
 
 	public static function field_api_key() {

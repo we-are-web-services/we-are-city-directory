@@ -62,9 +62,14 @@ class CD_Submission_Form {
 		$message       = null;
 
 		if ( isset( $_GET['cd_submitted'] ) ) {
-			$message = ( '1' === $_GET['cd_submitted'] )
-				? __( 'Thanks! Your listing has been submitted and is awaiting review.', 'city-directory' )
-				: __( 'There was a problem submitting your listing. Please check the form — a package selection is required.', 'city-directory' );
+			if ( '1' === $_GET['cd_submitted'] ) {
+				$message = __( 'Thanks! Your listing has been submitted and is awaiting review.', 'city-directory' );
+			} elseif ( 'location' === ( $_GET['cd_error'] ?? '' ) ) {
+				/* translators: %s: semicolon-separated list of accepted cities, e.g. "Goliad, TX; Berclair, TX" */
+				$message = sprintf( __( 'That address isn\'t in a city this directory covers. Accepted: %s.', 'city-directory' ), CD_Locations::allowed_locations_label() );
+			} else {
+				$message = __( 'There was a problem submitting your listing. Please check the form — a package selection is required.', 'city-directory' );
+			}
 		}
 
 		ob_start();
@@ -144,6 +149,15 @@ class CD_Submission_Form {
 		if ( '' === $title || ! $package || ! $package['active'] ) {
 			wp_safe_redirect( add_query_arg( 'cd_submitted', '0', wp_get_referer() ) );
 			exit;
+		}
+
+		// Admins are trusted to override this — same bypass the admin metabox already gets.
+		if ( ! current_user_can( 'manage_options' ) ) {
+			$location = CD_Locations::submitted_city_state();
+			if ( ! CD_Locations::is_allowed( $location['city'], $location['state'] ) ) {
+				wp_safe_redirect( add_query_arg( array( 'cd_submitted' => '0', 'cd_error' => 'location' ), wp_get_referer() ) );
+				exit;
+			}
 		}
 
 		$is_paid = ! CD_Packages::is_free( $package );

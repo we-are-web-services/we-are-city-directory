@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: City Directory
- * Description: A GeoDirectory-style location listing directory — configurable directory types (custom post types) with per-type custom fields and optional Events behavior (recurring dates + calendar view), geocoded location fields, map + radius search, front-end submission with moderation, admin metabox for structured fields, star ratings & reviews, paid listing packages via Stripe, listing-to-listing linking, and CSV import/export.
- * Version: 0.11.0
+ * Description: A GeoDirectory-style location listing directory — a single-city directory: configurable directory types (custom post types) with per-type custom fields and optional Events behavior (recurring dates + calendar view), geocoded location fields restricted to a configured service area, map + radius search, front-end submission with moderation, admin metabox for structured fields, star ratings & reviews, paid listing packages via Stripe, listing-to-listing linking, and CSV import/export.
+ * Version: 0.12.0
  * Requires PHP: 8.0
  * Requires at least: 6.4
  * Author: We Are City Hubs
@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'CD_VERSION', '0.11.0' );
+define( 'CD_VERSION', '0.12.0' );
 define( 'CD_DB_VERSION', '9' );
 define( 'CD_PLUGIN_FILE', __FILE__ );
 define( 'CD_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
@@ -23,6 +23,7 @@ require_once CD_PLUGIN_DIR . 'includes/class-cd-custom-fields.php';
 require_once CD_PLUGIN_DIR . 'includes/class-cd-directory-types.php';
 require_once CD_PLUGIN_DIR . 'includes/class-cd-db.php';
 require_once CD_PLUGIN_DIR . 'includes/class-cd-geocoding.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-locations.php';
 require_once CD_PLUGIN_DIR . 'includes/class-cd-admin-settings.php';
 require_once CD_PLUGIN_DIR . 'includes/class-cd-metabox.php';
 require_once CD_PLUGIN_DIR . 'includes/class-cd-search.php';

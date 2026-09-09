@@ -55,6 +55,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	<fieldset>
 		<legend><?php esc_html_e( 'Location', 'city-directory' ); ?></legend>
+		<?php if ( CD_Locations::is_configured() ) : ?>
+			<p class="description">
+				<?php
+				printf(
+					/* translators: %s: semicolon-separated list of accepted cities, e.g. "Goliad, TX; Berclair, TX" */
+					esc_html__( 'This directory only accepts listings in: %s.', 'city-directory' ),
+					esc_html( CD_Locations::allowed_locations_label() )
+				);
+				?>
+			</p>
+		<?php endif; ?>
 		<label for="cd_address_line1"><?php esc_html_e( 'Address', 'city-directory' ); ?></label>
 		<input type="text" id="cd_address_line1" name="cd_address_line1" required />
 
@@ -65,7 +76,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<input type="text" id="cd_city" name="cd_city" required />
 
 		<label for="cd_region"><?php esc_html_e( 'Region / State', 'city-directory' ); ?></label>
-		<input type="text" id="cd_region" name="cd_region" />
+		<input type="text" id="cd_region" name="cd_region" <?php echo CD_Locations::is_configured() ? 'required' : ''; ?> />
 
 		<label for="cd_postal_code"><?php esc_html_e( 'Postal Code', 'city-directory' ); ?></label>
 		<input type="text" id="cd_postal_code" name="cd_postal_code" />

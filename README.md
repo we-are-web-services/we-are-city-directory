@@ -934,6 +934,70 @@ and that the plain `index.php`/`.htaccess` pair protecting the upload subfolder 
 on first use. All test listings/users/taxonomy terms were deleted afterward. `debug.log` stayed
 empty throughout; `php -l` clean on every file touched; `node --check` clean on the new JS.
 
+## Phase 13 — Service Area Restriction (done)
+
+Directly followed from the owner stating this project's real product scope (see "Product scope"
+at the top of this file): each deployment is one city's directory, and every submission's
+address must actually be in that city — not just plausible-looking. GeoDirectory's own answer to
+"more than one place name" is neighborhoods; the owner was explicit that isn't wanted here —
+just a small, flat list of additional accepted cities (small outlying towns considered part of
+the same community, e.g. Goliad, TX might also accept Berclair, TX), each with its own state
+rather than assuming they all share the primary's, since a state line can run through the middle
+of what's practically one community. No country field needed — US-only, and a state is as
+granular as this ever needs to go per the owner's own words.
+
+- **New "Service Area" Settings section** (`CD_Locations` + three new `CD_Admin_Settings`
+  fields): a Primary City (plain text) and Primary State (a real `<select>` of all 50 states + DC,
+  not free text — avoids "Texas" vs "TX" vs "tx" ever failing to match itself), plus an
+  "Additional Accepted Cities" textarea, one `City, ST` per line — the same lightweight
+  newline-per-entry convention Custom Fields' own Dropdown-options field already uses, rather
+  than a dynamic JS repeater UI for what's normally a short, rarely-edited list. Both the state
+  dropdown and the additional-cities textarea sanitize against the same fixed 50-state-code list,
+  silently dropping a malformed line (no comma, or a state that isn't real) rather than saving
+  something `CD_Locations` couldn't parse back apart correctly later.
+- **Leaving Primary City/State blank accepts any address** — deliberate, so a fresh install (or
+  this project's own dev environment, which has nothing configured) isn't broken with every
+  submission rejected before the owner has had a chance to set this up.
+- **Enforced on both ways an owner's address can be set — new submission and front-end edit —
+  but not the wp-admin metabox.** `CD_Submission_Form::handle_submission()` and
+  `CD_Listing_Editor::handle_edit_submission()` both check the submitted city/state against
+  `CD_Locations::is_allowed()` before touching the database (a rejected submission never even
+  reaches `wp_insert_post()` — confirmed directly, no orphaned post is left behind), each
+  following its own flow's existing error convention: the submission form redirects back with a
+  `cd_error=location` query var and a specific message (extending the same `cd_submitted=0`
+  message-resolution `render_form()` already had, rather than replacing it), the edit form
+  `wp_die()`s with a clear message and a back-link, matching how it already does for a missing
+  title. **A `manage_options` user is exempt on both fronts** — a real design choice, not an
+  oversight: the wp-admin metabox has never had any address restriction and still doesn't, and
+  the same trust extends to an admin using the front-end forms too, matching how admins already
+  bypass ownership checks elsewhere in this plugin (Linked Listings' `can_manage()`).
+- **Both front-end forms show a plain-language hint** ("This directory only accepts listings in:
+  Goliad, TX; Berclair, TX...") above the address fields whenever a service area is actually
+  configured, and Region becomes a `required` field at the same time (previously always
+  optional) — since matching needs both city and state, leaving state blank would otherwise
+  always fail with no clue why.
+- **Matching is case-insensitive and trimmed** ("goliad"/"Goliad "/"GOLIAD" all match), but
+  otherwise an exact match — no fuzzy/partial matching, no attempt to geocode-and-verify against
+  the real address (this is a plain text-field check against the configured list, not a
+  reverse-geocoding lookup).
+
+**Verified against the real dev environment, end to end, not just written**: configured a real
+"Goliad, TX" primary + "Berclair, TX"/"Fannin, TX" additional cities through the actual Settings
+form; confirmed `CD_Locations::is_allowed()` directly for a matching case, a case-different
+match, a wrong-city, and a right-city-wrong-state case; submitted a real out-of-area address
+("Houston, TX") through the live front-end submission form and confirmed it was rejected with
+the correct message *and* that no post was created at all; submitted a real Goliad address and a
+real lowercase "berclair, tx" address and confirmed both succeeded and saved correctly; attempted
+to edit an existing listing's address to an out-of-area city through the real front-end edit form
+and confirmed it was rejected with a `400` and the listing's address was completely untouched
+afterward; confirmed a `manage_options` user editing that same listing through the same front-end
+form *can* set an out-of-area address (the deliberate admin bypass); confirmed an unconfigured
+site (both settings blank) accepts anything; confirmed the settings sanitizers reject a
+malformed state and a comma-less line while keeping valid ones. All test listings/users were
+deleted afterward and the settings reset to unconfigured (this dev environment's own neutral
+default, not a real deployment). `debug.log` stayed empty throughout; `php -l` clean on every
+file touched.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on
