@@ -4,6 +4,14 @@ A GeoDirectory-style WordPress listing directory, built as a plugin (`plugins/ci
 rather than a theme, so it works with any theme via template overrides — same pattern GeoDirectory
 itself uses.
 
+**Product scope, stated directly by the owner:** this is a **single-city, single-website**
+directory — one deployment per city, highlighting locally owned and operated businesses,
+non-profits, and similar. Not a multi-tenant/multi-city platform and not a place for chains or
+franchises to list every branch — **franchise mode is explicitly out of scope**, not just
+deferred (see "Not yet built" below). Keep this in mind when scoping future features: prefer
+depth for a single local directory (richer per-listing data, better local discovery/search) over
+breadth toward running many directories or multi-location brands from one install.
+
 ## Known gaps & follow-ups
 
 A running list of things deliberately deferred or still unverified — add to this whenever
@@ -21,11 +29,6 @@ something ships without being fully checked out, remove an item once it's actual
 - **`max_photos` was dropped from package features** before it was ever added — there's no
   photo-gallery feature to cap yet (the submission form only supports one image). Worth adding if a
   real photo gallery gets built later.
-- **Larger roadmap items, not gaps** in what's already built: franchise mode, CSV import/export.
-  See "Not yet built (later phases)" below. (Multiple directory types — Jobs, Events, etc. — moved
-  out of this bullet in Phase 4: the *mechanism* now exists via Directory Types/Custom Fields; an
-  actual Events type with recurring events/RSVP/ICS export is still a later phase, tracked in its
-  own bullet under Phase 4 below. Claim listing moved out in Phase 6 — see that phase below.)
 - ~~Custom Fields' "Searchable" checkbox does nothing yet.~~ **Closed, Phase 8.** Now filters
   search results (exact-match for Dropdown/Price Range, partial-match for everything else);
   Checkbox and Weekly Hours fields are excluded since there's no sensible way to filter by either.
@@ -933,10 +936,18 @@ empty throughout; `php -l` clean on every file touched; `node --check` clean on 
 
 ## Not yet built (later phases)
 
-Franchise mode. Also still open from the Events scoping discussion: GeoDirectory's own Events
-add-on doesn't include RSVP/ticketing either (that's typically a separate integration even
-there) — if RSVP or a "who's coming" list is ever wanted, that's its own later feature, not
-something that phase left half-built.
+**Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on
+(one parent "brand" listing with multiple branch/child listings, each with its own address but
+sharing the parent's core info) was this project's original placeholder idea for a "later phase,"
+but the owner clarified the actual product scope directly: this is a single-city,
+single-website directory for locally owned/operated businesses and non-profits, not a
+multi-location-brand platform — see "Product scope" at the top of this file. Left here as a
+record of why it's *not* on the roadmap, not as a still-open item.
+
+Still genuinely open from the Events scoping discussion: GeoDirectory's own Events add-on doesn't
+include RSVP/ticketing either (that's typically a separate integration even there) — if RSVP or a
+"who's coming" list is ever wanted, that's its own later feature, not something that phase left
+half-built.
 
 ## Local development
 
