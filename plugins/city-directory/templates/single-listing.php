@@ -33,6 +33,10 @@ while ( have_posts() ) :
 			</div>
 
 			<aside class="cd-listing-sidebar">
+				<?php if ( CD_Events::type_supports_events( $post_type ) && CD_Events::format_event_details( $details ) ) : ?>
+					<p class="cd-event-details"><?php echo esc_html( CD_Events::format_event_details( $details ) ); ?></p>
+				<?php endif; ?>
+
 				<?php if ( $details['lat'] && $details['lng'] ) : ?>
 					<div class="cd-map cd-single-map" id="cd-map"
 						data-listings="<?php echo esc_attr( wp_json_encode( array( array( 'id' => get_the_ID(), 'title' => get_the_title(), 'lat' => (float) $details['lat'], 'lng' => (float) $details['lng'], 'permalink' => get_permalink() ) ) ) ); ?>"></div>
@@ -67,6 +71,8 @@ while ( have_posts() ) :
 				<?php echo CD_Claims::render_claim_box( get_post() ); // phpcs:ignore -- already escaped internally. ?>
 			</aside>
 		</div>
+
+		<?php echo CD_Listing_Links::render_linked_section( get_the_ID() ); // phpcs:ignore -- already escaped internally. ?>
 
 		<?php if ( CD_Reviews::enabled() && ( comments_open() || get_comments_number() ) ) : ?>
 			<?php comments_template(); ?>

@@ -41,6 +41,7 @@ class CD_DB {
 			rating_count SMALLINT UNSIGNED NOT NULL DEFAULT 0,
 			package_id BIGINT UNSIGNED DEFAULT NULL,
 			featured TINYINT(1) NOT NULL DEFAULT 0,
+			allow_external_links TINYINT(1) NOT NULL DEFAULT 0,
 			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (listing_id),
@@ -48,6 +49,23 @@ class CD_DB {
 			KEY city (city),
 			KEY rating_avg (rating_avg),
 			KEY featured (featured)";
+	}
+
+	/**
+	 * Adds allow_external_links to every already-existing type's table — needed because this
+	 * column was added to base_columns_sql() after cd_business/cd_event's tables already
+	 * existed (dbDelta's own diffing only re-processes cd_listing's table, the one still built
+	 * from the big multi-table $sql string in maybe_upgrade() below). Safe to call repeatedly.
+	 */
+	public static function ensure_linking_column() {
+		global $wpdb;
+		foreach ( CD_Directory_Types::all( false ) as $type ) {
+			$table            = self::table_name( $type['post_type'] );
+			$existing_columns = $wpdb->get_col( "SHOW COLUMNS FROM {$table}", 0 );
+			if ( ! in_array( 'allow_external_links', $existing_columns, true ) ) {
+				$wpdb->query( "ALTER TABLE {$table} ADD COLUMN `allow_external_links` TINYINT(1) NOT NULL DEFAULT 0" );
+			}
+		}
 	}
 
 	/**
@@ -147,6 +165,7 @@ class CD_DB {
 			sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
 			archive_page_id BIGINT UNSIGNED DEFAULT NULL,
 			single_page_id BIGINT UNSIGNED DEFAULT NULL,
+			supports_events TINYINT(1) NOT NULL DEFAULT 0,
 			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
@@ -210,11 +229,28 @@ class CD_DB {
 			KEY user_id (user_id)
 		) {$charset_collate};";
 
+		// listing_id_a/b are always stored with the smaller post ID first (normalized in
+		// CD_Listing_Links::link()) so a link between A and B can never be stored twice as two
+		// separate rows depending on which side initiated it — the UNIQUE key relies on that.
+		$links_table = CD_Listing_Links::table_name();
+		$sql        .= "CREATE TABLE {$links_table} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			listing_id_a BIGINT UNSIGNED NOT NULL,
+			listing_id_b BIGINT UNSIGNED NOT NULL,
+			created_by BIGINT UNSIGNED NOT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY  (id),
+			UNIQUE KEY link_pair (listing_id_a, listing_id_b),
+			KEY listing_id_a (listing_id_a),
+			KEY listing_id_b (listing_id_b)
+		) {$charset_collate};";
+
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta( $sql );
 
 		self::maybe_seed_default_directory_type();
 		self::maybe_grandfather_existing_users_as_verified();
+		self::ensure_linking_column();
 
 		update_option( 'cd_db_version', CD_DB_VERSION );
 	}
@@ -323,6 +359,7 @@ class CD_DB {
 			'rating_count'   => 0,
 			'package_id'     => null,
 			'featured'       => 0,
+			'allow_external_links' => 0,
 		);
 	}
 
@@ -366,6 +403,18 @@ class CD_DB {
 			if ( array_key_exists( $key, $fields ) ) {
 				$data[ $key ] = $fields[ $key ];
 			}
+		}
+
+		if ( CD_Events::type_supports_events( $post_type ) ) {
+			foreach ( array( 'event_start', 'event_end', 'event_recurrence', 'event_recurrence_until' ) as $key ) {
+				if ( array_key_exists( $key, $fields ) ) {
+					$data[ $key ] = $fields[ $key ];
+				}
+			}
+		}
+
+		if ( array_key_exists( 'allow_external_links', $fields ) ) {
+			$data['allow_external_links'] = ! empty( $fields['allow_external_links'] ) ? 1 : 0;
 		}
 
 		if ( $address_changed ) {

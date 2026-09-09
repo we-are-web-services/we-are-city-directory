@@ -57,7 +57,7 @@ class CD_Packages {
 
 	public static function handle_save() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Not authorized.', 'city-directory' ) );
+			wp_die( esc_html__( 'Not authorized.', 'city-directory' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'cd_save_package' );
 
@@ -72,14 +72,14 @@ class CD_Packages {
 		$sort_order       = max( 0, (int) ( $_POST['sort_order'] ?? 0 ) );
 
 		if ( '' === $name ) {
-			wp_die( esc_html__( 'A package name is required.', 'city-directory' ) );
+			wp_die( esc_html__( 'A package name is required.', 'city-directory' ), '', array( 'response' => 400 ) );
 		}
 
 		// Free packages never touch Stripe at all — there's nothing to charge.
 		if ( 0 === $price_cents ) {
 			$billing_interval = '';
 		} elseif ( '' === $billing_interval ) {
-			wp_die( esc_html__( 'A paid package needs a billing interval (monthly or yearly).', 'city-directory' ) );
+			wp_die( esc_html__( 'A paid package needs a billing interval (monthly or yearly).', 'city-directory' ), '', array( 'response' => 400 ) );
 		}
 
 		global $wpdb;
@@ -90,7 +90,7 @@ class CD_Packages {
 
 		$stripe_result = self::sync_to_stripe( $existing, $data );
 		if ( is_wp_error( $stripe_result ) ) {
-			wp_die( esc_html( sprintf( __( 'Stripe sync failed: %s', 'city-directory' ), $stripe_result->get_error_message() ) ), '', array( 'back_link' => true ) );
+			wp_die( esc_html( sprintf( __( 'Stripe sync failed: %s', 'city-directory' ), $stripe_result->get_error_message() ) ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
 		$data = array_merge( $data, $stripe_result );
 
@@ -157,7 +157,7 @@ class CD_Packages {
 
 	public static function handle_delete() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Not authorized.', 'city-directory' ) );
+			wp_die( esc_html__( 'Not authorized.', 'city-directory' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'cd_delete_package' );
 
@@ -169,7 +169,7 @@ class CD_Packages {
 			wp_die(
 				esc_html__( 'This package has active listings assigned to it and cannot be deleted. Deactivate it instead.', 'city-directory' ),
 				'',
-				array( 'back_link' => true )
+				array( 'response' => 400, 'back_link' => true )
 			);
 		}
 

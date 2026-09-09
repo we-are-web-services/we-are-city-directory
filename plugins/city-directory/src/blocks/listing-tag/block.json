@@ -11,7 +11,8 @@
 		"size": { "type": "string", "default": "large" },
 		"helperPostType": { "type": "string", "default": "" },
 		"fieldKey": { "type": "string", "default": "" },
-		"exclude": { "type": "string", "default": "" }
+		"exclude": { "type": "string", "default": "" },
+		"linkedPostType": { "type": "string", "default": "" }
 	},
 	"supports": { "html": false },
 	"textdomain": "city-directory",

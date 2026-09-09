@@ -238,6 +238,15 @@
 	background: #fff;
 	color: #185fa5;
 }
+.cd-search-field {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 13px;
+}
+.cd-search-field label {
+	white-space: nowrap;
+}
 
 .cd-listings-wrap {
 	display: grid;
@@ -287,6 +296,66 @@
 	margin: 0;
 	font-size: 13px;
 	color: #666;
+}
+
+.cd-linked-listings {
+	margin-top: 24px;
+}
+.cd-linked-listings-heading {
+	margin-bottom: 10px;
+}
+.cd-linked-listings-grid {
+	margin-bottom: 24px;
+}
+
+/* Linked Listings manager — the search/link/unlink UI on the front-end edit form */
+.cd-listing-links-fields {
+	position: relative;
+	margin-top: 16px;
+}
+.cd-listing-links-manager {
+	position: relative;
+	margin-top: 10px;
+	max-width: 480px;
+}
+.cd-linked-listing-list {
+	list-style: none;
+	margin: 0 0 10px;
+	padding: 0;
+}
+.cd-linked-listing-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 6px 8px;
+	border: 1px solid #e2e2e2;
+	border-radius: 4px;
+	margin-bottom: 6px;
+}
+.cd-link-search-input {
+	width: 100%;
+}
+.cd-link-search-results {
+	list-style: none;
+	margin: 4px 0 0;
+	padding: 0;
+	border: 1px solid #e2e2e2;
+	border-radius: 4px;
+	max-height: 220px;
+	overflow-y: auto;
+	background: #fff;
+	position: absolute;
+	z-index: 10;
+	width: 100%;
+	max-width: 480px;
+}
+.cd-link-search-result,
+.cd-link-search-empty {
+	padding: 6px 10px;
+}
+.cd-link-search-result button {
+	width: 100%;
+	text-align: left;
 }
 
 .cd-listing-layout {
@@ -346,6 +415,26 @@
 	margin-bottom: 16px;
 }
 
+.cd-submission-gate {
+	max-width: 480px;
+	padding: 16px;
+	border: 1px solid #e2e2e2;
+	border-radius: 8px;
+	background: #f9f9f9;
+}
+.cd-submission-gate h3 {
+	margin-top: 0;
+}
+.cd-edit-listing-link {
+	display: inline-block;
+	font-size: 13px;
+}
+.cd-current-photo img {
+	max-width: 120px;
+	border-radius: 6px;
+	display: block;
+}
+
 .cd-claim-box {
 	margin-top: 20px;
 	padding: 16px;
@@ -388,6 +477,71 @@
 .cd-claim-login-hint {
 	font-size: 13px;
 	margin-bottom: 12px;
+}
+
+.cd-event-fields {
+	border: 1px solid #e2e2e2;
+	border-radius: 6px;
+	padding: 12px;
+	margin-bottom: 12px;
+}
+.cd-event-details {
+	font-weight: 600;
+	color: #185fa5;
+}
+
+.cd-events-calendar {
+	margin-bottom: 24px;
+}
+.cd-calendar-nav {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 12px;
+}
+.cd-calendar-title {
+	margin: 0;
+}
+.cd-calendar-grid {
+	width: 100%;
+	border-collapse: collapse;
+	table-layout: fixed;
+}
+.cd-calendar-grid th {
+	padding: 6px;
+	text-align: center;
+	background: #f7f7f7;
+	font-size: 12px;
+}
+.cd-calendar-grid td {
+	border: 1px solid #e2e2e2;
+	vertical-align: top;
+	height: 90px;
+	padding: 4px;
+	font-size: 12px;
+}
+.cd-calendar-empty {
+	background: #fafafa;
+}
+.cd-calendar-today {
+	background: #f0f6fc;
+}
+.cd-calendar-day-number {
+	font-weight: 600;
+	margin-bottom: 4px;
+}
+.cd-calendar-event {
+	display: block;
+	background: #185fa5;
+	color: #fff;
+	border-radius: 3px;
+	padding: 2px 4px;
+	margin-bottom: 2px;
+	font-size: 11px;
+	text-decoration: none;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .cd-hours-field {

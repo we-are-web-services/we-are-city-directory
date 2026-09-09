@@ -61,3 +61,53 @@
 	flex: 1;
 	font-family: monospace;
 }
+
+/* Linked Listings — shared between the admin metabox and the front-end edit form */
+.cd-listing-links-fields {
+	position: relative;
+	margin-top: 16px;
+}
+.cd-listing-links-manager {
+	position: relative;
+	margin-top: 10px;
+	max-width: 480px;
+}
+.cd-linked-listing-list {
+	list-style: none;
+	margin: 0 0 10px;
+	padding: 0;
+}
+.cd-linked-listing-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 6px 8px;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	margin-bottom: 6px;
+}
+.cd-link-search-input {
+	width: 100%;
+}
+.cd-link-search-results {
+	list-style: none;
+	margin: 4px 0 0;
+	padding: 0;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	max-height: 220px;
+	overflow-y: auto;
+	background: #fff;
+	position: absolute;
+	z-index: 10;
+	width: 100%;
+	max-width: 480px;
+}
+.cd-link-search-result,
+.cd-link-search-empty {
+	padding: 6px 10px;
+}
+.cd-link-search-result button {
+	width: 100%;
+	text-align: left;
+}

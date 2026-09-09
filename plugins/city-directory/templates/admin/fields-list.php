@@ -97,7 +97,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 			</tr>
 			<tr>
 				<th><?php esc_html_e( 'Searchable', 'city-directory' ); ?></th>
-				<td><label><input type="checkbox" name="is_searchable" value="1" /> <?php esc_html_e( 'Show as a filter on the search form (not yet wired into search — reserved for a future pass)', 'city-directory' ); ?></label></td>
+				<td><label><input type="checkbox" name="is_searchable" value="1" /> <?php esc_html_e( 'Show as a filter on the search form', 'city-directory' ); ?></label>
+					<p class="description"><?php esc_html_e( 'Not available for Checkbox or Weekly Hours fields — there\'s no sensible way to filter by either.', 'city-directory' ); ?></p>
+				</td>
 			</tr>
 			<tr>
 				<th><label for="sort_order"><?php esc_html_e( 'Sort Order', 'city-directory' ); ?></label></th>

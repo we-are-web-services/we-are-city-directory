@@ -122,6 +122,19 @@ class CD_Shortcode_Builder {
 			'cd_listing_rating'     => array( 'label' => __( 'Listing: Rating', 'city-directory' ), 'fields' => array() ),
 			'cd_listing_reviews'    => array( 'label' => __( 'Listing: Reviews', 'city-directory' ), 'fields' => array() ),
 			'cd_listing_claim'      => array( 'label' => __( 'Listing: Claim This Listing', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_event_details' => array( 'label' => __( 'Listing: Event Details', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_linked'     => array(
+				'label'  => __( 'Listing: Linked Listings', 'city-directory' ),
+				'fields' => array(
+					array( 'key' => 'post_type', 'label' => __( 'Only Show This Directory Type', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true ),
+				),
+			),
+			'cd_events_calendar'    => array(
+				'label'  => __( 'Events Calendar', 'city-directory' ),
+				'fields' => array(
+					array( 'key' => 'post_type', 'label' => __( 'Directory Type', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true ),
+				),
+			),
 			'cd_listing_field'      => array(
 				'label'  => __( 'Listing: One Custom Field', 'city-directory' ),
 				'fields' => array(

@@ -60,6 +60,10 @@ class CD_Assets {
 			wp_enqueue_script( 'stripe-js', 'https://js.stripe.com/v3/', array(), null, true );
 			wp_enqueue_script( 'cd-subscription', CD_PLUGIN_URL . 'assets/js/city-directory-subscription.js', array( 'stripe-js', 'cd-map' ), CD_VERSION, true );
 		}
+
+		if ( self::has_shortcode( 'cd_submit_listing' ) && ! empty( $_GET['cd_edit'] ) ) {
+			wp_enqueue_script( 'cd-listing-links', CD_PLUGIN_URL . 'assets/js/city-directory-listing-links.js', array( 'cd-map' ), CD_VERSION, true );
+		}
 	}
 
 	protected static function should_load() {

@@ -16,6 +16,8 @@ const tagOptions = [
 	{ label: 'One Custom Field', value: 'field' },
 	{ label: 'All Custom Fields', value: 'fields' },
 	{ label: 'Claim This Listing', value: 'claim' },
+	{ label: 'Event Details', value: 'event_details' },
+	{ label: 'Linked Listings', value: 'linked' },
 ];
 
 const imageSizeOptions = [
@@ -37,7 +39,7 @@ function fieldKeyOptions( postType ) {
 
 registerBlockType( metadata.name, {
 	edit: ( { attributes, setAttributes } ) => {
-		const { tag, size, helperPostType, fieldKey, exclude } = attributes;
+		const { tag, size, helperPostType, fieldKey, exclude, linkedPostType } = attributes;
 		return (
 			<>
 				<InspectorControls>
@@ -77,6 +79,14 @@ registerBlockType( metadata.name, {
 								label="Exclude Keys (comma-separated, optional)"
 								value={ exclude }
 								onChange={ ( value ) => setAttributes( { exclude: value } ) }
+							/>
+						) }
+						{ 'linked' === tag && (
+							<SelectControl
+								label="Only Show This Directory Type"
+								value={ linkedPostType }
+								options={ postTypeOptions }
+								onChange={ ( value ) => setAttributes( { linkedPostType: value } ) }
 							/>
 						) }
 					</PanelBody>

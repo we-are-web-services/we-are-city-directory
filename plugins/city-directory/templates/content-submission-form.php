@@ -86,6 +86,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</fieldset>
 	<?php endif; ?>
 
+	<?php if ( CD_Events::type_supports_events( $post_type ) ) : ?>
+		<?php $event_details = array(); include CD_PLUGIN_DIR . 'templates/event-fields.php'; ?>
+	<?php endif; ?>
+
 	<label for="cd_featured_image"><?php esc_html_e( 'Photo', 'city-directory' ); ?></label>
 	<input type="file" id="cd_featured_image" name="cd_featured_image" accept="image/*" />
 

@@ -202,7 +202,7 @@ class CD_Directory_Types {
 
 	public static function handle_save() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Not authorized.', 'city-directory' ) );
+			wp_die( esc_html__( 'Not authorized.', 'city-directory' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'cd_save_directory_type' );
 
@@ -216,13 +216,17 @@ class CD_Directory_Types {
 		$single_page_id  = (int) ( $_POST['single_page_id'] ?? 0 ) ?: null;
 
 		if ( '' === $name_singular || '' === $name_plural || '' === $slug ) {
-			wp_die( esc_html__( 'Singular name, plural name, and slug are all required.', 'city-directory' ) );
+			wp_die( esc_html__( 'Singular name, plural name, and slug are all required.', 'city-directory' ), '', array( 'response' => 400 ) );
 		}
 
 		global $wpdb;
 
 		if ( $id ) {
 			// post_type itself is immutable once created — only display/rewrite details change.
+			// supports_events is deliberately never written here: there's no form control for
+			// it anymore (the checkbox was removed so no type other than the seeded Events one
+			// can ever get this capability), so leaving it out of this array leaves whatever
+			// value is already in the database untouched, rather than silently resetting it.
 			$wpdb->update(
 				self::table_name(),
 				array(
@@ -255,6 +259,7 @@ class CD_Directory_Types {
 					'sort_order'      => $sort_order,
 					'archive_page_id' => $archive_page_id,
 					'single_page_id'  => $single_page_id,
+					'supports_events' => 0, // no form control for this anymore — only the seeded Events type has it.
 					'created_at'      => current_time( 'mysql' ),
 					'updated_at'      => current_time( 'mysql' ),
 				)
@@ -285,18 +290,18 @@ class CD_Directory_Types {
 
 	public static function handle_delete() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Not authorized.', 'city-directory' ) );
+			wp_die( esc_html__( 'Not authorized.', 'city-directory' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'cd_delete_directory_type' );
 
 		$id   = (int) ( $_POST['id'] ?? 0 );
 		$type = self::get_by_id( $id );
 		if ( ! $type ) {
-			wp_die( esc_html__( 'Directory type not found.', 'city-directory' ) );
+			wp_die( esc_html__( 'Directory type not found.', 'city-directory' ), '', array( 'response' => 404 ) );
 		}
 
 		if ( count( self::all( true ) ) <= 1 ) {
-			wp_die( esc_html__( 'You can\'t delete the only remaining directory type.', 'city-directory' ), '', array( 'back_link' => true ) );
+			wp_die( esc_html__( 'You can\'t delete the only remaining directory type.', 'city-directory' ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
 
 		$counts     = (array) wp_count_posts( $type['post_type'] );
@@ -305,7 +310,7 @@ class CD_Directory_Types {
 			wp_die(
 				esc_html__( 'This directory type still has listings assigned to it and cannot be deleted. Deactivate it instead, or move/delete its listings first.', 'city-directory' ),
 				'',
-				array( 'back_link' => true )
+				array( 'response' => 400, 'back_link' => true )
 			);
 		}
 
@@ -330,7 +335,7 @@ class CD_Directory_Types {
 
 	public static function handle_set_default() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Not authorized.', 'city-directory' ) );
+			wp_die( esc_html__( 'Not authorized.', 'city-directory' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'cd_set_default_directory_type' );
 

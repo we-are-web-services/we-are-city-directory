@@ -135,7 +135,6 @@ class CD_Claims {
 		}
 
 		wp_update_post( array( 'ID' => $claim['listing_id'], 'post_author' => $claim['user_id'] ) );
-		self::maybe_promote_to_author( $claim['user_id'] );
 
 		$wpdb->update(
 			self::table_name(),
@@ -172,19 +171,6 @@ class CD_Claims {
 			array( 'id' => $claim_id )
 		);
 		return true;
-	}
-
-	/**
-	 * There's no front-end "edit my listing" page yet — managing a claimed listing means
-	 * using wp-admin's own metabox, which needs at least the Author role (edit/publish own
-	 * posts; Subscriber, WordPress's default role for new accounts, has neither). Never
-	 * downgrades someone who already has a role capable of this.
-	 */
-	protected static function maybe_promote_to_author( $user_id ) {
-		$user = get_userdata( $user_id );
-		if ( $user && ! $user->has_cap( 'edit_posts' ) ) {
-			$user->set_role( 'author' );
-		}
 	}
 
 	/**
@@ -255,39 +241,12 @@ class CD_Claims {
 		$password = (string) ( $_POST['cd_claim_password'] ?? '' );
 		$name     = sanitize_text_field( wp_unslash( $_POST['cd_claim_name'] ?? '' ) );
 
-		if ( ! is_email( $email ) ) {
-			return new WP_Error( 'cd_invalid_email', __( 'Please enter a valid email address.', 'city-directory' ) );
-		}
-		if ( email_exists( $email ) ) {
-			return new WP_Error(
-				'cd_email_exists',
-				sprintf(
-					/* translators: %s: email address */
-					__( 'An account already exists for %s — please log in first, then try claiming this listing again.', 'city-directory' ),
-					$email
-				)
-			);
-		}
-		if ( strlen( $password ) < 8 ) {
-			return new WP_Error( 'cd_weak_password', __( 'Please choose a password of at least 8 characters.', 'city-directory' ) );
-		}
-
 		// The account-verification email is deliberately suppressed here — the claim
 		// confirmation email sent right after this returns already verifies the account in
 		// the same click, so a second, different email at the same moment would just confuse.
 		CD_Email_Verification::suppress_next_registration_email();
 
-		$username = sanitize_user( current( explode( '@', $email ) ) . '-' . wp_generate_password( 4, false ), true );
-		$user_id  = wp_insert_user(
-			array(
-				'user_login'   => $username,
-				'user_email'   => $email,
-				'user_pass'    => $password,
-				'display_name' => $name ?: $email,
-			)
-		);
-
-		return $user_id;
+		return CD_Email_Verification::register_account( $name, $email, $password );
 	}
 
 	public static function add_menu() {

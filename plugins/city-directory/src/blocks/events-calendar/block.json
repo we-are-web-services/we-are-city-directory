@@ -1,0 +1,16 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "city-directory/events-calendar",
+	"title": "CD: Events Calendar",
+	"category": "widgets",
+	"icon": "calendar-alt",
+	"description": "A month-view calendar of events for a directory type — same as the [cd_events_calendar] shortcode.",
+	"attributes": {
+		"postType": { "type": "string", "default": "" }
+	},
+	"supports": { "html": false },
+	"textdomain": "city-directory",
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php"
+}

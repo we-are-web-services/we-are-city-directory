@@ -40,6 +40,45 @@ class CD_Email_Verification {
 		self::$suppress_registration_email = true;
 	}
 
+	/**
+	 * Shared account-creation validation, used by every "create an account as part of doing
+	 * something else" flow in this plugin (listing submission, listing claims) so the rules
+	 * (valid/available email, minimum password length) can't drift between them. Does not
+	 * suppress the registration email itself — callers that need that (CD_Claims, since its own
+	 * confirmation email already verifies the account in one click) call
+	 * suppress_next_registration_email() themselves first.
+	 *
+	 * @return int|WP_Error
+	 */
+	public static function register_account( $name, $email, $password ) {
+		if ( ! is_email( $email ) ) {
+			return new WP_Error( 'cd_invalid_email', __( 'Please enter a valid email address.', 'city-directory' ) );
+		}
+		if ( email_exists( $email ) ) {
+			return new WP_Error(
+				'cd_email_exists',
+				sprintf(
+					/* translators: %s: email address */
+					__( 'An account already exists for %s — please log in instead.', 'city-directory' ),
+					$email
+				)
+			);
+		}
+		if ( strlen( $password ) < 8 ) {
+			return new WP_Error( 'cd_weak_password', __( 'Please choose a password of at least 8 characters.', 'city-directory' ) );
+		}
+
+		$username = sanitize_user( current( explode( '@', $email ) ) . '-' . wp_generate_password( 4, false ), true );
+		return wp_insert_user(
+			array(
+				'user_login'   => $username,
+				'user_email'   => $email,
+				'user_pass'    => $password,
+				'display_name' => $name ?: $email,
+			)
+		);
+	}
+
 	public static function on_user_register( $user_id ) {
 		update_user_meta( $user_id, self::META_KEY, 0 );
 
@@ -58,7 +97,12 @@ class CD_Email_Verification {
 
 		if ( isset( $_GET['cd_resend_verification'] ) && is_user_logged_in() && ! self::is_verified( get_current_user_id() ) ) {
 			self::send_account_verification_email( get_current_user_id() );
-			$back = remove_query_arg( 'cd_resend_verification', wp_get_referer() ?: home_url( '/' ) );
+			// Deliberately not wp_get_referer() — this is a plain <a href> link, not a form
+			// POST, so there's no _wp_http_referer fallback, and the browser's Referer header
+			// isn't guaranteed to be sent at all. remove_query_arg()/add_query_arg() with no
+			// url argument operate on the current request's own URI instead, which is always
+			// correct here since the link is always rendered on the very page it should return to.
+			$back = remove_query_arg( 'cd_resend_verification' );
 			wp_safe_redirect( add_query_arg( 'cd_verification_resent', '1', $back ) );
 			exit;
 		}

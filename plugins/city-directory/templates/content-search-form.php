@@ -4,7 +4,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /** @var string $post_type */
-$categories = get_terms( array( 'taxonomy' => CD_Directory_Types::category_tax( $post_type ), 'hide_empty' => false ) );
+$categories        = get_terms( array( 'taxonomy' => CD_Directory_Types::category_tax( $post_type ), 'hide_empty' => false ) );
+$searchable_fields = array_filter(
+	CD_Custom_Fields::for_type( $post_type ),
+	static fn( $f ) => ! empty( $f['is_searchable'] ) && ! in_array( $f['field_type'], array( 'checkbox', 'hours' ), true )
+);
 ?>
 <form class="cd-search-form" method="get">
 	<input type="hidden" name="cd_post_type" value="<?php echo esc_attr( $post_type ); ?>" />
@@ -19,6 +23,13 @@ $categories = get_terms( array( 'taxonomy' => CD_Directory_Types::category_tax( 
 			</option>
 		<?php endforeach; ?>
 	</select>
+
+	<?php foreach ( $searchable_fields as $field ) : ?>
+		<span class="cd-search-field">
+			<label for="cd_field_<?php echo esc_attr( $field['field_key'] ); ?>"><?php echo esc_html( $field['label'] ); ?></label>
+			<?php CD_Custom_Fields::render_field_input( $field, wp_unslash( $_GET[ 'cd_field_' . $field['field_key'] ] ?? '' ) ); ?>
+		</span>
+	<?php endforeach; ?>
 
 	<input type="text" class="cd-location-input" placeholder="<?php esc_attr_e( 'City, address, or ZIP', 'city-directory' ); ?>" />
 	<input type="hidden" name="cd_lat" class="cd-lat-input" value="<?php echo esc_attr( $_GET['cd_lat'] ?? '' ); ?>" />

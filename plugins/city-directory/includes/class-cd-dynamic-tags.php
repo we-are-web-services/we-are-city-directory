@@ -27,6 +27,8 @@ class CD_Dynamic_Tags {
 		add_shortcode( 'cd_listing_field', array( __CLASS__, 'tag_field' ) );
 		add_shortcode( 'cd_listing_fields', array( __CLASS__, 'tag_fields' ) );
 		add_shortcode( 'cd_listing_claim', array( __CLASS__, 'tag_claim' ) );
+		add_shortcode( 'cd_listing_event_details', array( __CLASS__, 'tag_event_details' ) );
+		add_shortcode( 'cd_listing_linked', array( __CLASS__, 'tag_linked' ) );
 	}
 
 	public static function set_current_listing( $post ) {
@@ -182,6 +184,15 @@ class CD_Dynamic_Tags {
 		return $listing ? CD_Claims::render_claim_box( $listing ) : '';
 	}
 
+	public static function tag_event_details() {
+		$listing = self::current_listing();
+		if ( ! $listing || ! CD_Events::type_supports_events( $listing->post_type ) ) {
+			return '';
+		}
+		$details = CD_DB::get_details( $listing->ID, $listing->post_type );
+		return esc_html( CD_Events::format_event_details( $details ) );
+	}
+
 	public static function tag_fields( $atts ) {
 		$listing = self::current_listing();
 		if ( ! $listing ) {
@@ -212,5 +223,19 @@ class CD_Dynamic_Tags {
 			);
 		}
 		return $html;
+	}
+
+	/**
+	 * Renders the linked-listings section for whichever listing is current — optionally
+	 * narrowed to one other directory type via the "post_type" attribute (the archive-template
+	 * "choose which type to display" pattern already used by the search/listing blocks).
+	 */
+	public static function tag_linked( $atts ) {
+		$listing = self::current_listing();
+		if ( ! $listing ) {
+			return '';
+		}
+		$atts = shortcode_atts( array( 'post_type' => '' ), (array) $atts );
+		return CD_Listing_Links::render_linked_section( $listing->ID, $atts['post_type'] );
 	}
 }

@@ -1,0 +1,55 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * The one place a listing's card markup is built — search results, the archive grid, and
+ * Linked Listings all render through here so a design change only has to happen once.
+ */
+class CD_Listing_Card {
+
+	/**
+	 * Builds the same shaped array CD_Search::hydrate_row() produces, from just a post ID —
+	 * used anywhere a listing needs a card rendered outside of a search result row (Linked
+	 * Listings today).
+	 */
+	public static function item_from_post( $post_id ) {
+		$post = get_post( $post_id );
+		if ( ! $post ) {
+			return null;
+		}
+		$details = CD_DB::get_details( $post_id, $post->post_type );
+		return array(
+			'id'           => $post->ID,
+			'title'        => $post->post_title,
+			'excerpt'      => $post->post_excerpt,
+			'permalink'    => get_permalink( $post->ID ),
+			'thumbnail'    => get_the_post_thumbnail_url( $post->ID, 'medium' ),
+			'lat'          => isset( $details['lat'] ) ? (float) $details['lat'] : null,
+			'lng'          => isset( $details['lng'] ) ? (float) $details['lng'] : null,
+			'address'      => trim( ( $details['address_line1'] ?? '' ) . ', ' . ( $details['city'] ?? '' ), ', ' ),
+			'phone'        => $details['phone'] ?? '',
+			'distance_km'  => null,
+			'rating_avg'   => isset( $details['rating_avg'] ) && null !== $details['rating_avg'] ? (float) $details['rating_avg'] : null,
+			'rating_count' => (int) ( $details['rating_count'] ?? 0 ),
+			'featured'     => ! empty( $details['featured'] ),
+			'post_type'    => $post->post_type,
+		);
+	}
+
+	public static function render( $post_id ) {
+		$item = self::item_from_post( $post_id );
+		if ( ! $item ) {
+			return '';
+		}
+		return self::render_item( $item );
+	}
+
+	public static function render_item( array $item ) {
+		$reviews_enabled = CD_Reviews::enabled();
+		ob_start();
+		include CD_PLUGIN_DIR . 'templates/listing-card.php';
+		return ob_get_clean();
+	}
+}

@@ -3,20 +3,51 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Submitting a listing has always required an account (2026-09-08: guest free-listing
+ * submission was removed entirely) — every listing has a real owner from the moment it
+ * exists. A visitor with no account registers first, verifies their email, then comes back
+ * and submits — two separate steps rather than one combined flow, deliberately: this reuses
+ * the plain account-verification email/gate that already existed, instead of needing a new
+ * "hold this listing until its owner verifies" mechanism. See CD_Claims for the one remaining
+ * path that can still produce an unowned listing (an admin adding one before its real owner
+ * signs up) and CD_Listing_Editor for editing an existing one afterward.
+ */
 class CD_Submission_Form {
 
 	const NONCE_ACTION = 'cd_submit_listing';
 	const NONCE_FIELD  = 'cd_submit_listing_nonce';
 
+	const REGISTER_NONCE_ACTION = 'cd_register_to_submit';
+	const REGISTER_NONCE_FIELD  = 'cd_register_nonce';
+
 	public static function init() {
 		add_shortcode( 'cd_submit_listing', array( __CLASS__, 'render_form' ) );
 		add_action( 'template_redirect', array( __CLASS__, 'handle_submission' ) );
+		add_action( 'template_redirect', array( __CLASS__, 'handle_registration' ) );
 	}
 
 	public static function render_form( $atts ) {
 		$checkout = CD_Checkout::maybe_render_checkout();
 		if ( null !== $checkout ) {
 			return $checkout;
+		}
+
+		$edit = CD_Listing_Editor::maybe_render_edit();
+		if ( null !== $edit ) {
+			return $edit;
+		}
+
+		if ( ! is_user_logged_in() ) {
+			ob_start();
+			include CD_PLUGIN_DIR . 'templates/content-register-form.php';
+			return ob_get_clean();
+		}
+
+		if ( ! CD_Email_Verification::is_verified( get_current_user_id() ) ) {
+			ob_start();
+			include CD_PLUGIN_DIR . 'templates/content-verification-required.php';
+			return ob_get_clean();
 		}
 
 		$atts      = shortcode_atts( array( 'post_type' => '' ), (array) $atts );
@@ -41,6 +72,36 @@ class CD_Submission_Form {
 		return ob_get_clean();
 	}
 
+	/**
+	 * Registering here doesn't log the visitor straight into a completed submission — see this
+	 * file's own doc-comment for why that's deliberate. It just creates the account and sends
+	 * them back to find the "please verify" message instead of the form.
+	 */
+	public static function handle_registration() {
+		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! isset( $_POST[ self::REGISTER_NONCE_FIELD ] ) ) {
+			return;
+		}
+		if ( ! wp_verify_nonce( $_POST[ self::REGISTER_NONCE_FIELD ], self::REGISTER_NONCE_ACTION ) ) {
+			wp_die( esc_html__( 'Security check failed. Please go back and try again.', 'city-directory' ), '', array( 'response' => 400 ) );
+		}
+
+		$user_id = CD_Email_Verification::register_account(
+			sanitize_text_field( wp_unslash( $_POST['cd_register_name'] ?? '' ) ),
+			sanitize_email( wp_unslash( $_POST['cd_register_email'] ?? '' ) ),
+			(string) ( $_POST['cd_register_password'] ?? '' )
+		);
+
+		if ( is_wp_error( $user_id ) ) {
+			wp_die( esc_html( $user_id->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
+		}
+
+		wp_set_current_user( $user_id );
+		wp_set_auth_cookie( $user_id );
+
+		wp_safe_redirect( add_query_arg( 'cd_registered', '1', wp_get_referer() ) );
+		exit;
+	}
+
 	public static function handle_submission() {
 		if ( 'POST' !== $_SERVER['REQUEST_METHOD'] || ! isset( $_POST[ self::NONCE_FIELD ] ) ) {
 			return;
@@ -49,10 +110,12 @@ class CD_Submission_Form {
 			wp_die( esc_html__( 'Security check failed. Please go back and try again.', 'city-directory' ), '', array( 'response' => 400 ) );
 		}
 
-		// A guest (no account at all) submitting a free listing is unaffected — verification
-		// is inherently an account-level gate. A logged-in submitter, though, always has an
-		// account that could/should be verified, paid or free package alike.
-		if ( is_user_logged_in() && ! CD_Email_Verification::is_verified( get_current_user_id() ) ) {
+		// Defensive backstops — render_form() already gates both of these before the form is
+		// even shown, but handle_submission() re-checks in case of a direct POST.
+		if ( ! is_user_logged_in() ) {
+			wp_die( esc_html__( 'Please log in or create an account before submitting a listing.', 'city-directory' ), '', array( 'response' => 403, 'back_link' => true ) );
+		}
+		if ( ! CD_Email_Verification::is_verified( get_current_user_id() ) ) {
 			wp_die(
 				wp_kses(
 					sprintf(
@@ -69,7 +132,7 @@ class CD_Submission_Form {
 
 		$post_type = sanitize_key( wp_unslash( $_POST['cd_post_type'] ?? '' ) );
 		if ( ! CD_Directory_Types::get( $post_type ) ) {
-			wp_die( esc_html__( 'Unknown directory type.', 'city-directory' ) );
+			wp_die( esc_html__( 'Unknown directory type.', 'city-directory' ), '', array( 'response' => 400 ) );
 		}
 
 		$title = sanitize_text_field( wp_unslash( $_POST['cd_title'] ?? '' ) );
@@ -85,10 +148,6 @@ class CD_Submission_Form {
 
 		$is_paid = ! CD_Packages::is_free( $package );
 
-		if ( $is_paid && ! is_user_logged_in() ) {
-			wp_die( esc_html__( 'Please log in before selecting a paid package.', 'city-directory' ), '', array( 'back_link' => true ) );
-		}
-
 		// A paid listing always starts as a draft — CD_Subscriptions is the only thing that
 		// ever moves it to pending/publish, and only once Stripe actually confirms payment.
 		$status = $is_paid
@@ -101,7 +160,7 @@ class CD_Submission_Form {
 				'post_title'   => $title,
 				'post_content' => $body,
 				'post_status'  => $status,
-				'post_author'  => get_current_user_id() ?: 0,
+				'post_author'  => get_current_user_id(),
 			),
 			true
 		);
@@ -130,13 +189,13 @@ class CD_Submission_Form {
 			CD_Subscriptions::create_pending_subscription( $post_id, get_current_user_id(), $package_id );
 			wp_safe_redirect( add_query_arg( 'cd_checkout', $post_id, wp_get_referer() ) );
 		} else {
-			CD_Subscriptions::assign_free_package( $post_id, get_current_user_id() ?: 0, $package_id );
+			CD_Subscriptions::assign_free_package( $post_id, get_current_user_id(), $package_id );
 			wp_safe_redirect( add_query_arg( 'cd_submitted', '1', wp_get_referer() ) );
 		}
 		exit;
 	}
 
-	protected static function handle_image_upload( $post_id ) {
+	public static function handle_image_upload( $post_id ) {
 		require_once ABSPATH . 'wp-admin/includes/image.php';
 		require_once ABSPATH . 'wp-admin/includes/file.php';
 		require_once ABSPATH . 'wp-admin/includes/media.php';
@@ -145,5 +204,30 @@ class CD_Submission_Form {
 		if ( ! is_wp_error( $attachment_id ) ) {
 			set_post_thumbnail( $post_id, $attachment_id );
 		}
+	}
+
+	/**
+	 * Finds a published Page containing the [cd_submit_listing] shortcode — used to build a
+	 * working "Edit Listing" link from the My Listings dashboard, since editing piggybacks on
+	 * the same shortcode/page the same way checkout already does (?cd_checkout=), but (unlike
+	 * checkout, which always redirects from the referring submission page itself) a dashboard
+	 * link has no such referrer to build from. Cached for the current request only.
+	 */
+	public static function find_submission_page_url() {
+		static $url = null;
+		if ( null !== $url ) {
+			return $url;
+		}
+
+		global $wpdb;
+		$page_id = $wpdb->get_var(
+			"SELECT ID FROM {$wpdb->posts}
+			WHERE post_type = 'page' AND post_status = 'publish'
+			AND post_content LIKE '%[cd_submit_listing%'
+			ORDER BY ID ASC LIMIT 1"
+		);
+
+		$url = $page_id ? get_permalink( $page_id ) : home_url( '/' );
+		return $url;
 	}
 }

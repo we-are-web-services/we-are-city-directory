@@ -11,6 +11,28 @@ class CD_Metabox {
 	public static function init() {
 		add_action( 'add_meta_boxes', array( __CLASS__, 'add_metabox' ) );
 		add_action( 'save_post', array( __CLASS__, 'save' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
+	}
+
+	public static function enqueue( $hook ) {
+		if ( ! in_array( $hook, array( 'post.php', 'post-new.php' ), true ) ) {
+			return;
+		}
+		$post_types = wp_list_pluck( CD_Directory_Types::all( true ), 'post_type' );
+		$screen     = get_current_screen();
+		if ( ! $screen || ! in_array( $screen->post_type, $post_types, true ) ) {
+			return;
+		}
+
+		wp_enqueue_script( 'cd-listing-links', CD_PLUGIN_URL . 'assets/js/city-directory-listing-links.js', array(), CD_VERSION, true );
+		wp_localize_script(
+			'cd-listing-links',
+			'cdSettings',
+			array(
+				'restBase'  => esc_url_raw( rest_url( 'city-directory/v1/' ) ),
+				'restNonce' => wp_create_nonce( 'wp_rest' ),
+			)
+		);
 	}
 
 	public static function add_metabox() {
@@ -33,6 +55,7 @@ class CD_Metabox {
 		$post_type     = $post->post_type;
 		$details       = CD_DB::get_details( $post->ID, $post_type );
 		$custom_fields = CD_Custom_Fields::for_type( $post_type );
+		$event_details = $details;
 		include CD_PLUGIN_DIR . 'templates/admin/metabox-details.php';
 	}
 
@@ -68,14 +91,21 @@ class CD_Metabox {
 	 */
 	public static function collect_fields_from_request( $post_type ) {
 		$fields = array(
-			'address_line1' => wp_unslash( $_POST['cd_address_line1'] ?? '' ),
-			'address_line2' => wp_unslash( $_POST['cd_address_line2'] ?? '' ),
-			'city'          => wp_unslash( $_POST['cd_city'] ?? '' ),
-			'region'        => wp_unslash( $_POST['cd_region'] ?? '' ),
-			'postal_code'   => wp_unslash( $_POST['cd_postal_code'] ?? '' ),
-			'country'       => wp_unslash( $_POST['cd_country'] ?? '' ),
+			'address_line1'         => wp_unslash( $_POST['cd_address_line1'] ?? '' ),
+			'address_line2'         => wp_unslash( $_POST['cd_address_line2'] ?? '' ),
+			'city'                  => wp_unslash( $_POST['cd_city'] ?? '' ),
+			'region'                => wp_unslash( $_POST['cd_region'] ?? '' ),
+			'postal_code'           => wp_unslash( $_POST['cd_postal_code'] ?? '' ),
+			'country'               => wp_unslash( $_POST['cd_country'] ?? '' ),
+			'allow_external_links'  => ! empty( $_POST['cd_allow_external_links'] ) ? 1 : 0,
 		);
 
-		return array_merge( $fields, CD_Custom_Fields::sanitize_submitted( $post_type ) );
+		$fields = array_merge( $fields, CD_Custom_Fields::sanitize_submitted( $post_type ) );
+
+		if ( CD_Events::type_supports_events( $post_type ) ) {
+			$fields = array_merge( $fields, CD_Events::sanitize_submitted() );
+		}
+
+		return $fields;
 	}
 }

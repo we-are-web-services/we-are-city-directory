@@ -1,0 +1,308 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Lets any listing be linked to any other listing — same type or different, no request queue.
+ * The rule: you can link your own listing to (a) another listing you also own, or (b) any
+ * listing sitewide whose owner has turned on "allow others to link to me"
+ * (`allow_external_links`, a real column on every type's own details table — see
+ * CD_DB::base_columns_sql()). Either side of an existing link can remove it at any time,
+ * regardless of who created it or whether "allow others to link" is still on.
+ *
+ * One row per link, not two — listing_id_a/b are always stored smaller-id-first (see link())
+ * so the same pair can never be stored twice depending on which side initiated it, and a link
+ * shows on *both* listings' pages by querying from either column.
+ */
+class CD_Listing_Links {
+
+	public static function table_name() {
+		global $wpdb;
+		return $wpdb->prefix . 'cd_listing_links';
+	}
+
+	public static function init() {
+		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
+	}
+
+	public static function register_routes() {
+		register_rest_route(
+			'city-directory/v1',
+			'/linkable-listings',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'route_search' ),
+				'permission_callback' => 'is_user_logged_in',
+				'args'                => array(
+					'search'  => array( 'type' => 'string' ),
+					'exclude' => array( 'type' => 'integer' ),
+				),
+			)
+		);
+		register_rest_route(
+			'city-directory/v1',
+			'/link-listing',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'route_link' ),
+				'permission_callback' => 'is_user_logged_in',
+			)
+		);
+		register_rest_route(
+			'city-directory/v1',
+			'/unlink-listing',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'route_unlink' ),
+				'permission_callback' => 'is_user_logged_in',
+			)
+		);
+	}
+
+	protected static function is_owner( $listing_id, $user_id ) {
+		$post = get_post( $listing_id );
+		return $post && (int) $post->post_author === (int) $user_id;
+	}
+
+	/**
+	 * Owns the listing, or can manage it anyway (a wp-admin user editing someone else's
+	 * listing via the metabox) — the bar for "treat this side of a link as yours."
+	 */
+	protected static function can_manage( $listing_id, $user_id ) {
+		return self::is_owner( $listing_id, $user_id ) || user_can( $user_id, 'manage_options' );
+	}
+
+	/**
+	 * Can $user_id link one of their own listings to $target_id? True if they own it outright,
+	 * if its owner has opted it into external linking, or if they can manage it anyway.
+	 */
+	public static function can_link_to( $target_id, $user_id ) {
+		$post = get_post( $target_id );
+		if ( ! $post || ! CD_Directory_Types::is_registered( $post->post_type ) ) {
+			return false;
+		}
+		if ( self::can_manage( $target_id, $user_id ) ) {
+			return true;
+		}
+		$details = CD_DB::get_details( $target_id, $post->post_type );
+		return ! empty( $details['allow_external_links'] );
+	}
+
+	protected static function normalize_pair( $a, $b ) {
+		return $a < $b ? array( $a, $b ) : array( $b, $a );
+	}
+
+	/**
+	 * @return true|WP_Error
+	 */
+	public static function link( $listing_id, $target_id, $user_id ) {
+		if ( (int) $listing_id === (int) $target_id ) {
+			return new WP_Error( 'cd_link_self', __( 'A listing can\'t be linked to itself.', 'city-directory' ) );
+		}
+		if ( ! self::can_manage( $listing_id, $user_id ) ) {
+			return new WP_Error( 'cd_link_not_owner', __( 'You can only link listings you own.', 'city-directory' ), array( 'status' => 403 ) );
+		}
+		if ( ! self::can_link_to( $target_id, $user_id ) ) {
+			return new WP_Error( 'cd_link_not_allowed', __( 'That listing isn\'t available to link to.', 'city-directory' ), array( 'status' => 403 ) );
+		}
+
+		global $wpdb;
+		list( $a, $b ) = self::normalize_pair( (int) $listing_id, (int) $target_id );
+		$existing = $wpdb->get_var(
+			$wpdb->prepare( 'SELECT id FROM ' . self::table_name() . ' WHERE listing_id_a = %d AND listing_id_b = %d', $a, $b )
+		);
+		if ( ! $existing ) {
+			$wpdb->insert(
+				self::table_name(),
+				array(
+					'listing_id_a' => $a,
+					'listing_id_b' => $b,
+					'created_by'   => $user_id,
+					'created_at'   => current_time( 'mysql' ),
+				)
+			);
+		}
+		return true;
+	}
+
+	/**
+	 * Either side of a link can remove it — deliberately not restricted to whoever created it,
+	 * so a listing owner can always disassociate themselves from an unwanted link even if they
+	 * still want "allow others to link to me" turned on generally.
+	 *
+	 * @return true|WP_Error
+	 */
+	public static function unlink( $listing_id, $target_id, $user_id ) {
+		if ( ! self::can_manage( $listing_id, $user_id ) && ! self::can_manage( $target_id, $user_id ) ) {
+			return new WP_Error( 'cd_unlink_not_owner', __( 'You can only remove links involving a listing you own.', 'city-directory' ), array( 'status' => 403 ) );
+		}
+
+		global $wpdb;
+		list( $a, $b ) = self::normalize_pair( (int) $listing_id, (int) $target_id );
+		$wpdb->delete( self::table_name(), array( 'listing_id_a' => $a, 'listing_id_b' => $b ) );
+		return true;
+	}
+
+	/**
+	 * @return int[] Post IDs linked to this listing, either direction.
+	 */
+	public static function get_linked_ids( $listing_id ) {
+		global $wpdb;
+		$listing_id = (int) $listing_id;
+		$rows       = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT listing_id_a, listing_id_b FROM ' . self::table_name() . ' WHERE listing_id_a = %d OR listing_id_b = %d',
+				$listing_id,
+				$listing_id
+			),
+			ARRAY_A
+		);
+		$ids = array();
+		foreach ( $rows as $row ) {
+			$ids[] = (int) $row['listing_id_a'] === $listing_id ? (int) $row['listing_id_b'] : (int) $row['listing_id_a'];
+		}
+		return $ids;
+	}
+
+	/**
+	 * @return array<string, WP_Post[]> post_type => listings, only including published listings
+	 *         of directory types that still exist and are still registered.
+	 */
+	public static function get_linked_by_type( $listing_id, $filter_post_type = '' ) {
+		$grouped = array();
+		foreach ( self::get_linked_ids( $listing_id ) as $id ) {
+			$post = get_post( $id );
+			if ( ! $post || 'publish' !== $post->post_status || ! CD_Directory_Types::is_registered( $post->post_type ) ) {
+				continue;
+			}
+			if ( $filter_post_type && $post->post_type !== $filter_post_type ) {
+				continue;
+			}
+			$grouped[ $post->post_type ][] = $post;
+		}
+		return $grouped;
+	}
+
+	/**
+	 * Flat (not grouped) list of a listing's current links, for the edit-screen "manage links"
+	 * UI — CD_Dynamic_Tags/render_linked_section groups by type for public display instead.
+	 *
+	 * @return array{id:int,title:string,type_label:string}[]
+	 */
+	public static function get_linked_list_for_display( $listing_id ) {
+		$results = array();
+		foreach ( self::get_linked_ids( $listing_id ) as $id ) {
+			$post = get_post( $id );
+			if ( ! $post ) {
+				continue;
+			}
+			$type      = CD_Directory_Types::get( $post->post_type );
+			$results[] = array(
+				'id'         => $post->ID,
+				'title'      => $post->post_title,
+				'type_label' => $type ? $type['name_singular'] : $post->post_type,
+			);
+		}
+		return $results;
+	}
+
+	/**
+	 * @return array{id:int,title:string,type_label:string}[]
+	 */
+	public static function search_linkable( $search, $exclude_id, $user_id ) {
+		global $wpdb;
+		$search      = trim( (string) $search );
+		$exclude_id  = (int) $exclude_id;
+		$already     = self::get_linked_ids( $exclude_id );
+		$already[]   = $exclude_id;
+		$placeholders = implode( ',', array_fill( 0, count( $already ), '%d' ) );
+
+		$is_admin = user_can( $user_id, 'manage_options' );
+
+		$results = array();
+		foreach ( CD_Directory_Types::all( true ) as $type ) {
+			$table = CD_DB::table_name( $type['post_type'] );
+			$sql   = "SELECT p.ID, p.post_title FROM {$wpdb->posts} p
+				INNER JOIN {$table} d ON d.listing_id = p.ID
+				WHERE p.post_type = %s AND p.post_status = 'publish'
+				AND p.ID NOT IN ({$placeholders})";
+			$args  = array_merge( array( $type['post_type'] ), $already );
+			if ( ! $is_admin ) {
+				$sql   .= ' AND ( p.post_author = %d OR d.allow_external_links = 1 )';
+				$args[] = $user_id;
+			}
+			if ( '' !== $search ) {
+				$sql   .= ' AND p.post_title LIKE %s';
+				$args[] = '%' . $wpdb->esc_like( $search ) . '%';
+			}
+			$sql .= ' ORDER BY p.post_title ASC LIMIT 10';
+
+			$rows = $wpdb->get_results( $wpdb->prepare( $sql, $args ), ARRAY_A );
+			foreach ( $rows as $row ) {
+				$results[] = array(
+					'id'         => (int) $row['ID'],
+					'title'      => $row['post_title'],
+					'type_label' => $type['name_singular'],
+				);
+			}
+		}
+		return $results;
+	}
+
+	public static function route_search( WP_REST_Request $request ) {
+		$exclude = (int) $request->get_param( 'exclude' );
+		if ( ! self::can_manage( $exclude, get_current_user_id() ) ) {
+			return new WP_Error( 'cd_forbidden', __( 'Not authorized.', 'city-directory' ), array( 'status' => 403 ) );
+		}
+		$results = self::search_linkable( $request->get_param( 'search' ), $exclude, get_current_user_id() );
+		return new WP_REST_Response( $results, 200 );
+	}
+
+	public static function route_link( WP_REST_Request $request ) {
+		$listing_id = (int) $request->get_param( 'listing_id' );
+		$target_id  = (int) $request->get_param( 'target_id' );
+		$result     = self::link( $listing_id, $target_id, get_current_user_id() );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		return new WP_REST_Response( array( 'linked' => true ), 200 );
+	}
+
+	public static function route_unlink( WP_REST_Request $request ) {
+		$listing_id = (int) $request->get_param( 'listing_id' );
+		$target_id  = (int) $request->get_param( 'target_id' );
+		$result     = self::unlink( $listing_id, $target_id, get_current_user_id() );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		return new WP_REST_Response( array( 'unlinked' => true ), 200 );
+	}
+
+	/**
+	 * Renders every linked listing (optionally narrowed to one post_type), grouped under a
+	 * heading per type, using the same card component the search grid uses — the dynamic tag
+	 * (CD_Dynamic_Tags::tag_linked), the [cd_listing_linked] shortcode, and the Gutenberg
+	 * "Listing Data" block's Linked Listings option all render through this one method.
+	 */
+	public static function render_linked_section( $listing_id, $filter_post_type = '' ) {
+		$grouped = self::get_linked_by_type( $listing_id, $filter_post_type );
+		if ( ! $grouped ) {
+			return '';
+		}
+
+		ob_start();
+		echo '<div class="cd-linked-listings">';
+		foreach ( $grouped as $post_type => $posts ) {
+			$type = CD_Directory_Types::get( $post_type );
+			printf( '<h3 class="cd-linked-listings-heading">%s</h3>', esc_html( $type ? $type['name_plural'] : $post_type ) );
+			echo '<div class="cd-listing-grid cd-linked-listings-grid">';
+			foreach ( $posts as $post ) {
+				echo CD_Listing_Card::render( $post->ID );
+			}
+			echo '</div>';
+		}
+		echo '</div>';
+		return ob_get_clean();
+	}
+}

@@ -14,7 +14,9 @@ class CD_Search {
 
 	/**
 	 * @param array $args {
-	 *   post_type, keyword, category (slug), lat, lng, radius_km, paged, per_page, orderby
+	 *   post_type, keyword, category (slug), lat, lng, radius_km, paged, per_page, orderby,
+	 *   custom_fields (array<field_key, value> — only fields marked searchable for this
+	 *   post_type are ever actually used; see the loop below)
 	 * }
 	 * @return array{items: array, total: int, has_location: bool}
 	 */
@@ -89,6 +91,33 @@ class CD_Search {
 			$where[]        = "tt.taxonomy = %s AND t.slug = %s";
 			$where_values[] = CD_Directory_Types::category_tax( $args['post_type'] );
 			$where_values[] = $args['category'];
+		}
+
+		if ( ! empty( $args['custom_fields'] ) && is_array( $args['custom_fields'] ) ) {
+			// Only fields this type actually defines, and only ones the admin marked
+			// searchable — filters this request's [field_key => value] map down against that
+			// list itself (never trusting the request to say what's filterable), so a crafted
+			// cd_field_x GET param can't be used to query an arbitrary/non-searchable column.
+			// $field_key always comes from our own DB row, never straight from the request, so
+			// it's safe to use as a column identifier the way the ALTER TABLE calls already do.
+			$exact_match_types = array( 'select', 'price_range' );
+			foreach ( CD_Custom_Fields::for_type( $args['post_type'] ) as $field ) {
+				$key = $field['field_key'];
+				if ( empty( $field['is_searchable'] ) || 'checkbox' === $field['field_type'] || 'hours' === $field['field_type'] ) {
+					continue;
+				}
+				if ( ! isset( $args['custom_fields'][ $key ] ) || '' === $args['custom_fields'][ $key ] ) {
+					continue;
+				}
+				$value = $args['custom_fields'][ $key ];
+				if ( in_array( $field['field_type'], $exact_match_types, true ) ) {
+					$where[]        = "d.`{$key}` = %s";
+					$where_values[] = $value;
+				} else {
+					$where[]        = "d.`{$key}` LIKE %s";
+					$where_values[] = '%' . $wpdb->esc_like( $value ) . '%';
+				}
+			}
 		}
 
 		$sql = $select . $from . ' WHERE ' . implode( ' AND ', $where );
@@ -179,6 +208,17 @@ class CD_Search {
 			'paged'     => max( 1, (int) get_query_var( 'paged', 1 ) ),
 		);
 		$args   = array_filter( $args, static fn( $v ) => null !== $v && '' !== $v );
+
+		$custom_fields = array();
+		foreach ( $_GET as $key => $value ) {
+			if ( 0 === strpos( $key, 'cd_field_' ) ) {
+				$custom_fields[ sanitize_key( substr( $key, strlen( 'cd_field_' ) ) ) ] = sanitize_text_field( wp_unslash( $value ) );
+			}
+		}
+		if ( $custom_fields ) {
+			$args['custom_fields'] = $custom_fields;
+		}
+
 		$result = self::query( $args );
 
 		ob_start();

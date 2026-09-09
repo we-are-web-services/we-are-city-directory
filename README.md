@@ -26,21 +26,22 @@ something ships without being fully checked out, remove an item once it's actual
   out of this bullet in Phase 4: the *mechanism* now exists via Directory Types/Custom Fields; an
   actual Events type with recurring events/RSVP/ICS export is still a later phase, tracked in its
   own bullet under Phase 4 below. Claim listing moved out in Phase 6 — see that phase below.)
-- **Custom Fields' "Searchable" checkbox does nothing yet.** The admin UI collects it and the
-  column exists on `wp_cd_custom_fields`, but `CD_Search::query()` doesn't read it — there's no way
-  yet to filter/sort search results by a custom field, only by the fixed built-in criteria
-  (keyword/category/location/rating/title/date). Worth wiring up once a real multi-type site needs
-  it.
-- **A directory type's admin list/edit screens are the plain generic ones WordPress gives any
-  CPT** — no per-type list-table columns (e.g. showing a Business's phone number as its own
-  sortable column) and no read-only custom-field display baked into `edit.php`. The metabox is the
-  only admin surface that's actually custom-field-aware; the built-in Posts-list-style screens
-  aren't.
-- **The Events-specific behavior GeoDirectory's own Events add-on has (recurring events, a
-  calendar view, "upcoming vs. past" auto-filtering, ICS/Google Calendar export, RSVP) is not
-  built.** Phase 4 makes an actual Events *type* trivial to create (with date/time custom fields,
-  fully searchable/sortable like any other type) — but none of that bespoke event logic exists yet.
-  See "Directory Types & Custom Fields" below for exactly what Phase 4 does and doesn't cover.
+- ~~Custom Fields' "Searchable" checkbox does nothing yet.~~ **Closed, Phase 8.** Now filters
+  search results (exact-match for Dropdown/Price Range, partial-match for everything else);
+  Checkbox and Weekly Hours fields are excluded since there's no sensible way to filter by either.
+  Still only filters — a searchable field still can't be chosen as a *sort* option the way
+  rating/title/date already can.
+- ~~A directory type's admin list screens are the plain generic ones WordPress gives any CPT —
+  no per-type list-table columns, no read-only custom-field display.~~ **Closed, Phase 10.**
+  Every directory type's `edit.php` list now shows one real, sortable column per custom field
+  (Weekly Hours excluded — no sensible single-column display or sort order for a JSON blob).
+- ~~The Events-specific behavior GeoDirectory's own Events add-on has is not built.~~ **Closed,
+  Phase 9** — recurring dates and a real month-view calendar are built, matching what
+  GeoDirectory's own Events add-on actually does. RSVP and ICS/calendar export were deliberately
+  *not* built (GeoDirectory's own Events add-on doesn't include RSVP either — a real
+  course-correction from what this bullet originally said Phase 5 had scoped). "Upcoming vs.
+  past" auto-filtering on the regular search/archive pages is still genuinely unbuilt — the
+  calendar itself is the "what's coming up" view instead.
 - **The Shortcode Builder's classic-editor button is effectively dormant on this (and most modern)
   WordPress sites.** It only appears inside a genuine `wp_editor()` instance, and the block editor
   — the default for Pages/Posts here — doesn't render one at all unless Classic Editor is active or
@@ -52,18 +53,13 @@ something ships without being fully checked out, remove an item once it's actual
   help construct/insert this plugin's shortcodes, but there's no PHP class making a City Directory
   widget/module appear natively inside Elementor's or Divi's own builder canvases — that would be
   its own separate, page-builder-specific undertaking, not something this pass built.
-- **`wp_die()` calls without an explicit HTTP status code, found across several earlier phases
-  (`CD_Directory_Types`, `CD_Custom_Fields`, `CD_Packages`) — a real, plugin-wide pre-existing
-  bug, discovered while building Phase 6.** `wp_die()` defaults to a `500` status when no
-  `response` is given, which is wrong for what are actually client errors (bad input, not
-  authorized, already in that state) — this exact bug class was already fixed once for
-  `CD_Reviews` early on, but evidently missed everywhere else. Fixed in every `wp_die()` inside
-  Phase 6's own new code (`CD_Claims`, `CD_Email_Verification`) plus the two pre-existing calls in
-  `CD_Submission_Form` (a file Phase 6 was already editing), confirmed via `curl -w
-  "%{http_code}"` before/after (500 → 403 for the new email-verification block, specifically). The
-  remaining pre-existing instances in `CD_Directory_Types`/`CD_Custom_Fields`/`CD_Packages` were
-  deliberately left alone — a dedicated sweep across those earlier phases is real, correct work,
-  just out of scope for a "build the claim flow" pass. Worth doing as its own short pass later.
+- ~~`wp_die()` calls without an explicit HTTP status code, found across several earlier phases
+  (`CD_Directory_Types`, `CD_Custom_Fields`, `CD_Packages`).~~ **Closed, Phase 8.** Every remaining
+  bare `wp_die()` across the whole plugin now passes an explicit `response` (403 for
+  "not authorized," 404 for "not found," 400 for validation/already-in-that-state errors) —
+  including one more pre-existing instance in `CD_Submission_Form` (`'Unknown directory type.'`)
+  missed during Phase 6's own partial fix of that same file. Confirmed via
+  `grep -rn "wp_die(" includes/` that nothing bare remains.
 - **No real transactional email delivery has been verified.** Every `wp_mail()` call this plugin
   makes (account verification, claim confirmation) was verified by tracing the actual code path
   and token records in the database, end to end — never by receiving a real email, since this dev
@@ -71,10 +67,14 @@ something ships without being fully checked out, remove an item once it's actual
   verified without a live account earlier in this project. Once a real mail-sending plugin
   (Postmark or similar) is configured on an actual deployment, a real send-and-receive check is
   still needed.
-- **No front-end "edit my listing" page.** A claimed (or self-submitted) listing can only be
-  edited via wp-admin's own metabox — this is why claim approval promotes the claimant to the
-  Author role (see Phase 6 below) rather than leaving them on Subscriber, which has no post-editing
-  capability at all. A real front-end edit experience remains unbuilt.
+- ~~No front-end "edit my listing" page.~~ **Closed, Phase 7.** `CD_Listing_Editor` now provides
+  one at `?cd_edit=<id>` on the same page as `[cd_submit_listing]`, and claim approval no longer
+  promotes anyone to the Author role as a result — see Phase 7 below.
+- **Linked Listings' search box (Phase 11) caps results at 10 per directory type per search.**
+  Fine for a search with a keyword typed in, but browsing with an empty/short search on a site
+  with more than 10 listings of one type means some won't appear in the results at all — there's
+  no pagination or "show more" in the search dropdown yet. Worth adding if a real site's catalog
+  grows large enough for this to matter in practice.
 
 ## Phase 1 — core (done)
 
@@ -475,12 +475,349 @@ the real block-renderer REST endpoint) all kept working unaffected. All test acc
 claims, and tokens were deleted afterward; the admin-review setting was restored to its default
 (on). `debug.log` stayed empty throughout; `php -l` clean on every file touched.
 
+## Phase 7 — Mandatory Registration, Front-End Listing Edit, My Listings Dashboard (done)
+
+Started as "build a front-end edit page" and grew, through direct questions about how account
+permissions actually worked, into a real correction: submitting a listing has never required an
+account until now, and a claimed listing's new owner was being handed more wp-admin access
+(the Author role) than the task actually called for. Both are fixed together, since the fix for
+one enabled removing the other.
+
+- **No more guest submissions — every listing always has a real owner from the moment it's
+  created.** `[cd_submit_listing]` now requires being logged in before it ever shows the
+  submission form. Not logged in → a two-state choice: a login link (redirecting back to the same
+  page) for someone with an account, or a plain registration form (name/email/password) for
+  someone without one — deliberately **not** the claim flow's combined register-and-act-in-one-step
+  pattern. Registering here just creates the account and sends the standard verification email;
+  actually submitting the listing is a separate, later step once that's confirmed. This was a
+  direct owner call, weighing a simpler build (reusing the existing account-verification
+  machinery and the already-built "unverified accounts can't submit" gate as-is) against the
+  claim flow's smoother one-step UX, and choosing simplicity — a real, considered tradeoff, not a
+  default.
+- **`CD_Email_Verification::register_account()`** — the account-creation validation (valid/
+  available email, minimum password length, `wp_insert_user()`) was factored out of `CD_Claims`
+  into a shared helper, since both the claim flow and the new registration form need the exact
+  same rules and shouldn't be able to drift apart. `CD_Claims::register_claimant_account()` is now
+  a two-line wrapper that suppresses the registration email first (its own confirmation email
+  still does both jobs in one click, unchanged) then calls the shared helper.
+  - **Real bug found and fixed during verification**: the "resend verification email" link used
+    `wp_get_referer()` to figure out where to redirect back to — reasonable-looking, but wrong for
+    a plain `<a href>` link (as opposed to a form POST, which has a `_wp_http_referer` fallback):
+    the browser's `Referer` header isn't guaranteed to be sent at all, and when it's missing the
+    redirect silently fell back to the home page instead of back to the submission form. Fixed by
+    using `remove_query_arg()`/`add_query_arg()` with no URL argument, which operate on the
+    current request's own URI instead of trying to reconstruct where the click came from —
+    correct by construction, since the link is always rendered on the exact page it should return
+    to. Confirmed via the literal repro that surfaced it (a `curl` request with no `Referer`
+    header, which most real browsers *would* normally send for a same-page link click, but which
+    isn't something to depend on).
+- **`CD_Listing_Editor`** (new) — a front-end "Edit Listing" page, piggybacking on the
+  `[cd_submit_listing]` shortcode/page via `?cd_edit=<id>`, the same way `CD_Checkout` already
+  piggybacks via `?cd_checkout=<id>`. Authorization is exactly "are you this listing's
+  `post_author`, or an admin" — nothing about *how* that ownership was established (self-submitted
+  vs. claimed) matters, by design. Reuses the exact same field-collection code the submission form
+  and admin metabox already share (`CD_Metabox::collect_fields_from_request()`,
+  `CD_DB::save_details()`) so there's exactly one place that knows how to read a listing's fields
+  out of a form submission, not three slightly-different copies.
+- **"My Listings" dashboard** — `[cd_my_subscription]`'s underlying page (still literally titled
+  "My Subscription" today, not yet renamed as a WordPress Page) now shows **every** listing a
+  viewer owns, not just ones with a subscription/package record. That "skip if no subscription
+  row" line existed because every listing used to get one automatically at submission time — but
+  an admin-created listing (the whole reason `CD_Claims` exists) never goes through that flow, so
+  once claimed, it would have been genuinely invisible on this page forever. Each card now always
+  shows an "Edit Listing" link (`CD_Submission_Form::find_submission_page_url()` locates a
+  published Page containing the `[cd_submit_listing]` shortcode to link into, since — unlike
+  checkout's own redirect, which already knows the referring page — a dashboard link has no
+  "current page" context to build the URL from); the existing subscription-management section
+  (package/status, upgrade, cancel, payment method) still only renders when a subscription record
+  actually exists.
+- **Author-role promotion removed from claim approval entirely.** With front-end editing in
+  place, nothing about managing a listing needs wp-admin access anymore — `CD_Claims::approve()`
+  no longer touches the claimant's WordPress role at all. Every front-end user, whether they
+  submitted their own listing or had one approved through a claim, now stays on WordPress's
+  default Subscriber role permanently: real front-end access to their own listing, zero wp-admin
+  content access (no Posts menu, no ability to touch unrelated site content) — closing a real
+  over-permissioning gap the previous design had, where "Author" granted meaningfully more than
+  "let them manage the one listing they own."
+
+**Verified against the real dev environment, end to end, not just written**: the full two-step
+flow — registered a brand-new account through the gate, confirmed it was blocked from submitting
+directly (defensive backstop, matching the message already used for a returning unverified user),
+confirmed the resend link's bug and its fix, clicked the real verification link, confirmed the
+actual submission form only then appeared, and submitted a real listing with the correct
+`post_author`. Edited that listing through the front end and confirmed both the title and its
+structured address fields updated correctly; separately confirmed a *different*, unrelated
+verified account gets a clean denial with no form leaked when attempting to edit someone else's
+listing. Confirmed the "My Listings" dashboard shows a listing with no subscription row at all
+(simulated the exact blind-spot scenario the fix targets) with a working Edit link and correctly
+no subscription section, alongside listings that do have one. Ran a full claim → confirm → admin
+approval cycle and confirmed the claimant's WordPress role stayed `subscriber` throughout — no
+promotion — and that they could immediately edit their newly-claimed listing through the front end
+with zero wp-admin access needed. All test accounts, listings, claims, and tokens were deleted
+afterward, and the one listing temporarily reassigned for testing was restored to its original
+unclaimed (`post_author = 0`) state. `debug.log` stayed empty throughout (surviving a mid-session
+Docker Desktop restart along the way); `php -l` clean on every file touched.
+
+## Phase 8 — wp_die() Status-Code Sweep, Searchable Custom Fields (done)
+
+Two small, independent housekeeping items closed in one pass — a full status-code cleanup left
+incomplete during Phase 6, and the Custom Fields "Searchable" checkbox that had been sitting
+write-only since Phase 4.
+
+- **Every remaining bare `wp_die()` in the plugin now passes an explicit `response`** —
+  `CD_Directory_Types`/`CD_Custom_Fields`/`CD_Packages` (the three files named as a known gap in
+  Phase 6) plus one more pre-existing instance in `CD_Submission_Form` found during the sweep
+  itself (`'Unknown directory type.'`, missed when that file was otherwise fully fixed in Phase
+  6). Same convention as everywhere else in this plugin: 403 for "not authorized," 404 for "not
+  found," 400 for validation errors and "can't do that in this state" (a package/directory type
+  still in use, a required field missing, Stripe sync failing).
+- **Custom Fields' "Searchable" checkbox now actually filters search results.**
+  `CD_Search::query()` accepts a `custom_fields` arg (`[field_key => value]`), validated against
+  that type's own `is_searchable` fields before ever touching SQL — a request can't filter by an
+  arbitrary or non-searchable column no matter what query string it sends, confirmed directly by
+  crafting a filter against a non-searchable field and checking it was silently ignored rather
+  than narrowing results. Dropdown and Price Range fields filter by exact match; every other
+  filterable type (Text, Number, URL, Email, Phone, Date) filters by partial match, matching how
+  the existing keyword search already works. Checkbox and Weekly Hours are excluded outright —
+  neither has a sensible "filter by this" meaning. The search form (`content-search-form.php`)
+  renders one input per searchable field automatically, reusing `CD_Custom_Fields::render_field_input()`
+  unchanged (the exact same renderer already used for the submission and edit forms) rather than
+  building separate filter-specific markup — a Dropdown field's existing "— None —" empty option
+  doubles cleanly as "no filter" for this purpose. Wired through all three ways a search can be
+  run: the `[cd_listings]`/`[cd_search_form]` shortcodes (`cd_field_{key}` GET params), the REST
+  endpoint (the same params via `$request->get_params()`), and directly via `CD_Search::query()`.
+
+**Verified against the real dev environment**: confirmed every previously-bare `wp_die()` call
+site now specifies a `response` via a full-file grep sweep (`grep -rn "wp_die(" includes/` with
+nothing left unmatched). Marked Price Range and Phone searchable on two real test listings with
+different values, confirmed an exact-match filter on Price Range returned only the matching
+listing (tested both values), confirmed a partial-match filter on Phone returned only the
+matching listing, confirmed the REST endpoint and the front-end archive page both filtered
+identically, and confirmed a crafted filter against a *non-searchable* field (Email) was
+correctly ignored rather than narrowing results. All test data (field values, the temporarily-searchable
+flags) restored to their original state afterward. `debug.log` stayed empty throughout; `php -l`
+clean on every file touched.
+
+## Phase 9 — Events: recurring dates, month-view calendar (done)
+
+Scoped through a real course-correction: the first plan (recurring events + RSVP + ICS export)
+was what the owner picked when this was first raised back in Phase 5, but revisiting it here the
+owner clarified the actual want was closer to GeoDirectory's own Events add-on specifically — a
+real month-view calendar, both admin- and user-creatable events, one-time or recurring — with
+**no RSVP and no import/export**, the opposite of what RSVP/ICS would have added. Built to match
+that corrected scope, after checking what GeoDirectory Events actually does (its own calendar
+widget + a recurring-event toggle, not RSVP/ticketing, which even GeoDirectory treats as a
+separate integration).
+
+- **Events is a capability any directory type can turn on, not a hardcoded type** — a new
+  "Supports Events" checkbox on the Directory Type admin form (`CD_Directory_Types`), matching
+  this plugin's standing rule of never hardcoding behavior to a specific `post_type` string.
+  Turning it on adds four real columns to that type's own details table —
+  `event_start`/`event_end` (DATETIME), `event_recurrence` (none/daily/weekly/monthly),
+  `event_recurrence_until` (DATE) — via the same `ALTER TABLE` mechanism `CD_Custom_Fields`
+  already uses for per-field columns, just triggered by this flag instead of the generic
+  field-add flow. These are deliberately **not** Custom Fields (no row in
+  `wp_cd_custom_fields`) — recurrence math needs real, reliably-typed columns, not the generic
+  field system's looser ones.
+  - **Superseded, Phase 11**: the owner clarified Events should be its own fixed CPT, not a
+    capability any type can opt into — the checkbox described here was removed from the admin
+    form entirely. `supports_events` itself, and the four event columns/save pipeline described
+    below, are unchanged and still work exactly as documented — only the *admin UI for turning it
+    on* changed, and only the real seeded `cd_event` type has it now. See Phase 11 below.
+  - **Real Events type created as part of this phase** (`cd_event`, "Events", slug `events`,
+    Supports Events on) — the same "the type itself is the deliverable" convention already used
+    for "Business" back in Phase 4, left in place rather than deleted as test scaffolding.
+- **`CD_Events`** (new class) — `ensure_event_columns()` (the `ALTER TABLE`, safe to call
+  repeatedly), `sanitize_submitted()`/the shared save pipeline (below), `format_event_details()`
+  (the human-readable "September 20, 2026, 9:00 am – 1:00 pm" / "...— Repeats weekly until
+  October 31, 2026" summary shown on the listing page), and `occurrences_in_range()` — the
+  recurrence-expansion function the calendar is actually built on: given an event and a date
+  range, returns every date within that range the event actually falls on, whether that's a
+  single day, a multi-day span (every day the event covers), or every occurrence of a recurring
+  event up to whichever comes first, the range's end or the event's own "repeat until" date —
+  which is what keeps a recurring event with no practical occurrence cap from ever generating an
+  unbounded list.
+- **One shared save pipeline, not three separate ones** — `CD_Metabox::collect_fields_from_request()`
+  merges in `CD_Events::sanitize_submitted()` whenever the type supports events, and
+  `CD_DB::save_details()` writes the four event columns the same way it already writes custom
+  fields — meaning the admin metabox, the front-end submission form, and the front-end edit page
+  (`CD_Listing_Editor`) all gained working event fields by extending these two shared functions
+  once, not by touching each form's own handler separately. A new shared template partial,
+  `templates/event-fields.php` (Start/End Date, Start/End Time, Repeats, Repeat Until), is
+  `include`d by all three forms' own templates.
+- **`[cd_events_calendar]`** — a real month-view calendar: a 7-column grid, Prev/Next month
+  navigation (plain query-string links, `cd_month=YYYY-MM`, no JS calendar library), each event
+  plotted on every day it actually occurs (including every computed occurrence of a recurring
+  event within the displayed month) and linking through to its listing. Optional `post_type`
+  attribute; if omitted, resolves to the first directory type with events support turned on.
+  Also a new Gutenberg block, `CD: Events Calendar` (`src/blocks/events-calendar`), and a new
+  `[cd_listing_event_details]` dynamic tag plus its own "Event Details" option on the
+  consolidated Gutenberg "Listing Data" block and the Shortcode Builder — the same
+  every-listing-action-gets-a-tag-and-a-block consistency Phase 5 established for everything
+  else.
+- **Deliberately not built, per the corrected scope**: RSVP, calendar/ICS export, and an "all
+  day" toggle as its own field (an event with no time set displays as all-day automatically,
+  which covers the common case without the extra UI).
+
+**Verified against the real dev environment, end to end**: created the real `cd_event` type
+through the actual admin form with Supports Events checked, confirmed all four columns landed on
+its details table via a live `DESCRIBE`; registered and verified a real test account (mandatory
+registration, per Phase 7, applies here too — Events is just another directory type), submitted
+one real one-time event and one real weekly-recurring event through the front-end form, and
+confirmed both saved with exactly the right column values. Confirmed the single-listing page's
+event summary rendered correctly for both (including the recurrence phrasing). Loaded the real
+calendar for September 2026 and confirmed the one-time event appeared on exactly its one day and
+the recurring event appeared on all four of its actual Tuesdays that month (the 8th, 15th, 22nd,
+29th) — verified by inspecting which exact day cells contained which events, not just a total
+count. Navigated to October (four more correctly-dated occurrences, the last landing on the 27th)
+and November (correctly zero, past the "repeat until" October 31 boundary) to confirm both the
+navigation links and the recurrence cutoff work. Confirmed the new Gutenberg block renders
+correctly via the real `wp/v2/block-renderer` REST endpoint. All test pages, events, and the test
+account were deleted afterward; the real `cd_event` directory type itself was left in place.
+`debug.log` stayed empty throughout; `php -l` clean on every file touched; the Gutenberg build
+compiled clean with the new block included.
+
+## Phase 10 — Per-Type Admin List Columns (done)
+
+Closed the last piece of a named gap: the front-end and the metabox were both fully
+custom-field-aware, but the plain wp-admin list table (`edit.php?post_type=X`) — the screen an
+admin actually scans to manage listings day to day — was still the same generic Title/Author/Date
+table any WordPress CPT gets, with no way to see a Business's phone number, or sort by it,
+without opening each listing individually.
+
+- **`CD_Admin_List_Columns`** (new) — adds one real column per custom field a type defines
+  (right after Title, in the field's own configured order), for every directory type
+  automatically — no separate admin toggle needed, since a field already being defined for a
+  type is signal enough that it's worth seeing in the list. Weekly Hours is the one field type
+  excluded, both from the column list and from sorting — a JSON blob has no sensible single-cell
+  display or sort order. Cell values reuse `CD_Custom_Fields::display_value()` unchanged (the
+  exact same renderer the single-listing page and the searchable-fields work in Phase 8 already
+  use), so a phone number shows as a real `tel:` link in the list table too, not a bare string.
+- **Real sorting, not just display** — every custom field's values live in that type's own
+  details table, not postmeta, so WordPress's built-in `orderby=meta_value` sorting (which joins
+  postmeta) can't reach them. A `posts_clauses` filter joins the type's own details table
+  directly and orders by the requested column instead, activated only when the query is actually
+  asking to sort by one of these columns — `$field_key` is checked against that type's real,
+  already-defined fields before it's ever interpolated into SQL, the same safe-column pattern
+  already used for the `ALTER TABLE` calls elsewhere in this plugin (Custom Fields' own
+  add/delete, and Events' `ensure_event_columns()`).
+
+**Verified against the real dev environment**: loaded the real `cd_listing` admin list and
+confirmed Phone/Website/Email/Price Range all appeared as sortable columns with Hours correctly
+excluded, confirmed a phone number rendered as a working `tel:` link and an unset field showed a
+plain em dash rather than blank/broken markup; sorted by Price Range descending and confirmed the
+one listing with a value sorted before the two without one (`NULL` correctly sorting last); sorted
+by Phone ascending and confirmed no errors. Confirmed the Events type (zero custom fields defined)
+correctly showed no extra columns at all, and that Business correctly showed its own four cloned
+fields — proving this works generically per type rather than being tied to any one of them.
+`debug.log` stayed empty throughout; `php -l` clean on the one new file.
+
+## Phase 11 — Linked Listings, a Shared Listing Card Component (done)
+
+Started as a course-correction on Phase 9's "Events is a capability any type can turn on" design
+("i don't want other CPTs to have a support events. the events is itself it's own type of CPT.")
+and grew into a substantial new feature: any registered user's listings/events, across every
+directory type (same-type included), can now be linked to each other — a business linking to the
+event it's hosting, that event linking back to the business, a business linking to another
+business, etc. — surfaced as a real "Linked Listings" section on both sides, discoverable via a
+live search UI.
+
+- **"Supports Events" checkbox removed from the Directory Type admin form.** The underlying
+  `supports_events` column, save pipeline, and calendar all still work exactly as Phase 9 built
+  them — only the seeded `cd_event` type has it now, and there's no way to grant it to another
+  type through the UI anymore. `CD_Directory_Types::handle_save()` was fixed carefully here: since
+  the form field is gone, `$_POST['supports_events']` is simply never present again, so the
+  column is left out of the UPDATE array entirely (preserving whatever value is already in the
+  database) rather than being explicitly reset to 0 on every future save of every type — the
+  naive fix would have silently disabled Events on its own real type the next time anyone edited
+  it.
+- **Linking rules** (`CD_Listing_Links`, new): a listing can only be linked to another listing the
+  same user owns, by default. A new per-listing `allow_external_links` checkbox (a real base
+  column on every type's details table, alongside `featured`/`package_id` — applies uniformly
+  across all directory types, not a custom field) opts a listing into being linked *to* by other
+  users' listings too. Many-to-many (a listing can link to more than one other listing), same-type
+  linking allowed (a business can link to another business), no approval queue — linking to a
+  shared listing is immediate. Either side of an existing link can remove it at any time,
+  regardless of who created the link or whether "allow others to link" is still on for either
+  side. A `wp-admin` user (`manage_options`) can manage links for any listing regardless of
+  ownership or sharing, matching how the metabox already lets an admin edit any listing's other
+  fields.
+- **Storage**: one new table, `wp_cd_listing_links` (`listing_id_a`/`listing_id_b`, always stored
+  smaller-ID-first so the same pair can never be stored twice depending on which side initiated
+  it, `created_by`, `created_at`), rather than per-type link tables — a link is a relationship
+  between two posts, not something that needs to live inside any one type's own details table.
+- **A shared card component, factored out for this feature**: `CD_Listing_Card` (new) +
+  `templates/listing-card.php` render the exact same listing-card markup the search/archive grid
+  already used — previously only inline markup inside `content-listings.php`, with no way to reuse
+  it for a single listing outside of a search result row. `content-listings.php` was refactored
+  (behavior-preserving — same markup, same classes) to call the new shared renderer instead of
+  duplicating it, so this is the one place a card's design lives now, whether it's shown in search
+  results or a Linked Listings section.
+- **Follows the existing dynamic-tag/shortcode/block pattern, not hardcoded only into
+  single-listing.php** — a direct, explicit ask: "In geodirectory when building an archive page
+  template there are blocks or widgets or shortcodes to display listings... I'd like there to be a
+  similar block or widget or shortcode to be able to display linked listings and a selector for
+  which to show." `[cd_listing_linked]` (optional `post_type` attribute, narrowing to just one
+  directory type) joins the `[cd_listing_*]` family in all three places Phase 5 established:
+  usable as a raw shortcode, rendered automatically on `single-listing.php`, listed in the
+  Shortcode Builder registry (with a Directory Type dropdown), and available as a "Linked
+  Listings" option (with its own post-type sub-control) on the consolidated Gutenberg "Listing
+  Data" block. Every one of these calls the same `CD_Listing_Links::render_linked_section()`,
+  which groups results under a heading per directory type and renders each with the new shared
+  card component.
+- **Search-driven link/unlink UI**, not a plain dropdown (a direct ask, since a site can have many
+  listings): a new shared partial, `templates/listing-links-fields.php` (the "allow external
+  links" checkbox, the current-links list, and a live search box), is `include`d by both the
+  admin metabox and the front-end edit form (`CD_Listing_Editor`) — the same
+  one-partial-many-forms convention `templates/event-fields.php` already established in Phase 9.
+  A new shared JS file, `assets/js/city-directory-listing-links.js` (same `fetch()`-based
+  REST-calling pattern as `city-directory-subscription.js`), debounces the search box, renders
+  matching listings by title with their type label, and lets a click both create the link and
+  immediately reflect it in the current-links list — no page reload needed. Three new REST routes
+  under `city-directory/v1`: `GET /linkable-listings` (search, excluding a listing's own already-
+  linked ids and itself), `POST /link-listing`, `POST /unlink-listing` — all real authorization
+  happens server-side in `CD_Listing_Links` itself, not just in what the UI happens to show.
+- **`allow_external_links` flows through the one existing shared save pipeline** —
+  `CD_Metabox::collect_fields_from_request()` (already the one place extended for Events' fields
+  in Phase 9) picks up the checkbox, and `CD_DB::save_details()` writes it, so the admin metabox,
+  the front-end edit form, and (for a brand-new listing, defaulting to unchecked/0, matching the
+  column default) the submission form all handle it identically without three separate handlers.
+
+**Verified against the real dev environment, end to end, not just written**: created two real test
+listings owned by two different real accounts (a `cd_business` and a cross-type `cd_event`, the
+second owned by the same user as the business to test same-owner same/cross-type linking) plus a
+third owned by the other account with "allow external links" on. Confirmed, directly against the
+backend, every authorization branch: an owner can link their own two listings across types; an
+owner can link to another user's listing only when it's marked shareable, and is correctly
+rejected when it isn't; a user cannot initiate a link from a listing they don't own; a listing
+can't be linked to itself; either owner on an existing link can remove it; `wp-admin`
+(`manage_options`) can search/link/unlink regardless of ownership or sharing. Loaded the real
+front-end edit page as the listing's actual owner and confirmed the linking UI rendered correctly
+with the right `data-listing-id`; exercised the same search → link → unlink round trip over real
+HTTP against the actual REST routes using a session-matched nonce scraped from that real page load
+(not a synthetically-generated one — an early attempt using a nonce from a separate `wp-cli`
+process correctly failed, since a nonce is tied to the session that requested it); submitted the
+real front-end edit form with the checkbox checked and again unchecked, confirming the database
+column flips both ways. Loaded the real `wp-admin` post-edit screen for a test listing as an admin
+and confirmed the linking UI, its checkbox's checked state, and its localized REST settings were
+all present and correct. Confirmed `render_linked_section()`, the `[cd_listing_linked]` shortcode,
+and the dynamic tag all render identical, correctly-grouped-by-type output, and that the
+`post_type` filter attribute correctly narrows it to one type. Rebuilt the Gutenberg blocks
+(`npm run build`, clean) and confirmed the compiled bundle includes the new "Linked Listings"
+option and its `post_type` sub-control. All test accounts, listings, links, and details rows were
+deleted afterward; the admin password (changed to authenticate a real browser-equivalent session
+during testing) was restored to wp-env's default. `debug.log` stayed empty throughout; `php -l`
+clean on every file touched. Also fixed, found while writing the test data: `CD_DB::empty_details()`
+was missing the new `allow_external_links` key, which would have thrown an undefined-array-key
+warning for any listing with no details row yet (e.g. one created without going through the normal
+save pipeline).
+
 ## Not yet built (later phases)
 
-An actual Events type with GeoDirectory's own Events-add-on behavior (recurring events, calendar
-view, upcoming/past auto-filtering, ICS/Google Calendar export, RSVP) — Phase 4 makes creating an
-Events *type* itself trivial, but none of that bespoke logic exists yet. Also: franchise mode,
-CSV import/export.
+Franchise mode, CSV import/export. Also still open from the Events scoping discussion:
+GeoDirectory's own Events add-on doesn't include RSVP/ticketing either (that's typically a
+separate integration even there) — if RSVP or a "who's coming" list is ever wanted, that's its
+own later feature, not something this phase left half-built.
 
 ## Local development
 

@@ -4,29 +4,32 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 /** @var WP_Post[] $listings */
 
-$paid_packages = array_filter( CD_Packages::all( true ), static fn( $p ) => ! CD_Packages::is_free( $p ) );
+$paid_packages     = array_filter( CD_Packages::all( true ), static fn( $p ) => ! CD_Packages::is_free( $p ) );
+$submission_page   = CD_Submission_Form::find_submission_page_url();
 ?>
 <div class="cd-my-subscriptions">
-	<h2><?php esc_html_e( 'My Listing Subscriptions', 'city-directory' ); ?></h2>
+	<h2><?php esc_html_e( 'My Listings', 'city-directory' ); ?></h2>
 
 	<?php if ( empty( $listings ) ) : ?>
 		<p><?php esc_html_e( "You don't have any listings yet.", 'city-directory' ); ?></p>
 	<?php endif; ?>
 
 	<?php foreach ( $listings as $listing ) :
+		// Every listing gets a card regardless of subscription state — an admin-created
+		// listing that's since been claimed may never have gone through the package flow at
+		// all, and should still show up here with at least an Edit link.
 		$sub_row = CD_Subscriptions::get_by_listing( $listing->ID );
-		if ( ! $sub_row ) {
-			continue; // Predates the packages feature — nothing to manage here.
-		}
-		$package = CD_Packages::get( $sub_row['package_id'] );
-		if ( ! $package ) {
-			continue;
-		}
-		$is_paid = ! CD_Packages::is_free( $package );
+		$package = $sub_row ? CD_Packages::get( $sub_row['package_id'] ) : null;
+		$is_paid = $package && ! CD_Packages::is_free( $package );
 		?>
-		<div class="cd-subscription-card" data-listing-id="<?php echo esc_attr( $listing->ID ); ?>" data-status="<?php echo esc_attr( $sub_row['status'] ); ?>">
+		<div class="cd-subscription-card" data-listing-id="<?php echo esc_attr( $listing->ID ); ?>" data-status="<?php echo esc_attr( $sub_row['status'] ?? '' ); ?>">
 			<h3><a href="<?php echo esc_url( get_permalink( $listing ) ); ?>"><?php echo esc_html( get_the_title( $listing ) ); ?></a></h3>
 
+			<p>
+				<a class="cd-edit-listing-link" href="<?php echo esc_url( add_query_arg( 'cd_edit', $listing->ID, $submission_page ) ); ?>"><?php esc_html_e( 'Edit Listing', 'city-directory' ); ?></a>
+			</p>
+
+			<?php if ( $sub_row && $package ) : ?>
 			<p>
 				<?php
 				printf(
@@ -112,6 +115,7 @@ $paid_packages = array_filter( CD_Packages::all( true ), static fn( $p ) => ! CD
 					<button type="button" class="cd-setup-confirm"><?php esc_html_e( 'Save Card', 'city-directory' ); ?></button>
 				</div>
 			<?php endif; ?>
+			<?php endif; // $sub_row && $package ?>
 
 			<div class="cd-subscription-message" role="status"></div>
 		</div>

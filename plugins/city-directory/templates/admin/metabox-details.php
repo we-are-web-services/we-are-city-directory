@@ -64,3 +64,10 @@ $geocode_error = get_transient( 'cd_geocode_error_' . $post->ID );
 		<?php endforeach; ?>
 	</div>
 <?php endif; ?>
+
+<?php if ( CD_Events::type_supports_events( $post->post_type ) ) : ?>
+	<?php include CD_PLUGIN_DIR . 'templates/event-fields.php'; ?>
+<?php endif; ?>
+
+<?php $post_id = $post->ID; ?>
+<?php include CD_PLUGIN_DIR . 'templates/listing-links-fields.php'; ?>

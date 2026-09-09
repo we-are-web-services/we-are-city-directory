@@ -44,6 +44,16 @@ class CD_REST {
 		);
 		$args = array_filter( $args, static fn( $v ) => null !== $v && '' !== $v );
 
+		$custom_fields = array();
+		foreach ( $request->get_params() as $key => $value ) {
+			if ( 0 === strpos( $key, 'cd_field_' ) && is_scalar( $value ) ) {
+				$custom_fields[ sanitize_key( substr( $key, strlen( 'cd_field_' ) ) ) ] = sanitize_text_field( $value );
+			}
+		}
+		if ( $custom_fields ) {
+			$args['custom_fields'] = $custom_fields;
+		}
+
 		$result = CD_Search::query( $args );
 
 		return new WP_REST_Response( $result, 200 );

@@ -243,13 +243,13 @@ class CD_Custom_Fields {
 
 	public static function handle_save() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Not authorized.', 'city-directory' ) );
+			wp_die( esc_html__( 'Not authorized.', 'city-directory' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'cd_save_field' );
 
 		$post_type = sanitize_key( $_POST['post_type'] ?? '' );
 		if ( ! CD_Directory_Types::get( $post_type ) ) {
-			wp_die( esc_html__( 'Unknown directory type.', 'city-directory' ) );
+			wp_die( esc_html__( 'Unknown directory type.', 'city-directory' ), '', array( 'response' => 400 ) );
 		}
 
 		$options_raw = wp_unslash( $_POST['options'] ?? '' );
@@ -268,7 +268,7 @@ class CD_Custom_Fields {
 		);
 
 		if ( is_wp_error( $result ) ) {
-			wp_die( esc_html( $result->get_error_message() ), '', array( 'back_link' => true ) );
+			wp_die( esc_html( $result->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
 
 		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE_SLUG . '&post_type=' . $post_type . '&saved=1' ) );
@@ -277,7 +277,7 @@ class CD_Custom_Fields {
 
 	public static function handle_delete() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Not authorized.', 'city-directory' ) );
+			wp_die( esc_html__( 'Not authorized.', 'city-directory' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'cd_delete_field' );
 
@@ -285,7 +285,7 @@ class CD_Custom_Fields {
 		$id    = (int) ( $_POST['id'] ?? 0 );
 		$field = self::get( $id );
 		if ( ! $field ) {
-			wp_die( esc_html__( 'Field not found.', 'city-directory' ) );
+			wp_die( esc_html__( 'Field not found.', 'city-directory' ), '', array( 'response' => 404 ) );
 		}
 
 		$table = CD_DB::table_name( $field['post_type'] );
