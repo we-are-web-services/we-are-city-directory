@@ -32,24 +32,7 @@ class CD_Assets {
 			)
 		);
 
-		$api_key = CD_Geocoding::api_key();
-		if ( $api_key ) {
-			wp_enqueue_script(
-				'cd-google-maps',
-				add_query_arg(
-					array(
-						'key'       => $api_key,
-						'libraries' => 'places',
-						'loading'   => 'async',
-						'callback'  => 'cdInitMap',
-					),
-					'https://maps.googleapis.com/maps/api/js'
-				),
-				array( 'cd-map' ),
-				null,
-				true
-			);
-		}
+		self::enqueue_google_maps_script();
 
 		if ( self::has_shortcode( 'cd_submit_listing' ) && ! empty( $_GET['cd_checkout'] ) ) {
 			wp_enqueue_script( 'stripe-js', 'https://js.stripe.com/v3/', array(), null, true );
@@ -64,6 +47,36 @@ class CD_Assets {
 		if ( self::has_shortcode( 'cd_submit_listing' ) && ! empty( $_GET['cd_edit'] ) ) {
 			wp_enqueue_script( 'cd-listing-links', CD_PLUGIN_URL . 'assets/js/city-directory-listing-links.js', array( 'cd-map' ), CD_VERSION, true );
 		}
+	}
+
+	/**
+	 * The Google Maps JS API <script> tag with the Places library — shared by the front-end
+	 * (maybe_enqueue(), any page needing the map/location-autocomplete bundle) and the Settings
+	 * admin page (its own city-search autocomplete for the Service Area fields), so there's
+	 * exactly one place that knows the URL shape and the "only load this if a real API key is
+	 * configured" gate. Assumes $dependency (default 'cd-map') is already enqueued and defines
+	 * window.cdInitMap, the callback this script calls once it finishes loading.
+	 */
+	public static function enqueue_google_maps_script( $dependency = 'cd-map' ) {
+		$api_key = CD_Geocoding::api_key();
+		if ( ! $api_key ) {
+			return;
+		}
+		wp_enqueue_script(
+			'cd-google-maps',
+			add_query_arg(
+				array(
+					'key'       => $api_key,
+					'libraries' => 'places',
+					'loading'   => 'async',
+					'callback'  => 'cdInitMap',
+				),
+				'https://maps.googleapis.com/maps/api/js'
+			),
+			array( $dependency ),
+			null,
+			true
+		);
 	}
 
 	protected static function should_load() {

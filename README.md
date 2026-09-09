@@ -20,8 +20,11 @@ something ships without being fully checked out, remove an item once it's actual
 - **No real browser testing has happened yet, for anything.** Every phase so far (map/search,
   reviews, paid packages) has only been verified via `curl`/`wp-cli` against the real dev
   environment — never clicked through in an actual browser. In particular the Google Maps
-  integration (map rendering, marker clustering, the location autocomplete field) has never been
-  exercised at all, since no Google Maps API key has been added to Settings yet.
+  integration (map rendering, marker clustering, and every Places Autocomplete search box —
+  the original search-form location field, plus Phase 14's Settings city-search and submission/
+  edit address-search) has never been exercised with real predictions at all, since no Google
+  Maps API key has been added to Settings yet. Phase 14's own writeup covers exactly what could
+  and couldn't be verified without one.
 - **Stripe's real hosted side is unverified.** The webhook activation logic, package CRUD, and
   checkout page markup are all verified — but actual payment confirmation, 3D Secure, and the
   proration math on plan changes need real Stripe test-mode keys in Settings → Stripe (Paid
@@ -997,6 +1000,71 @@ malformed state and a comma-less line while keeping valid ones. All test listing
 deleted afterward and the settings reset to unconfigured (this dev environment's own neutral
 default, not a real deployment). `debug.log` stayed empty throughout; `php -l` clean on every
 file touched.
+
+## Phase 14 — Google Places City/Address Search (done)
+
+Wires actual Google Places Autocomplete into the two places Phase 13 introduced plain city/state
+fields — the Settings page's Service Area section and the front-end submission/edit forms'
+address fields — matching the owner's explicit ask: "I want to be able to search a city to select
+from a dropdown both in setting the default cities and when users add an address to their listing
+submission." Before this, Places Autocomplete existed in exactly one place in this plugin (the
+public search form's free-text "City, address, or ZIP" field, feeding lat/lng only) — it had never
+touched Settings or a listing's own structured address fields at all.
+
+- **Submission-form address search is plain nationwide (US) search, not biased toward the
+  configured service area** — a real scope decision, made explicitly rather than assumed:
+  biasing would need geocoding every configured city to a lat/lng bounding box on Settings save
+  (new server-side work) just to nudge which suggestions rank first, when Phase 13's server-side
+  rejection is already the actual enforcement regardless of what the autocomplete suggests. Kept
+  simple, matching the existing search-form autocomplete's own precedent (also unbiased).
+- **`CD_Assets::enqueue_google_maps_script()`** (new, factored out of `maybe_enqueue()`) is the
+  one place that knows the Maps JS API URL shape and the "only load this if a real API key is
+  configured" gate — shared by the front-end (unchanged behavior, just refactored) and a new
+  `CD_Admin_Settings::enqueue()` hook that loads the same bundle on the Settings page specifically
+  (`admin_enqueue_scripts`, scoped to that one page), so its new city-search boxes work too.
+- **Three new binding functions in `city-directory-map.js`**, alongside the existing
+  `bindLocationAutocomplete()`: `bindAddressAutocomplete()` (full street-address search for the
+  submission/edit forms — splits a selected place's `address_components` into the existing
+  separate address_line1/city/region/postal_code/country inputs, all of which stay visible and
+  individually editable afterward rather than being replaced by one opaque field), and
+  `bindPrimaryCitySearch()`/`bindAdditionalCitiesSearch()` (cities-only search, `types:
+  ['(cities)']`, for the two Settings fields) built on a shared `bindCityOnlyAutocomplete()`
+  helper. Every binding follows the same defensive pattern `bindLocationAutocomplete()` already
+  established: a no-op if Maps/Places never loaded (no API key, network failure), so the plain
+  text fields underneath are always the real fallback, never something the search box replaces
+  outright.
+- **"Additional Accepted Cities" gained a real search-driven add/remove list**, layered on top
+  of its existing plain textarea rather than replacing it: the textarea (still exactly what
+  `CD_Admin_Settings::sanitize_additional_cities()` reads, unchanged) is hidden by JS only once
+  the search UI actually initializes successfully, and a visible `<ul>` list — kept in sync with
+  the hidden textarea's value on every add/remove — takes its place. If Maps never loads, the
+  textarea is simply never hidden and works exactly as it did in Phase 13, typed by hand.
+- **No lat/lng shortcut taken** — a selected address's geometry is available from the Places
+  result but deliberately not threaded into the save pipeline to skip the existing Geocoding API
+  call; that would mean trusting client-supplied coordinates directly in a shared save path used
+  by several other callers (admin metabox, CSV import), for a minor efficiency gain not worth the
+  added risk surface. `CD_DB::save_details()` geocodes exactly as it always has, off of whatever
+  ends up in the address fields regardless of how they got filled in.
+
+**Verified without a live Google Maps API key** (none exists in this dev environment — a
+standing, named gap since Phase 1, and this phase doesn't change that): confirmed the Maps
+`<script>` tag is correctly *omitted* on both the Settings page and the submission form when no
+key is configured (the plain text fields/textarea are the only thing present, exactly as before
+this phase); set a placeholder key and confirmed the script tag's URL is built correctly
+(`key`/`libraries=places`/`loading=async`/`callback=cdInitMap`) on both pages, and that `cd-map`
+(defining `window.cdInitMap`) is enqueued *before* the Maps script that calls it; confirmed every
+new DOM id/class the JS depends on (`cd_primary_city_search`, `cd_primary_city`,
+`cd_primary_state`, `cd_additional_cities_search`, `cd_additional_cities_list`,
+`cd_additional_cities`, `.cd-address-autocomplete-input`, `.cd-address-line1-input`,
+`.cd-city-input`, `.cd-region-input`, `.cd-postal-input`, `.cd-country-input`) actually renders on
+the real pages. Unit-tested the address-component-splitting logic directly against Google's
+documented, stable Place-result shape (a synthetic "101 Courthouse Square, Goliad, TX 77963"
+result and a synthetic cities-only result) and confirmed both parse correctly. **What this
+doesn't and can't verify**: real Places predictions actually appearing as the owner types, since
+that needs a real API key in a real browser — the next real check, once a key is added, is typing
+a partial address/city in each of the three search boxes and confirming Google's own suggestions
+appear and populate the right fields on selection. `debug.log` stayed empty throughout; `php -l`
+clean on every file touched; `node --check` clean on the changed JS.
 
 ## Not yet built (later phases)
 

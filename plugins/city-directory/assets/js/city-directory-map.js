@@ -15,6 +15,9 @@
 		// guaranteed to fire after google.maps.places is actually available —
 		// DOMContentLoaded can fire before or after that, since the script loads async.
 		bindLocationAutocomplete();
+		bindAddressAutocomplete();
+		bindPrimaryCitySearch();
+		bindAdditionalCitiesSearch();
 
 		var mapEl = document.getElementById('cd-map');
 		if (!mapEl) {
@@ -75,6 +78,195 @@
 		});
 	}
 
+	/**
+	 * Pulls the handful of address components every other autocomplete binding below actually
+	 * needs out of a Places result — the same shape whether the result came from a full-address
+	 * search or a cities-only one (the latter just never has street_number/route/postal_code).
+	 */
+	function parseAddressComponents(place) {
+		var out = { streetNumber: '', route: '', city: '', state: '', postalCode: '', country: '' };
+		(place.address_components || []).forEach(function (component) {
+			var types = component.types;
+			if (types.indexOf('street_number') !== -1) {
+				out.streetNumber = component.long_name;
+			} else if (types.indexOf('route') !== -1) {
+				out.route = component.long_name;
+			} else if (types.indexOf('locality') !== -1) {
+				out.city = component.long_name;
+			} else if (types.indexOf('administrative_area_level_1') !== -1) {
+				out.state = component.short_name;
+			} else if (types.indexOf('postal_code') !== -1) {
+				out.postalCode = component.long_name;
+			} else if (types.indexOf('country') !== -1) {
+				out.country = component.short_name;
+			}
+		});
+		return out;
+	}
+
+	/**
+	 * Full street-address search for the listing submission/edit forms' Location fieldset — a
+	 * separate binding from bindLocationAutocomplete() above (which only ever needs lat/lng for
+	 * the search-by-location form) since this one splits a selected place into the individual
+	 * address_line1/city/region/postal_code/country fields those forms already have, leaving
+	 * them all visible and still editable afterward rather than replacing them with one opaque
+	 * "address" value. Geocoding still happens server-side on save exactly as it already did —
+	 * this only saves the person typing, it doesn't feed lat/lng into the save pipeline directly.
+	 */
+	function bindAddressAutocomplete() {
+		var input = document.querySelector('.cd-address-autocomplete-input');
+		if (!input || input.dataset.cdBound || !window.google || !google.maps.places) {
+			return;
+		}
+		input.dataset.cdBound = '1';
+
+		var autocomplete = new google.maps.places.Autocomplete(input, {
+			types: ['address'],
+			componentRestrictions: { country: 'us' },
+		});
+		autocomplete.addListener('place_changed', function () {
+			var place = autocomplete.getPlace();
+			if (!place.address_components) {
+				return;
+			}
+			var parsed = parseAddressComponents(place);
+			var form = input.closest('form');
+			if (!form) {
+				return;
+			}
+
+			var line1Field = form.querySelector('.cd-address-line1-input');
+			var cityField = form.querySelector('.cd-city-input');
+			var regionField = form.querySelector('.cd-region-input');
+			var postalField = form.querySelector('.cd-postal-input');
+			var countryField = form.querySelector('.cd-country-input');
+
+			if (line1Field) {
+				line1Field.value = (parsed.streetNumber + ' ' + parsed.route).trim();
+			}
+			if (cityField) {
+				cityField.value = parsed.city;
+			}
+			if (regionField) {
+				regionField.value = parsed.state;
+			}
+			if (postalField) {
+				postalField.value = parsed.postalCode;
+			}
+			if (countryField) {
+				countryField.value = parsed.country;
+			}
+		});
+	}
+
+	/**
+	 * Cities-only search (no street address) shared by the two Settings bindings below — calls
+	 * back with just {city, state} and clears the search box, leaving what happens with that
+	 * selection up to the caller.
+	 */
+	function bindCityOnlyAutocomplete(input, onSelect) {
+		if (!input || input.dataset.cdBound || !window.google || !google.maps.places) {
+			return;
+		}
+		input.dataset.cdBound = '1';
+
+		var autocomplete = new google.maps.places.Autocomplete(input, {
+			types: ['(cities)'],
+			componentRestrictions: { country: 'us' },
+		});
+		autocomplete.addListener('place_changed', function () {
+			var place = autocomplete.getPlace();
+			if (!place.address_components) {
+				return;
+			}
+			var parsed = parseAddressComponents(place);
+			if (!parsed.city || !parsed.state) {
+				return;
+			}
+			onSelect(parsed.city, parsed.state);
+			input.value = '';
+		});
+	}
+
+	function bindPrimaryCitySearch() {
+		var input = document.getElementById('cd_primary_city_search');
+		if (!input) {
+			return;
+		}
+		bindCityOnlyAutocomplete(input, function (city, state) {
+			var cityField = document.getElementById('cd_primary_city');
+			var stateField = document.getElementById('cd_primary_state');
+			if (cityField) {
+				cityField.value = city;
+			}
+			if (stateField) {
+				stateField.value = state;
+			}
+		});
+	}
+
+	/**
+	 * The "Additional Accepted Cities" field is really a plain textarea (one "City, ST" per
+	 * line) server-side — CD_Admin_Settings::sanitize_additional_cities() only ever reads that
+	 * format, unchanged by this. This layers a search-driven add/remove list on top of it: the
+	 * textarea itself is hidden and kept in sync as the real thing submitted, while the visible
+	 * list is just this function's own rendering of its current value. If Maps never loads (no
+	 * API key, network failure), the textarea is simply never hidden and stays exactly as
+	 * editable as it always was — this only enhances, never replaces, that fallback.
+	 */
+	function bindAdditionalCitiesSearch() {
+		var input  = document.getElementById('cd_additional_cities_search');
+		var list   = document.getElementById('cd_additional_cities_list');
+		var hidden = document.getElementById('cd_additional_cities');
+		if (!input || !list || !hidden || input.dataset.cdBound || !window.google || !google.maps.places) {
+			return;
+		}
+
+		hidden.hidden = true;
+
+		function currentEntries() {
+			return hidden.value.split('\n').map(function (line) { return line.trim(); }).filter(Boolean);
+		}
+
+		function render() {
+			list.innerHTML = '';
+			currentEntries().forEach(function (entry, index) {
+				var row = document.createElement('li');
+				row.className = 'cd-additional-city-row';
+
+				var label = document.createElement('span');
+				label.textContent = entry;
+				row.appendChild(label);
+
+				var removeBtn = document.createElement('button');
+				removeBtn.type = 'button';
+				removeBtn.className = 'button-link';
+				removeBtn.textContent = 'Remove';
+				removeBtn.addEventListener('click', function () {
+					var entries = currentEntries();
+					entries.splice(index, 1);
+					hidden.value = entries.join('\n');
+					render();
+				});
+				row.appendChild(removeBtn);
+
+				list.appendChild(row);
+			});
+		}
+
+		bindCityOnlyAutocomplete(input, function (city, state) {
+			var entry = city + ', ' + state;
+			var entries = currentEntries();
+			if (entries.indexOf(entry) === -1) {
+				entries.push(entry);
+				hidden.value = entries.join('\n');
+				render();
+			}
+		});
+
+		render();
+	}
+
 	function bindUseMyLocation() {
 		var button = document.querySelector('.cd-use-location');
 		if (!button || !navigator.geolocation) {
@@ -93,6 +285,9 @@
 
 	document.addEventListener('DOMContentLoaded', function () {
 		bindLocationAutocomplete();
+		bindAddressAutocomplete();
+		bindPrimaryCitySearch();
+		bindAdditionalCitiesSearch();
 		bindUseMyLocation();
 	});
 })();

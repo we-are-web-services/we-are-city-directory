@@ -135,3 +135,20 @@
 .cd-import-errors {
 	color: #b32d2e;
 }
+
+/* Service Area — city search (Settings) */
+.cd-additional-cities-list {
+	list-style: none;
+	margin: 6px 0;
+	padding: 0;
+	max-width: 320px;
+}
+.cd-additional-city-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 4px 8px;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	margin-bottom: 4px;
+}

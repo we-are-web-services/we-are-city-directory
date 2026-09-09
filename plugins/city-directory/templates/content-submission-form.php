@@ -66,23 +66,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 				?>
 			</p>
 		<?php endif; ?>
+		<label for="cd_address_search"><?php esc_html_e( 'Search for your address', 'city-directory' ); ?></label>
+		<input type="text" id="cd_address_search" class="cd-address-autocomplete-input" placeholder="<?php esc_attr_e( 'Start typing an address…', 'city-directory' ); ?>" autocomplete="off" />
+
 		<label for="cd_address_line1"><?php esc_html_e( 'Address', 'city-directory' ); ?></label>
-		<input type="text" id="cd_address_line1" name="cd_address_line1" required />
+		<input type="text" id="cd_address_line1" name="cd_address_line1" class="cd-address-line1-input" required />
 
 		<label for="cd_address_line2"><?php esc_html_e( 'Address Line 2', 'city-directory' ); ?></label>
 		<input type="text" id="cd_address_line2" name="cd_address_line2" />
 
 		<label for="cd_city"><?php esc_html_e( 'City', 'city-directory' ); ?></label>
-		<input type="text" id="cd_city" name="cd_city" required />
+		<input type="text" id="cd_city" name="cd_city" class="cd-city-input" required />
 
 		<label for="cd_region"><?php esc_html_e( 'Region / State', 'city-directory' ); ?></label>
-		<input type="text" id="cd_region" name="cd_region" <?php echo CD_Locations::is_configured() ? 'required' : ''; ?> />
+		<input type="text" id="cd_region" name="cd_region" class="cd-region-input" <?php echo CD_Locations::is_configured() ? 'required' : ''; ?> />
 
 		<label for="cd_postal_code"><?php esc_html_e( 'Postal Code', 'city-directory' ); ?></label>
-		<input type="text" id="cd_postal_code" name="cd_postal_code" />
+		<input type="text" id="cd_postal_code" name="cd_postal_code" class="cd-postal-input" />
 
 		<label for="cd_country"><?php esc_html_e( 'Country', 'city-directory' ); ?></label>
-		<input type="text" id="cd_country" name="cd_country" />
+		<input type="text" id="cd_country" name="cd_country" class="cd-country-input" />
 	</fieldset>
 
 	<?php if ( $custom_fields ) : ?>

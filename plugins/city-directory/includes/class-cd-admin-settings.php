@@ -11,6 +11,20 @@ class CD_Admin_Settings {
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ) );
 		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
+	}
+
+	/**
+	 * The same Google Maps + Places bundle the front-end uses, loaded here too so the Service
+	 * Area fields' city-search boxes work — CD_Assets::enqueue_google_maps_script() is the
+	 * shared piece that actually knows the API-key gate and script URL.
+	 */
+	public static function enqueue( $hook ) {
+		if ( ! isset( $_GET['page'] ) || self::PAGE_SLUG !== $_GET['page'] ) {
+			return;
+		}
+		wp_enqueue_script( 'cd-map', CD_PLUGIN_URL . 'assets/js/city-directory-map.js', array(), CD_VERSION, true );
+		CD_Assets::enqueue_google_maps_script();
 	}
 
 	public static function add_menu() {
@@ -189,7 +203,11 @@ class CD_Admin_Settings {
 
 	public static function field_primary_city() {
 		printf(
-			'<input type="text" class="regular-text" name="cd_primary_city" value="%s" placeholder="%s" />',
+			'<input type="text" id="cd_primary_city_search" class="regular-text" placeholder="%s" autocomplete="off" />
+			<p class="description">%s</p>
+			<input type="text" id="cd_primary_city" class="regular-text" name="cd_primary_city" value="%s" placeholder="%s" />',
+			esc_attr__( 'Search for a city…', 'city-directory' ),
+			esc_html__( 'Requires a Google Maps API key below. Selecting a result fills in the city and state fields — you can still edit them directly either way.', 'city-directory' ),
 			esc_attr( get_option( 'cd_primary_city', '' ) ),
 			esc_attr__( 'Goliad', 'city-directory' )
 		);
@@ -197,7 +215,7 @@ class CD_Admin_Settings {
 
 	public static function field_primary_state() {
 		$selected = get_option( 'cd_primary_state', '' );
-		echo '<select name="cd_primary_state"><option value="">' . esc_html__( '— None —', 'city-directory' ) . '</option>';
+		echo '<select id="cd_primary_state" name="cd_primary_state"><option value="">' . esc_html__( '— None —', 'city-directory' ) . '</option>';
 		foreach ( CD_Locations::us_states() as $code => $name ) {
 			printf( '<option value="%1$s" %2$s>%3$s</option>', esc_attr( $code ), selected( $selected, $code, false ), esc_html( $name ) );
 		}
@@ -206,11 +224,14 @@ class CD_Admin_Settings {
 
 	public static function field_additional_cities() {
 		printf(
-			'<textarea name="cd_additional_cities" rows="4" cols="40" placeholder="%s">%s</textarea>
+			'<input type="text" id="cd_additional_cities_search" class="regular-text" placeholder="%s" autocomplete="off" />
+			<ul id="cd_additional_cities_list" class="cd-additional-cities-list"></ul>
+			<textarea name="cd_additional_cities" id="cd_additional_cities" rows="4" cols="40" placeholder="%s">%s</textarea>
 			<p class="description">%s</p>',
+			esc_attr__( 'Search for a city to add…', 'city-directory' ),
 			esc_attr__( "Berclair, TX\nFannin, TX", 'city-directory' ),
 			esc_textarea( get_option( 'cd_additional_cities', '' ) ),
-			esc_html__( 'One "City, State" per line — small outlying towns considered part of this directory\'s community. Not neighborhoods within the primary city; those aren\'t supported.', 'city-directory' )
+			esc_html__( 'One "City, State" per line — small outlying towns considered part of this directory\'s community. Not neighborhoods within the primary city; those aren\'t supported. With a Google Maps API key configured, search for a city above instead of typing lines by hand.', 'city-directory' )
 		);
 	}
 
