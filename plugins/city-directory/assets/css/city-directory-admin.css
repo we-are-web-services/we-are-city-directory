@@ -116,3 +116,22 @@
 	border-top: 1px solid #dcdcde;
 	text-align: center;
 }
+
+/* Import / Export */
+.cd-import-mapping {
+	max-width: 800px;
+	margin-top: 16px;
+}
+.cd-import-mapping-table {
+	margin-bottom: 12px;
+}
+.cd-import-mapping-table select {
+	width: 100%;
+	max-width: 320px;
+}
+.cd-import-status {
+	font-weight: 600;
+}
+.cd-import-errors {
+	color: #b32d2e;
+}

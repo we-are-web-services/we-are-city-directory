@@ -77,6 +77,11 @@ something ships without being fully checked out, remove an item once it's actual
   server-enforced ceiling of 50 per type (a client-supplied `limit` above that is silently
   clamped, not rejected — the search box is the only caller today, but the REST route itself
   can't assume that stays true forever).
+- **CSV import (Phase 12) doesn't handle a listing's featured image** — a deliberate v1 scoping
+  decision (see that phase's writeup for the reasoning), not an oversight. Add the photo manually
+  through the normal edit screen after importing, or revisit if an "Image URL" mappable column
+  proves worth the added complexity (remote downloads during import, validating what's actually
+  fetched) later.
 
 ## Phase 1 — core (done)
 
@@ -847,12 +852,91 @@ with `truncated: false`, and confirmed a request for `limit=1000` was clamped to
 in the executed SQL. All test data was deleted afterward. `debug.log` stayed empty throughout;
 `php -l` clean on every file touched; `node --check` clean on the changed JS.
 
+## Phase 12 — CSV Import/Export (done)
+
+One directory type at a time, matching this plugin's per-type-table architecture (there's no
+single "all listings" table to dump/load generically). Scoped through four clarifying questions
+before building, given how many real design decisions a CSV feature has hiding in it: a flexible
+column-mapping UI (not a strict "your headers must already match" file) since a real-world CSV
+rarely already uses this plugin's internal field names, matching how GeoDirectory's own import
+add-on works; **create-only** import (every row always becomes a brand-new listing, never
+updates an existing one) as the safer default over a Listing-ID-driven update mode, since an
+import can never silently overwrite real data this way; **no image handling in v1** (add a photo
+manually afterward) to avoid the real complexity of downloading/validating arbitrary remote URLs
+during import; and export scoped to "every listing of a chosen type," a self-contained admin page
+rather than folded into each type's existing list-table UI.
+
+- **New "Import / Export" admin page** (`CD_Import_Export`, under the City Directory menu). A
+  plain admin-post-driven download for export (matching Directory Types/Custom Fields' own
+  `admin_post_*` convention for pure admin actions); a REST-backed wizard for import — upload a
+  CSV → preview its actual detected columns and sample values → map each one to a target field
+  via a dropdown → run, all client-side JS talking to two new `city-directory/v1` REST routes
+  (matching this plugin's established REST-for-JS-interactions convention, e.g. Listing Links,
+  rather than introducing a new admin-ajax pattern).
+- **One shared column/field-target list per type** (`column_definitions()`) backs both
+  directions — Title/Description/Status/Owner/the base address fields/Categories/Tags/"Allow
+  Others to Link to This Listing," every custom field that type defines, and (only if that type
+  has `supports_events` on) the six event columns split into separate date/time/recurrence
+  targets matching the front-end form's own separate inputs. Export's column headers *are* these
+  same field labels, which is also what makes re-uploading a previous export auto-map correctly
+  in the import wizard (the JS matches a CSV header to a target by label or key, case-insensitive)
+  — confirmed directly by re-importing a real export.
+- **Large imports don't risk a PHP timeout** — a CSV is uploaded once (stored as a random-token-
+  named temp file under a locked-down `wp-content/uploads/cd-imports/` subfolder, tracked by a
+  1-hour transient keyed to that token and the uploading admin's user id), then processed in
+  batches of 25 rows per REST call, looping from the browser until every row's done, with a
+  running progress readout and a final summary of how many rows were created vs. skipped (and
+  why). **A bad row never aborts the rest of the import** — a missing title, for instance, is
+  recorded as a per-row error and processing continues; the two shared sanitization pipelines
+  this reuses (`CD_Custom_Fields::sanitize_value()`/`sanitize_value_from_csv()`, refactored out
+  of the existing `$_POST`-reading `sanitize_submitted()` so form-based saves and CSV import can
+  never drift onto two different validation rules for the same field type; and
+  `CD_Events::build_event_fields()`, factored out of `sanitize_submitted()` the same way for the
+  date/time-combining and recurrence-validating logic) mean a per-row failure is almost always a
+  real data problem (an unparseable date, an invalid dropdown value) rather than a code path CSV
+  import invented separately from the admin form's own rules.
+- **Categories/tags** are plain comma-separated name lists on both sides — import matches an
+  existing term by name or creates it if none exists (the standard WordPress-importer
+  convention), export lists a listing's actual term names. **Owner** resolves an "email or
+  username" column to a real user account via `get_user_by()` (falls back to whoever's running
+  the import if the column's empty or the value doesn't match a real user) — export writes back
+  that owner's real email specifically, so a re-imported export attributes rows to the same
+  account rather than always the importing admin.
+- **Geocoding needs no special CSV-import code at all** — every imported row's address fields
+  flow through the exact same `CD_DB::save_details()` every other creation path (the admin
+  metabox, the front-end submission form) already calls, so an imported listing with an address
+  gets geocoded on creation automatically, with the same graceful `geocode_status: failed`
+  fallback (rather than aborting the row) an unresolvable address already produces anywhere else
+  in this plugin.
+
+**Verified against the real dev environment, end to end, not just written**: uploaded a real
+3-row CSV (one deliberately missing a title) against the real `cd_business` type with a manually
+built column mapping and confirmed exactly 2 listings were created with every mapped field
+(address/phone/email/website/categories) correct, the bad row reported by row number with a clear
+message, `post_status` defaulting to `publish` and `post_author` to the importing admin when
+neither was mapped. Exported those same two listings and confirmed the downloaded CSV's headers,
+values, and `Content-Disposition` were all correct; **re-imported that exact export** and
+confirmed all fields round-tripped correctly including the owner's email resolving back to the
+same real account (create-only means this correctly produces two new duplicate listings rather
+than updating the originals — the intended behavior, not a bug). Separately imported two real
+`cd_event` rows and confirmed the date+time columns combined into the correct `event_start`/
+`event_end` datetimes and `event_recurrence` saved correctly. Directly verified the "hours" field
+type's JSON-string CSV representation round-trips through `sanitize_value_from_csv()` correctly,
+and that `allow_external_links` saves via its CSV column the same way the front-end/admin
+checkbox already does. Confirmed a non-admin got a real `403 rest_forbidden` from both REST
+routes (tested with a session-matched nonce, not a `wp-cli`-generated one — see the note on this
+gotcha elsewhere in this doc) and from the admin menu page itself. Confirmed a completed import's
+temp file and transient are both cleaned up (re-using its token afterward is correctly rejected),
+and that the plain `index.php`/`.htaccess` pair protecting the upload subfolder are both created
+on first use. All test listings/users/taxonomy terms were deleted afterward. `debug.log` stayed
+empty throughout; `php -l` clean on every file touched; `node --check` clean on the new JS.
+
 ## Not yet built (later phases)
 
-Franchise mode, CSV import/export. Also still open from the Events scoping discussion:
-GeoDirectory's own Events add-on doesn't include RSVP/ticketing either (that's typically a
-separate integration even there) — if RSVP or a "who's coming" list is ever wanted, that's its
-own later feature, not something this phase left half-built.
+Franchise mode. Also still open from the Events scoping discussion: GeoDirectory's own Events
+add-on doesn't include RSVP/ticketing either (that's typically a separate integration even
+there) — if RSVP or a "who's coming" list is ever wanted, that's its own later feature, not
+something that phase left half-built.
 
 ## Local development
 

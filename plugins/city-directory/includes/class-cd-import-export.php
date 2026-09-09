@@ -1,0 +1,514 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Bulk CSV export/import, one directory type at a time — matches this plugin's per-type-table
+ * architecture (there's no single "all listings" table to dump/load generically). Export is a
+ * straight download; import is a real wizard (upload → preview detected columns → map each to a
+ * target field → run) rather than a strict "your headers must already match" file, since a
+ * real-world CSV rarely already uses this plugin's internal column names.
+ *
+ * Import is deliberately create-only — every row always becomes a brand-new listing, never
+ * updates an existing one. Safer default: an import can never silently overwrite real data,
+ * at the cost of not being usable as a bulk-edit mechanism.
+ */
+class CD_Import_Export {
+
+	const PAGE_SLUG      = 'city-directory-import-export';
+	const UPLOAD_SUBDIR  = 'cd-imports';
+	const TRANSIENT_PREFIX = 'cd_import_';
+	const TRANSIENT_TTL  = HOUR_IN_SECONDS;
+	const STALE_FILE_AGE = 2 * HOUR_IN_SECONDS;
+	const BATCH_SIZE     = 25;
+	const MAX_UPLOAD_BYTES = 10485760; // 10MB — generous for a plain-text CSV, matches this plugin's other conservative upload limits.
+	const PREVIEW_ROWS   = 3;
+
+	public static function init() {
+		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
+		add_action( 'admin_post_cd_export_csv', array( __CLASS__, 'handle_export' ) );
+		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
+	}
+
+	public static function add_menu() {
+		add_submenu_page(
+			CD_Directory_Types::MENU_SLUG,
+			__( 'Import / Export', 'city-directory' ),
+			__( 'Import / Export', 'city-directory' ),
+			'manage_options',
+			self::PAGE_SLUG,
+			array( __CLASS__, 'render_page' )
+		);
+	}
+
+	public static function enqueue( $hook ) {
+		if ( ! isset( $_GET['page'] ) || self::PAGE_SLUG !== $_GET['page'] ) {
+			return;
+		}
+		wp_enqueue_style( 'cd-admin', CD_PLUGIN_URL . 'assets/css/city-directory-admin.css', array(), CD_VERSION );
+		wp_enqueue_script( 'cd-import-export', CD_PLUGIN_URL . 'assets/js/city-directory-import.js', array(), CD_VERSION, true );
+		wp_localize_script(
+			'cd-import-export',
+			'cdImportExport',
+			array(
+				'restBase'  => esc_url_raw( rest_url( 'city-directory/v1/' ) ),
+				'restNonce' => wp_create_nonce( 'wp_rest' ),
+			)
+		);
+	}
+
+	public static function render_page() {
+		self::cleanup_stale_uploads();
+		$types              = CD_Directory_Types::all( false );
+		$current_post_type  = sanitize_key( $_GET['post_type'] ?? '' );
+		if ( '' === $current_post_type || ! CD_Directory_Types::get( $current_post_type ) ) {
+			$current_post_type = $types ? $types[0]['post_type'] : '';
+		}
+		include CD_PLUGIN_DIR . 'templates/admin/import-export.php';
+	}
+
+	// -----------------------------------------------------------------
+	// Shared column/field-target definitions
+	// -----------------------------------------------------------------
+
+	/**
+	 * One entry per exportable column, in export column order. Also doubles as the import
+	 * mapping target list (minus 'id', which only makes sense as an export-time reference —
+	 * import is create-only, so there's nothing to match an existing row's ID against).
+	 *
+	 * @return array{key:string,label:string,field?:array}[]
+	 */
+	protected static function column_definitions( $post_type ) {
+		$columns = array(
+			array( 'key' => 'id', 'label' => __( 'Listing ID', 'city-directory' ) ),
+			array( 'key' => 'title', 'label' => __( 'Title', 'city-directory' ) ),
+			array( 'key' => 'description', 'label' => __( 'Description', 'city-directory' ) ),
+			array( 'key' => 'status', 'label' => __( 'Status (publish/pending/draft)', 'city-directory' ) ),
+			array( 'key' => 'owner', 'label' => __( 'Owner Email or Username', 'city-directory' ) ),
+			array( 'key' => 'address_line1', 'label' => __( 'Address Line 1', 'city-directory' ) ),
+			array( 'key' => 'address_line2', 'label' => __( 'Address Line 2', 'city-directory' ) ),
+			array( 'key' => 'city', 'label' => __( 'City', 'city-directory' ) ),
+			array( 'key' => 'region', 'label' => __( 'Region / State', 'city-directory' ) ),
+			array( 'key' => 'postal_code', 'label' => __( 'Postal Code', 'city-directory' ) ),
+			array( 'key' => 'country', 'label' => __( 'Country', 'city-directory' ) ),
+			array( 'key' => 'category', 'label' => __( 'Categories (comma-separated)', 'city-directory' ) ),
+			array( 'key' => 'tags', 'label' => __( 'Tags (comma-separated)', 'city-directory' ) ),
+			array( 'key' => 'allow_external_links', 'label' => __( 'Allow Others to Link to This Listing', 'city-directory' ) ),
+		);
+
+		foreach ( CD_Custom_Fields::for_type( $post_type ) as $field ) {
+			$columns[] = array( 'key' => $field['field_key'], 'label' => $field['label'], 'field' => $field );
+		}
+
+		if ( CD_Events::type_supports_events( $post_type ) ) {
+			$columns[] = array( 'key' => 'event_start_date', 'label' => __( 'Event Start Date', 'city-directory' ) );
+			$columns[] = array( 'key' => 'event_start_time', 'label' => __( 'Event Start Time', 'city-directory' ) );
+			$columns[] = array( 'key' => 'event_end_date', 'label' => __( 'Event End Date', 'city-directory' ) );
+			$columns[] = array( 'key' => 'event_end_time', 'label' => __( 'Event End Time', 'city-directory' ) );
+			$columns[] = array( 'key' => 'event_recurrence', 'label' => __( 'Event Recurrence (none/daily/weekly/monthly)', 'city-directory' ) );
+			$columns[] = array( 'key' => 'event_recurrence_until', 'label' => __( 'Event Recurrence Until', 'city-directory' ) );
+		}
+
+		return $columns;
+	}
+
+	protected static function import_field_targets( $post_type ) {
+		$targets = array();
+		foreach ( self::column_definitions( $post_type ) as $column ) {
+			if ( 'id' === $column['key'] ) {
+				continue;
+			}
+			$targets[] = array( 'key' => $column['key'], 'label' => $column['label'] );
+		}
+		return $targets;
+	}
+
+	// -----------------------------------------------------------------
+	// Export
+	// -----------------------------------------------------------------
+
+	public static function handle_export() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Not authorized.', 'city-directory' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'cd_export_csv' );
+
+		$post_type = sanitize_key( $_POST['post_type'] ?? '' );
+		$type      = CD_Directory_Types::get( $post_type );
+		if ( ! $type ) {
+			wp_die( esc_html__( 'Unknown directory type.', 'city-directory' ), '', array( 'response' => 400 ) );
+		}
+
+		global $wpdb;
+		$table = CD_DB::table_name( $post_type );
+		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} ORDER BY listing_id ASC" ), ARRAY_A ); // phpcs:ignore -- $table is derived from a registered post_type, not request input.
+
+		$columns = self::column_definitions( $post_type );
+
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="' . sanitize_file_name( $post_type . '-export-' . gmdate( 'Y-m-d' ) . '.csv' ) . '"' );
+
+		$out = fopen( 'php://output', 'w' );
+		fputcsv( $out, wp_list_pluck( $columns, 'label' ) );
+		foreach ( $rows as $row ) {
+			fputcsv( $out, self::export_row_values( $columns, $row, $post_type ) );
+		}
+		fclose( $out );
+		exit;
+	}
+
+	protected static function export_row_values( array $columns, array $row, $post_type ) {
+		$post   = get_post( $row['listing_id'] );
+		$values = array();
+
+		foreach ( $columns as $column ) {
+			switch ( $column['key'] ) {
+				case 'id':
+					$values[] = $row['listing_id'];
+					break;
+				case 'title':
+					$values[] = $post ? $post->post_title : '';
+					break;
+				case 'description':
+					$values[] = $post ? $post->post_content : '';
+					break;
+				case 'status':
+					$values[] = $post ? $post->post_status : '';
+					break;
+				case 'owner':
+					$author   = $post ? get_userdata( $post->post_author ) : false;
+					$values[] = $author ? $author->user_email : '';
+					break;
+				case 'category':
+					$values[] = self::term_names_csv( $row['listing_id'], CD_Directory_Types::category_tax( $post_type ) );
+					break;
+				case 'tags':
+					$values[] = self::term_names_csv( $row['listing_id'], CD_Directory_Types::tag_tax( $post_type ) );
+					break;
+				case 'event_start_date':
+					$values[] = CD_Events::split_date( $row['event_start'] ?? '' );
+					break;
+				case 'event_start_time':
+					$values[] = CD_Events::split_time( $row['event_start'] ?? '' );
+					break;
+				case 'event_end_date':
+					$values[] = CD_Events::split_date( $row['event_end'] ?? '' );
+					break;
+				case 'event_end_time':
+					$values[] = CD_Events::split_time( $row['event_end'] ?? '' );
+					break;
+				default:
+					// Base address columns and every custom field store their export-ready
+					// value as-is in the details row (checkbox 0/1, hours already JSON, etc.).
+					$values[] = $row[ $column['key'] ] ?? '';
+					break;
+			}
+		}
+		return $values;
+	}
+
+	protected static function term_names_csv( $listing_id, $taxonomy ) {
+		$terms = get_the_terms( $listing_id, $taxonomy );
+		if ( ! $terms || is_wp_error( $terms ) ) {
+			return '';
+		}
+		return implode( ', ', wp_list_pluck( $terms, 'name' ) );
+	}
+
+	// -----------------------------------------------------------------
+	// Import
+	// -----------------------------------------------------------------
+
+	public static function register_routes() {
+		$admin_only = function () {
+			return current_user_can( 'manage_options' );
+		};
+
+		register_rest_route(
+			'city-directory/v1',
+			'/import/preview',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'route_preview' ),
+				'permission_callback' => $admin_only,
+			)
+		);
+		register_rest_route(
+			'city-directory/v1',
+			'/import/batch',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'route_batch' ),
+				'permission_callback' => $admin_only,
+			)
+		);
+	}
+
+	protected static function upload_dir_path() {
+		$upload = wp_upload_dir();
+		$dir    = trailingslashit( $upload['basedir'] ) . self::UPLOAD_SUBDIR;
+		if ( ! file_exists( $dir ) ) {
+			wp_mkdir_p( $dir );
+			file_put_contents( trailingslashit( $dir ) . 'index.php', "<?php\n// Silence is golden.\n" );
+			file_put_contents( trailingslashit( $dir ) . '.htaccess', "Require all denied\nDeny from all\n" );
+		}
+		return $dir;
+	}
+
+	protected static function cleanup_stale_uploads() {
+		$dir = self::upload_dir_path();
+		foreach ( glob( trailingslashit( $dir ) . '*.csv' ) ?: array() as $file ) {
+			if ( filemtime( $file ) < time() - self::STALE_FILE_AGE ) {
+				@unlink( $file ); // phpcs:ignore -- best-effort cleanup of an abandoned import's temp file.
+			}
+		}
+	}
+
+	public static function route_preview( WP_REST_Request $request ) {
+		$post_type = sanitize_key( $request->get_param( 'post_type' ) );
+		if ( ! CD_Directory_Types::get( $post_type ) ) {
+			return new WP_Error( 'cd_invalid_type', __( 'Unknown directory type.', 'city-directory' ), array( 'status' => 400 ) );
+		}
+
+		$files = $request->get_file_params();
+		if ( empty( $files['csv_file']['tmp_name'] ) || UPLOAD_ERR_OK !== $files['csv_file']['error'] ) {
+			return new WP_Error( 'cd_upload_failed', __( 'No file was uploaded, or the upload failed.', 'city-directory' ), array( 'status' => 400 ) );
+		}
+		if ( $files['csv_file']['size'] > self::MAX_UPLOAD_BYTES ) {
+			return new WP_Error( 'cd_upload_too_large', __( 'That file is too large (10MB max).', 'city-directory' ), array( 'status' => 400 ) );
+		}
+		$ext = strtolower( pathinfo( $files['csv_file']['name'], PATHINFO_EXTENSION ) );
+		if ( 'csv' !== $ext ) {
+			return new WP_Error( 'cd_invalid_file', __( 'Please upload a .csv file.', 'city-directory' ), array( 'status' => 400 ) );
+		}
+
+		$dir   = self::upload_dir_path();
+		$token = wp_generate_password( 32, false, false );
+		$dest  = trailingslashit( $dir ) . $token . '.csv';
+		if ( ! move_uploaded_file( $files['csv_file']['tmp_name'], $dest ) ) {
+			return new WP_Error( 'cd_upload_move_failed', __( 'Could not store the uploaded file.', 'city-directory' ), array( 'status' => 500 ) );
+		}
+
+		$handle = fopen( $dest, 'r' );
+		$headers = $handle ? fgetcsv( $handle ) : false;
+		if ( ! $headers ) {
+			if ( $handle ) {
+				fclose( $handle );
+			}
+			@unlink( $dest ); // phpcs:ignore -- cleaning up a file that turned out to be unusable.
+			return new WP_Error( 'cd_empty_csv', __( 'That CSV file appears to be empty.', 'city-directory' ), array( 'status' => 400 ) );
+		}
+
+		$preview_rows = array();
+		$total_rows   = 0;
+		while ( ( $row = fgetcsv( $handle ) ) !== false ) {
+			if ( 1 === count( $row ) && null === $row[0] ) {
+				continue; // a genuinely blank line — fgetcsv still returns a one-element array for it.
+			}
+			$total_rows++;
+			if ( count( $preview_rows ) < self::PREVIEW_ROWS ) {
+				$preview_rows[] = $row;
+			}
+		}
+		fclose( $handle );
+
+		set_transient(
+			self::TRANSIENT_PREFIX . $token,
+			array(
+				'user_id'    => get_current_user_id(),
+				'post_type'  => $post_type,
+				'file'       => $dest,
+				'total_rows' => $total_rows,
+			),
+			self::TRANSIENT_TTL
+		);
+
+		return new WP_REST_Response(
+			array(
+				'import_token'  => $token,
+				'headers'       => $headers,
+				'preview_rows'  => $preview_rows,
+				'total_rows'    => $total_rows,
+				'field_targets' => self::import_field_targets( $post_type ),
+			),
+			200
+		);
+	}
+
+	public static function route_batch( WP_REST_Request $request ) {
+		$token = sanitize_text_field( $request->get_param( 'import_token' ) );
+		$info  = get_transient( self::TRANSIENT_PREFIX . $token );
+		if ( ! $info || (int) $info['user_id'] !== get_current_user_id() ) {
+			return new WP_Error( 'cd_invalid_token', __( 'This import session has expired or is invalid. Please upload the file again.', 'city-directory' ), array( 'status' => 400 ) );
+		}
+
+		$mapping = (array) $request->get_param( 'mapping' );
+		$offset  = max( 0, (int) $request->get_param( 'offset' ) );
+
+		$handle = fopen( $info['file'], 'r' );
+		if ( ! $handle ) {
+			return new WP_Error( 'cd_file_missing', __( 'The uploaded file could not be found. Please upload it again.', 'city-directory' ), array( 'status' => 400 ) );
+		}
+		fgetcsv( $handle ); // skip the header row.
+		for ( $i = 0; $i < $offset && false !== fgetcsv( $handle ); $i++ ) {
+			// skip rows already processed by an earlier batch.
+		}
+
+		$created   = 0;
+		$errors    = array();
+		$processed = 0;
+		while ( $processed < self::BATCH_SIZE && ( $row = fgetcsv( $handle ) ) !== false ) {
+			$processed++;
+			$result = self::import_row( $info['post_type'], $mapping, $row );
+			if ( is_wp_error( $result ) ) {
+				$errors[] = array( 'row' => $offset + $processed, 'message' => $result->get_error_message() );
+			} else {
+				$created++;
+			}
+		}
+		fclose( $handle );
+
+		$new_offset = $offset + $processed;
+		$done       = $new_offset >= $info['total_rows'];
+		if ( $done ) {
+			@unlink( $info['file'] ); // phpcs:ignore -- the import is finished, this file has served its purpose.
+			delete_transient( self::TRANSIENT_PREFIX . $token );
+		}
+
+		return new WP_REST_Response(
+			array(
+				'processed'  => $processed,
+				'created'    => $created,
+				'errors'     => $errors,
+				'offset'     => $new_offset,
+				'total_rows' => $info['total_rows'],
+				'done'       => $done,
+			),
+			200
+		);
+	}
+
+	/**
+	 * @return int|WP_Error The new post ID, or an error explaining why this one row was skipped
+	 *         (a bad row never aborts the rest of the import — see route_batch()'s loop).
+	 */
+	protected static function import_row( $post_type, array $mapping, array $row ) {
+		$values = array();
+		foreach ( $mapping as $column_index => $target_key ) {
+			if ( '' === $target_key || '_ignore' === $target_key ) {
+				continue;
+			}
+			$values[ $target_key ] = $row[ (int) $column_index ] ?? '';
+		}
+
+		$title = trim( sanitize_text_field( $values['title'] ?? '' ) );
+		if ( '' === $title ) {
+			return new WP_Error( 'cd_row_missing_title', __( 'Missing a title.', 'city-directory' ) );
+		}
+
+		$status = sanitize_key( $values['status'] ?? 'publish' );
+		if ( ! in_array( $status, array( 'publish', 'pending', 'draft' ), true ) ) {
+			$status = 'publish';
+		}
+
+		$author_id = get_current_user_id();
+		if ( ! empty( $values['owner'] ) ) {
+			$owner_raw = sanitize_text_field( $values['owner'] );
+			$user      = is_email( $owner_raw ) ? get_user_by( 'email', $owner_raw ) : get_user_by( 'login', $owner_raw );
+			if ( $user ) {
+				$author_id = $user->ID;
+			}
+		}
+
+		$post_id = wp_insert_post(
+			array(
+				'post_type'    => $post_type,
+				'post_title'   => $title,
+				'post_content' => wp_kses_post( $values['description'] ?? '' ),
+				'post_status'  => $status,
+				'post_author'  => $author_id,
+			),
+			true
+		);
+		if ( is_wp_error( $post_id ) ) {
+			return $post_id;
+		}
+
+		$fields = array(
+			'address_line1' => sanitize_text_field( $values['address_line1'] ?? '' ),
+			'address_line2' => sanitize_text_field( $values['address_line2'] ?? '' ),
+			'city'          => sanitize_text_field( $values['city'] ?? '' ),
+			'region'        => sanitize_text_field( $values['region'] ?? '' ),
+			'postal_code'   => sanitize_text_field( $values['postal_code'] ?? '' ),
+			'country'       => sanitize_text_field( $values['country'] ?? '' ),
+		);
+
+		if ( array_key_exists( 'allow_external_links', $values ) ) {
+			$normalized = strtolower( trim( (string) $values['allow_external_links'] ) );
+			$fields['allow_external_links'] = in_array( $normalized, array( '1', 'yes', 'true', 'y' ), true ) ? 1 : 0;
+		}
+
+		foreach ( CD_Custom_Fields::for_type( $post_type ) as $field ) {
+			$key = $field['field_key'];
+			if ( array_key_exists( $key, $values ) ) {
+				$fields[ $key ] = CD_Custom_Fields::sanitize_value_from_csv( $field, $values[ $key ] );
+			}
+		}
+
+		if ( CD_Events::type_supports_events( $post_type ) && (
+			array_key_exists( 'event_start_date', $values )
+			|| array_key_exists( 'event_end_date', $values )
+			|| array_key_exists( 'event_recurrence', $values )
+		) ) {
+			$fields = array_merge(
+				$fields,
+				CD_Events::build_event_fields(
+					$values['event_start_date'] ?? '',
+					$values['event_start_time'] ?? '',
+					$values['event_end_date'] ?? '',
+					$values['event_end_time'] ?? '',
+					$values['event_recurrence'] ?? 'none',
+					$values['event_recurrence_until'] ?? ''
+				)
+			);
+		}
+
+		CD_DB::save_details( $post_id, $post_type, $fields );
+
+		if ( ! empty( $values['category'] ) ) {
+			self::set_terms_from_csv( $post_id, CD_Directory_Types::category_tax( $post_type ), $values['category'] );
+		}
+		if ( ! empty( $values['tags'] ) ) {
+			self::set_terms_from_csv( $post_id, CD_Directory_Types::tag_tax( $post_type ), $values['tags'] );
+		}
+
+		return $post_id;
+	}
+
+	protected static function set_terms_from_csv( $post_id, $taxonomy, $csv_value ) {
+		$names = array_filter( array_map( 'trim', explode( ',', $csv_value ) ) );
+		if ( ! $names ) {
+			return;
+		}
+		$term_ids = array();
+		foreach ( $names as $name ) {
+			$name = sanitize_text_field( $name );
+			$term = get_term_by( 'name', $name, $taxonomy );
+			if ( ! $term ) {
+				$inserted = wp_insert_term( $name, $taxonomy );
+				if ( is_wp_error( $inserted ) ) {
+					continue;
+				}
+				$term_ids[] = $inserted['term_id'];
+			} else {
+				$term_ids[] = $term->term_id;
+			}
+		}
+		if ( $term_ids ) {
+			wp_set_object_terms( $post_id, $term_ids, $taxonomy );
+		}
+	}
+}

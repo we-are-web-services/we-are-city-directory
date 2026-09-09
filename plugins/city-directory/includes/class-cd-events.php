@@ -4,14 +4,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Events is a capability any directory type can turn on ("Supports Events" on the Directory
- * Type admin form) rather than a hardcoded type — matching this plugin's existing philosophy
- * of never baking behavior to a specific post_type string. Turning it on adds four real
- * columns to that type's own details table (event_start/event_end/event_recurrence/
- * event_recurrence_until) via the same ALTER TABLE mechanism CD_Custom_Fields already uses for
- * per-field columns — these aren't custom fields themselves (no row in wp_cd_custom_fields),
- * since recurrence math needs real, reliably-typed columns rather than the generic field
- * system's loosely-typed ones.
+ * `supports_events` is a per-directory-type flag (originally exposed as a "Supports Events"
+ * checkbox any type could turn on) that adds four real columns to that type's own details table
+ * (event_start/event_end/event_recurrence/event_recurrence_until) via the same ALTER TABLE
+ * mechanism CD_Custom_Fields already uses for per-field columns — these aren't custom fields
+ * themselves (no row in wp_cd_custom_fields), since recurrence math needs real, reliably-typed
+ * columns rather than the generic field system's loosely-typed ones. As of Phase 11 the checkbox
+ * itself was removed from the Directory Type admin form (Events is meant to be its own fixed
+ * type, not a capability any other type can opt into) — only the real seeded `cd_event` type has
+ * this flag now, but the underlying column/save-pipeline mechanism described here is unchanged.
  *
  * Deliberately built to match what GeoDirectory's own Events add-on actually does — one-time
  * or recurring events with a real month-view calendar — and deliberately not: no RSVP, no
@@ -59,25 +60,33 @@ class CD_Events {
 	 * is the one place that ends up writing both.
 	 */
 	public static function sanitize_submitted() {
-		$start = self::combine_date_time(
+		return self::build_event_fields(
 			sanitize_text_field( wp_unslash( $_POST['cd_event_start_date'] ?? '' ) ),
-			sanitize_text_field( wp_unslash( $_POST['cd_event_start_time'] ?? '' ) )
-		);
-		$end = self::combine_date_time(
+			sanitize_text_field( wp_unslash( $_POST['cd_event_start_time'] ?? '' ) ),
 			sanitize_text_field( wp_unslash( $_POST['cd_event_end_date'] ?? '' ) ),
-			sanitize_text_field( wp_unslash( $_POST['cd_event_end_time'] ?? '' ) )
+			sanitize_text_field( wp_unslash( $_POST['cd_event_end_time'] ?? '' ) ),
+			wp_unslash( $_POST['cd_event_recurrence'] ?? 'none' ),
+			sanitize_text_field( wp_unslash( $_POST['cd_event_recurrence_until'] ?? '' ) )
 		);
-		$recurrence = sanitize_key( wp_unslash( $_POST['cd_event_recurrence'] ?? 'none' ) );
+	}
+
+	/**
+	 * The actual validation/combination rule, independent of $_POST — factored out so CSV
+	 * import (raw CSV cell strings, not a form submission) can build the exact same
+	 * event_start/event_end/event_recurrence/event_recurrence_until shape sanitize_submitted()
+	 * does above, rather than a second, driftable copy of this logic.
+	 */
+	public static function build_event_fields( $start_date, $start_time, $end_date, $end_time, $recurrence, $recurrence_until ) {
+		$recurrence = sanitize_key( $recurrence );
 		if ( ! in_array( $recurrence, self::RECURRENCE_OPTIONS, true ) ) {
 			$recurrence = 'none';
 		}
-		$until = sanitize_text_field( wp_unslash( $_POST['cd_event_recurrence_until'] ?? '' ) );
 
 		return array(
-			'event_start'            => $start,
-			'event_end'              => $end,
+			'event_start'            => self::combine_date_time( $start_date, $start_time ),
+			'event_end'              => self::combine_date_time( $end_date, $end_time ),
 			'event_recurrence'       => $recurrence,
-			'event_recurrence_until' => ( 'none' !== $recurrence && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $until ) ) ? $until : null,
+			'event_recurrence_until' => ( 'none' !== $recurrence && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $recurrence_until ) ) ? $recurrence_until : null,
 		);
 	}
 

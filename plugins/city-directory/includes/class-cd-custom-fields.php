@@ -395,7 +395,7 @@ class CD_Custom_Fields {
 
 	/**
 	 * Reads cd_field_{key} back out of $_POST for every field defined on a type, sanitized
-	 * per field type — the counterpart to render_field_input() above.
+	 * per field type via sanitize_value() below — the counterpart to render_field_input() above.
 	 *
 	 * @return array{field_key: mixed}
 	 */
@@ -419,39 +419,65 @@ class CD_Custom_Fields {
 				continue;
 			}
 
-			$raw = wp_unslash( $_POST[ $name ] ?? '' );
-
-			switch ( $field['field_type'] ) {
-				case 'textarea':
-					$values[ $key ] = sanitize_textarea_field( $raw );
-					break;
-				case 'number':
-					$values[ $key ] = ( '' === $raw ) ? null : (float) $raw;
-					break;
-				case 'price_range':
-					$values[ $key ] = ( '' === $raw ) ? null : (int) $raw;
-					break;
-				case 'url':
-					$values[ $key ] = esc_url_raw( $raw );
-					break;
-				case 'email':
-					$values[ $key ] = sanitize_email( $raw );
-					break;
-				case 'date':
-					$values[ $key ] = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $raw ) ? $raw : null;
-					break;
-				case 'select':
-					$values[ $key ] = in_array( $raw, (array) $field['options'], true ) ? $raw : '';
-					break;
-				case 'time':
-				case 'phone':
-				case 'text':
-				default:
-					$values[ $key ] = sanitize_text_field( $raw );
-					break;
-			}
+			$values[ $key ] = self::sanitize_value( $field, wp_unslash( $_POST[ $name ] ?? '' ) );
 		}
 		return $values;
+	}
+
+	/**
+	 * The actual per-field-type sanitization rule, independent of $_POST — factored out of
+	 * sanitize_submitted() so CSV import (which has no $_POST to read from, just a raw cell
+	 * value per row) can apply the exact same rules rather than a second, driftable copy.
+	 * Only handles the single-scalar-value field types; 'hours'/'checkbox' are handled by their
+	 * own callers directly since their raw shape isn't a plain string either way ($_POST's is a
+	 * day-keyed array, a CSV cell's is a JSON string — see sanitize_value_from_csv() instead).
+	 */
+	public static function sanitize_value( array $field, $raw ) {
+		switch ( $field['field_type'] ) {
+			case 'textarea':
+				return sanitize_textarea_field( (string) $raw );
+			case 'number':
+				return ( '' === $raw || null === $raw ) ? null : (float) $raw;
+			case 'price_range':
+				return ( '' === $raw || null === $raw ) ? null : (int) $raw;
+			case 'url':
+				return esc_url_raw( (string) $raw );
+			case 'email':
+				return sanitize_email( (string) $raw );
+			case 'date':
+				return preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $raw ) ? $raw : null;
+			case 'select':
+				return in_array( (string) $raw, (array) $field['options'], true ) ? $raw : '';
+			case 'time':
+			case 'phone':
+			case 'text':
+			default:
+				return sanitize_text_field( (string) $raw );
+		}
+	}
+
+	/**
+	 * The CSV-import counterpart to the $_POST-shaped branches sanitize_submitted() handles
+	 * inline (checkbox/hours) — a CSV cell is always one plain string, so "checked" is spelled
+	 * as one of a few common truthy words instead of the field simply being present in $_POST,
+	 * and a week's hours arrive pre-JSON-encoded in one cell (matching what export produces)
+	 * rather than as seven separate day inputs.
+	 */
+	public static function sanitize_value_from_csv( array $field, $raw ) {
+		if ( 'checkbox' === $field['field_type'] ) {
+			$normalized = strtolower( trim( (string) $raw ) );
+			return in_array( $normalized, array( '1', 'yes', 'true', 'y' ), true ) ? 1 : 0;
+		}
+		if ( 'hours' === $field['field_type'] ) {
+			$decoded = json_decode( (string) $raw, true );
+			$decoded = is_array( $decoded ) ? $decoded : array();
+			$clean   = array();
+			foreach ( array( 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun' ) as $day ) {
+				$clean[ $day ] = sanitize_text_field( (string) ( $decoded[ $day ] ?? '' ) );
+			}
+			return wp_json_encode( $clean );
+		}
+		return self::sanitize_value( $field, $raw );
 	}
 
 	/**
