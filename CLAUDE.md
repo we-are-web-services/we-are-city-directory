@@ -1,0 +1,102 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code when working in this repository.
+
+## What this is
+
+A GeoDirectory-style WordPress listing directory (business/non-profit listings with map + radius
+search, reviews, paid packages, events, etc.), built as a plugin — `plugins/city-directory` — not
+a theme, so it works with any theme via template overrides.
+
+**Product scope, stated directly by the owner:** single-city, single-website only — one
+deployment per city. **Franchise/multi-location mode is explicitly ruled out, not deferred.**
+Don't build toward multi-tenant/multi-city or chain-branch features; prefer depth for one local
+directory (richer per-listing data, better local discovery/search) over breadth toward running
+many directories from one install.
+
+## Source of truth
+
+**`README.md` is the authoritative running build log** — read the relevant phase section before
+touching related code, the same way you'd read a project spec. It contains, phase by phase: what
+was built, why, what was explicitly deferred or ruled out, and what's been verified vs. not.
+
+It also has a **"Known gaps & follow-ups"** section at the top — a running list of things shipped
+without being fully checked out. Update it whenever you ship something unverified; when an item
+gets resolved, strike it through (`~~like this~~`) with a **Closed, Phase N** note rather than
+deleting it, matching the convention already used throughout.
+
+## Architecture
+
+- Plugin root: `plugins/city-directory/`. PHP classes live in `includes/`, one per concern
+  (`class-cd-*.php` → `CD_*`), loaded via explicit `require_once` in `city-directory.php`.
+- Structured/searchable listing data (address, phone, hours, price range, ratings cache) lives in
+  a dedicated table, `wp_cd_listing_details` — **not** postmeta. This is deliberate: indexed
+  radius/distance search needs real columns, not a meta key/value join.
+- Reviews reuse WordPress's native comment system (not a separate table) — comment meta
+  (`cd_rating`) plus cached `rating_avg`/`rating_count` columns on `wp_cd_listing_details`.
+- Block editor source: `plugins/city-directory/src/blocks/*`, compiled via `@wordpress/scripts`
+  to `build/`. `CD_Blocks` registers whatever it finds in `build/` and no-ops gracefully if the
+  build hasn't been run yet — block work requires a separate `npm run build` in that subfolder.
+- Bump `CD_VERSION`/`CD_DB_VERSION` in `city-directory.php`'s header when shipping a schema or
+  version-relevant change — `CD_DB_VERSION` gates the table-migration path.
+
+## Commands
+
+Repo root (local WordPress environment via `@wordpress/env` / Docker):
+```bash
+npm install       # also runs patch-package (see Known environment quirks below)
+npm start         # boots WordPress + MySQL, http://localhost:8888 (admin / password)
+npm run cli -- <wp-cli args>   # run wp-cli inside the container
+npm run db -- <sql>            # run a raw DB query inside the container
+npm stop          # stop containers, keep data
+npm run destroy   # wipe the environment entirely
+```
+After first boot: `npm run cli -- plugin activate city-directory`, then in **Listings →
+Settings**, add a Google Maps API key (Geocoding API + Maps JavaScript API + Places API).
+
+Block editor source, from `plugins/city-directory/`:
+```bash
+npm install
+npm run build     # compiles src/blocks -> build/blocks (one-shot)
+npm run start     # watch mode
+```
+
+No automated test suite exists yet — every phase so far has been verified via `curl`/`wp-cli`
+against the real dev environment (see Verification discipline below), plus `php -l` / `node
+--check` on changed files.
+
+## Known environment quirks
+
+- `patches/@wordpress+env+*.patch` (applied automatically by `patch-package` on `npm install`)
+  fixes a real wp-env Docker-build bug on Windows accounts whose username contains spaces —
+  wp-env substitutes the raw OS username, unquoted, into `addgroup`/`adduser` shell commands.
+  Upstream issue not yet filed; don't remove this patch without confirming the upstream bug is
+  actually fixed.
+- `.wp-env.json`'s `core` is pinned to a specific WordPress zip URL rather than `null`
+  ("always latest") — wp-env's online-check does a raw DNS lookup that fails on this machine due
+  to a local VPN DNS artifact, even though normal HTTPS works fine. Bump the version in the URL
+  to move to a newer WordPress release; check the current stable version at
+  `https://api.wordpress.org/core/stable-check/1.0/`.
+
+## Verification discipline (real, current gaps — check README's own list before assuming these are stale)
+
+- **No real browser testing has happened for anything yet** — every phase verified via
+  `curl`/`wp-cli` only. Don't report a feature as "confirmed working in the browser" unless you
+  actually did that.
+- **No Google Maps API key is configured** in this dev environment, so Places Autocomplete/map
+  rendering/marker clustering have never been exercised with real predictions.
+- **Stripe's hosted side is unverified** — webhook logic, package CRUD, and checkout markup are
+  verified by code tracing; real payment confirmation/3D Secure/proration need real Stripe
+  test-mode keys.
+- **No real transactional email has been sent/received** — `wp_mail()` call sites are verified by
+  tracing the code path and DB token records only; this dev environment has no mail transport
+  configured.
+
+## Coding conventions observed in this codebase
+
+- Every `wp_die()` call passes an explicit `response` status code (403 not-authorized, 404
+  not-found, 400 validation/already-in-that-state) — keep this up for any new one.
+- Each phase's README write-up ends with a "Verified against the real dev environment" paragraph
+  stating exactly what was checked and how (not just "tested") — continue that pattern for new
+  phases rather than a vague "done" note, and be explicit about what could *not* be verified (e.g.
+  anything needing a real API key) rather than silently skipping it.

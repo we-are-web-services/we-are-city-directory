@@ -83,11 +83,20 @@ something ships without being fully checked out, remove an item once it's actual
   server-enforced ceiling of 50 per type (a client-supplied `limit` above that is silently
   clamped, not rejected — the search box is the only caller today, but the REST route itself
   can't assume that stays true forever).
-- **CSV import (Phase 12) doesn't handle a listing's featured image** — a deliberate v1 scoping
-  decision (see that phase's writeup for the reasoning), not an oversight. Add the photo manually
-  through the normal edit screen after importing, or revisit if an "Image URL" mappable column
-  proves worth the added complexity (remote downloads during import, validating what's actually
-  fetched) later.
+- ~~CSV import (Phase 12) doesn't handle a listing's featured image.~~ **Closed.** A "Featured
+  Image URL" column is now a real export column and import mapping target
+  (`CD_Import_Export::attach_featured_image_from_url()`), sitting right after Description in both
+  directions. Import downloads the URL via WordPress's own `media_sideload_image()` and sets it as
+  the listing's featured image — deliberately best-effort: a bad or unreachable URL never fails
+  the row, since the listing itself is already created by that point and a missing image is
+  something the owner can add by hand afterward, same as before this column existed. One real,
+  worth-knowing limitation inherited from `media_sideload_image()` itself: it validates by the
+  URL's file extension, not by fetching and checking the actual `Content-Type` — a direct link
+  ending in `.jpg`/`.png`/etc. works (confirmed against a real external URL, including through the
+  full `import_row()` path a real CSV import uses), but a dynamic/extensionless image URL (a CDN
+  or signed-URL host that doesn't put a file extension in the path) will be silently skipped, not
+  fixed up. Not a concern for the realistic case this was built for — a CSV column holding a
+  direct link to an actual image file — so no extra Content-Type-sniffing logic was added for it.
 
 ## Phase 1 — core (done)
 

@@ -85,6 +85,7 @@ class CD_Import_Export {
 			array( 'key' => 'id', 'label' => __( 'Listing ID', 'city-directory' ) ),
 			array( 'key' => 'title', 'label' => __( 'Title', 'city-directory' ) ),
 			array( 'key' => 'description', 'label' => __( 'Description', 'city-directory' ) ),
+			array( 'key' => 'featured_image_url', 'label' => __( 'Featured Image URL', 'city-directory' ) ),
 			array( 'key' => 'status', 'label' => __( 'Status (publish/pending/draft)', 'city-directory' ) ),
 			array( 'key' => 'owner', 'label' => __( 'Owner Email or Username', 'city-directory' ) ),
 			array( 'key' => 'address_line1', 'label' => __( 'Address Line 1', 'city-directory' ) ),
@@ -174,6 +175,9 @@ class CD_Import_Export {
 					break;
 				case 'description':
 					$values[] = $post ? $post->post_content : '';
+					break;
+				case 'featured_image_url':
+					$values[] = $post && has_post_thumbnail( $post ) ? get_the_post_thumbnail_url( $post, 'full' ) : '';
 					break;
 				case 'status':
 					$values[] = $post ? $post->post_status : '';
@@ -478,6 +482,10 @@ class CD_Import_Export {
 
 		CD_DB::save_details( $post_id, $post_type, $fields );
 
+		if ( ! empty( $values['featured_image_url'] ) ) {
+			self::attach_featured_image_from_url( $post_id, $values['featured_image_url'] );
+		}
+
 		if ( ! empty( $values['category'] ) ) {
 			self::set_terms_from_csv( $post_id, CD_Directory_Types::category_tax( $post_type ), $values['category'] );
 		}
@@ -486,6 +494,29 @@ class CD_Import_Export {
 		}
 
 		return $post_id;
+	}
+
+	/**
+	 * Best-effort: downloads and attaches a featured image from a CSV-supplied URL. A bad or
+	 * unreachable URL never fails the row — the listing itself already exists by this point, and
+	 * a missing image is something the owner can add by hand afterward, same as before this
+	 * column existed (see the "CSV import doesn't handle a listing's featured image" gap in
+	 * README.md).
+	 */
+	protected static function attach_featured_image_from_url( $post_id, $url ) {
+		$url = esc_url_raw( trim( $url ) );
+		if ( '' === $url || ! wp_http_validate_url( $url ) ) {
+			return;
+		}
+
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+
+		$attachment_id = media_sideload_image( $url, $post_id, null, 'id' );
+		if ( ! is_wp_error( $attachment_id ) ) {
+			set_post_thumbnail( $post_id, $attachment_id );
+		}
 	}
 
 	protected static function set_terms_from_csv( $post_id, $taxonomy, $csv_value ) {
