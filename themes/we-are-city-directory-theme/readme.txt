@@ -1,0 +1,51 @@
+=== We Are City Directory Theme ===
+
+Contributors: We Are City Hubs
+Tags: custom-background, custom-logo, custom-menu, featured-images, threaded-comments, translation-ready
+
+Requires at least: 4.5
+Requires PHP: 5.6
+License: GNU General Public License v2 or later
+License URI: LICENSE
+
+The companion starter theme for the We Are City Directory plugin.
+
+== Description ==
+
+A minimal, unstyled starter theme built specifically to pair with the We Are City Directory
+plugin (`plugins/city-directory` in this same repo) — the site template used to stand up a new
+single-city listing directory. It's based on Underscores (_s), Automattic's well-known
+starting-point theme: full WordPress template hierarchy (header/footer/page/single/archive/
+search/404), a mobile navigation toggle, and no design opinions baked in, so the actual look of
+each city's site is built on top of this rather than fighting against a pre-styled theme.
+
+This theme carries no city-specific branding of its own — logo, colors, and every other
+per-site setting live in that site's own WordPress database, never in this theme's code. See the
+root README.md for the full multi-city deployment model this theme and plugin are built around.
+
+== Installation ==
+
+1. In your admin panel, go to Appearance > Themes and click the Add New button.
+2. Click Upload Theme and Choose File, then select the theme's .zip file. Click Install Now.
+3. Click Activate to use your new theme right away.
+
+(For this project specifically, the theme is deployed by cloning the repo directly rather than
+uploading a zip — see the root README.md's "Multi-city deployment model" section.)
+
+== Frequently Asked Questions ==
+
+= Does this theme support any plugins? =
+
+Inherited from Underscores: support for WooCommerce and for Infinite Scroll in Jetpack (neither
+is required or expected to be active for a city directory site). Its actual intended companion
+is the We Are City Directory plugin in this same repo.
+
+== Changelog ==
+
+= 1.0 =
+* Forked from Underscores (_s) and rebranded for the We Are City Directory project.
+
+== Credits ==
+
+* Based on Underscores https://underscores.me/, (C) 2012-2020 Automattic, Inc., [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
+* normalize.css https://necolas.github.io/normalize.css/, (C) 2012-2018 Nicolas Gallagher and Jonathan Neal, [MIT](https://opensource.org/licenses/MIT)

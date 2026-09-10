@@ -6,13 +6,29 @@ This file provides guidance to Claude Code when working in this repository.
 
 A GeoDirectory-style WordPress listing directory (business/non-profit listings with map + radius
 search, reviews, paid packages, events, etc.), built as a plugin — `plugins/city-directory` — not
-a theme, so it works with any theme via template overrides.
+a theme, so it works with any theme via template overrides. That's still true of the plugin
+itself: nothing in `plugins/city-directory` depends on the theme described below.
 
 **Product scope, stated directly by the owner:** single-city, single-website only — one
 deployment per city. **Franchise/multi-location mode is explicitly ruled out, not deferred.**
 Don't build toward multi-tenant/multi-city or chain-branch features; prefer depth for one local
 directory (richer per-listing data, better local discovery/search) over breadth toward running
 many directories from one install.
+
+**This repo is also the site template for that "one deployment per city" model (added Phase
+18-adjacent, 2026-09-10).** It holds both the plugin (`plugins/city-directory`) and a first-party
+companion theme, `themes/we-are-city-directory-theme` — a rebrand of Underscores (`_s`), chosen
+deliberately as a minimal, unstyled starting point rather than a from-scratch build or a themed
+premium theme. The idea: every city gets its own separate WordPress install (own database, own
+domain) cloning this exact repo, so the theme/plugin code stays identical across every city while
+everything that should differ per city — logo, colors, service area, the actual listings — lives
+only in that site's own database, never in git. The repo's top-level layout (`themes/`,
+`plugins/`) deliberately mirrors `wp-content/`'s own shape for exactly this reason: cloning the
+repo straight into a site's `wp-content/` directory needs no translation step. See README.md's
+"Multi-city deployment model" section for the full mechanism, including what's still unbuilt
+(there's no branding/logo/color mechanism yet — a real, named follow-up, not an oversight).
+Commit messages touching either half may (not required) prefix `theme:`/`plugin:` to keep
+`git log` scannable once both are changing regularly.
 
 ## Source of truth
 
@@ -51,8 +67,9 @@ npm run db -- <sql>            # run a raw DB query inside the container
 npm stop          # stop containers, keep data
 npm run destroy   # wipe the environment entirely
 ```
-After first boot: `npm run cli -- plugin activate city-directory`, then in **Listings →
-Settings**, add a Google Maps API key (Geocoding API + Maps JavaScript API + Places API).
+After first boot: `npm run cli -- plugin activate city-directory` and `npm run cli -- theme
+activate we-are-city-directory-theme`, then in **Listings → Settings**, add a Google Maps API key
+(Geocoding API + Maps JavaScript API + Places API).
 
 Block editor source, from `plugins/city-directory/`:
 ```bash

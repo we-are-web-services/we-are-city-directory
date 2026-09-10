@@ -97,14 +97,16 @@ something ships without being fully checked out, remove an item once it's actual
   or signed-URL host that doesn't put a file extension in the path) will be silently skipped, not
   fixed up. Not a concern for the realistic case this was built for — a CSV column holding a
   direct link to an actual image file — so no extra Content-Type-sniffing logic was added for it.
-- **This dev environment has no theme installed at all** (`wp theme list` returns zero rows) —
-  discovered incidentally in Phase 18 while trying to `curl` a real Page for the first time. Every
-  plain WordPress Page (even the default "Sample Page," nothing to do with this plugin) renders an
-  empty body as a result, since there's no `page.php` to run — `cd_listing` singular/archive pages
-  are unaffected, since this plugin ships its own complete templates for those rather than relying
-  on the active theme. Not something to fix as part of any single feature; install a real theme
-  whenever a plain-Page-based feature (this one included — see Phase 18's `[cd_login]`) needs an
-  actual browser check.
+- ~~This dev environment has no theme installed at all, so every plain WordPress Page renders an
+  empty body.~~ **Closed for local dev, 2026-09-10.** `themes/we-are-city-directory-theme` (a
+  rebrand of Underscores) now exists and is active in the dev environment — confirmed via `curl`
+  that a plain Page renders a full, real body for the first time, and that `cd_listing`
+  singular/archive pages (which never depended on a theme existing, per the note this bullet
+  originally made) still render correctly alongside it. See "Multi-city deployment model" below
+  for why this theme exists and what it is. **Still open, a separate thing:** no real *browser*
+  testing has happened for any of this — see the standing bullet above — and each real city
+  server still needs its own theme installed the same way (part of that same section's still-open
+  branding-mechanism follow-up, not something this local-dev fix addresses).
 
 ## Phase 1 — core (done)
 
@@ -1433,6 +1435,7 @@ release; check the current one at https://api.wordpress.org/core/stable-check/1.
 npm install
 npm start        # boots WordPress + MySQL in Docker via @wordpress/env, http://localhost:8888
 npm run cli -- plugin activate city-directory
+npm run cli -- theme activate we-are-city-directory-theme
 ```
 
 Default wp-env admin login: `admin` / `password` at `http://localhost:8888/wp-admin`.
@@ -1445,6 +1448,42 @@ form's location autocomplete).
 npm stop          # stop the containers, keep data
 npm run destroy   # wipe the environment entirely
 ```
+
+## Multi-city deployment model
+
+This repo doubles as the site template for standing up a new city's directory — added
+2026-09-10, alongside the new `themes/we-are-city-directory-theme` folder (a rebrand of
+Underscores, `_s`; see that theme's own `readme.txt` for what it is). The idea, worked out with
+the owner before any of it was built:
+
+- **One WordPress install per city** (own database, own domain, own hosting) — never one shared
+  multi-tenant install. This doesn't change the plugin's own single-city scope (see "Product
+  scope" at the top of this file) at all; it's a *deployment* strategy for running many
+  independent single-city directories off one shared codebase, not a change to what any one
+  install does.
+- **This repo is that shared codebase.** Its top-level layout (`themes/`, `plugins/`) mirrors
+  `wp-content/`'s own shape on purpose, so it can be cloned directly into a site's `wp-content/`
+  directory with no translation step — either at first install (`wp core download
+  --skip-content` leaves `wp-content/` not yet created, so `git clone <repo> wp-content` just
+  works with nothing to conflict), or adopted into an already-running site's existing
+  `wp-content/` via `git init && git remote add origin <repo> && git fetch && git reset --hard
+  origin/main`.
+- **Updating every city** means `git pull` inside that same `wp-content/` directory on each
+  server — deliberately manual for now (one `git pull` per city, run by hand) rather than
+  building real CI/CD, until there are enough cities that this becomes genuinely painful. A
+  schema/option change on the plugin side still needs the same backward-compatible migration
+  discipline `CD_DB::maybe_upgrade()` already follows (see Architecture) — a `git pull` never
+  touches the database, so an update that isn't safely migratable would still need one regardless
+  of how it's deployed.
+- **Everything that should differ per city — logo, colors, service area, the actual listings —
+  lives only in that site's own WordPress database, never in this repo.** `wp-content/uploads/`
+  is git-ignored for exactly this reason (see `.gitignore` and `.wp-env.json`'s `uploads` mapping
+  for the local-dev equivalent).
+- **Not yet built, a real open follow-up, not an oversight:** there's no actual mechanism yet for
+  setting a per-city logo or color scheme — neither a WordPress Customizer integration on the
+  theme side nor a "Branding" section on the plugin's own Settings page (which already has
+  precedent for owner-configurable colors, see the Map Marker Clustering settings in Phase 16).
+  Whichever way this goes is a real decision for whenever it's actually built, not decided here.
 
 ## Shortcodes
 

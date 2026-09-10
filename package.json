@@ -2,7 +2,7 @@
   "name": "we-are-city-directory",
   "private": true,
   "version": "0.1.0",
-  "description": "Local WordPress dev environment + plugin for the City Directory build (GeoDirectory-style listings).",
+  "description": "Local WordPress dev environment + the City Directory plugin (GeoDirectory-style listings) and its companion starter theme — the site template for a multi-city listing directory deployment.",
   "scripts": {
     "postinstall": "patch-package",
     "start": "wp-env start",
