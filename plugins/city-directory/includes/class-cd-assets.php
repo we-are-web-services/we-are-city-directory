@@ -16,10 +16,25 @@ class CD_Assets {
 
 		wp_enqueue_style( 'cd-city-directory', CD_PLUGIN_URL . 'assets/css/city-directory.css', array(), CD_VERSION );
 
+		// The MarkerClusterer library (Google's own official clustering package, no bundler in
+		// this plugin so it's loaded straight from its CDN-hosted UMD build, same convention as
+		// stripe-js below) must be loaded and executed before cd-map's cdInitMap ever runs, since
+		// that function references window.markerClusterer — declared as cd-map's dependency so
+		// WP prints its <script> tag first. Version pinned (unlike stripe-js, which deliberately
+		// always serves latest) since this is a third-party npm-distributed library, not a vendor
+		// endpoint designed to be pinned-free.
+		wp_enqueue_script(
+			'cd-marker-clusterer',
+			'https://unpkg.com/@googlemaps/markerclusterer@2.6.2/dist/index.min.js',
+			array(),
+			'2.6.2',
+			true
+		);
+
 		// cd-map defines window.cdInitMap, which the Maps bundle below calls once it finishes
 		// loading — it must execute first, so it's declared as cd-google-maps's dependency
 		// rather than the other way around (loading order here is what makes the callback safe).
-		wp_enqueue_script( 'cd-map', CD_PLUGIN_URL . 'assets/js/city-directory-map.js', array(), CD_VERSION, true );
+		wp_enqueue_script( 'cd-map', CD_PLUGIN_URL . 'assets/js/city-directory-map.js', array( 'cd-marker-clusterer' ), CD_VERSION, true );
 		wp_localize_script(
 			'cd-map',
 			'cdSettings',
@@ -29,6 +44,10 @@ class CD_Assets {
 				'restNonce'     => wp_create_nonce( 'wp_rest' ),
 				'defaultRadius' => (int) get_option( 'cd_default_search_radius_km', 25 ),
 				'hasApiKey'     => (bool) CD_Geocoding::api_key(),
+				'clusterColorSmall'  => get_option( 'cd_cluster_color_small', '#1a73e8' ),
+				'clusterColorMedium' => get_option( 'cd_cluster_color_medium', '#f9ab00' ),
+				'clusterColorLarge'  => get_option( 'cd_cluster_color_large', '#ea4335' ),
+				'clusterRadius'      => (int) get_option( 'cd_cluster_radius', 60 ),
 			)
 		);
 

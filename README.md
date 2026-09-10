@@ -23,8 +23,8 @@ something ships without being fully checked out, remove an item once it's actual
   integration (map rendering, marker clustering, and every Places Autocomplete search box —
   the original search-form location field, plus Phase 14's Settings city-search and submission/
   edit address-search) has never been exercised with real predictions at all, since no Google
-  Maps API key has been added to Settings yet. Phase 14's own writeup covers exactly what could
-  and couldn't be verified without one.
+  Maps API key has been added to Settings yet. Phase 14's and Phase 16's own writeups cover
+  exactly what could and couldn't be verified without one.
 - **Stripe's real hosted side is unverified.** The webhook activation logic, package CRUD, and
   checkout page markup are all verified — but actual payment confirmation, 3D Secure, and the
   proration math on plan changes need real Stripe test-mode keys in Settings → Stripe (Paid
@@ -1145,6 +1145,59 @@ from here**: an actual post landing on a real Facebook Page, since that needs th
 Page ID and Page Access Token, and running it would post to their real public Page — the owner's
 first real test, once configured, is the next real check, the same way Stripe's and Google Maps'
 own entries in this file already say for their live-credential boundaries.
+
+## Phase 16 — Map Marker Clustering (done)
+
+Nearby listings on the map now collapse into a numbered, colored cluster marker instead of
+overlapping individual pins once there are enough of them close together — the classic
+GeoDirectory/Google-Maps clustering look, using Google's own official library rather than a
+hand-rolled distance-grouping algorithm.
+
+- **`@googlemaps/markerclusterer` (v2.6.2, pinned), loaded from unpkg** — same "no bundler in this
+  plugin, load a UMD build straight from a CDN" convention already used for `stripe-js`, except
+  version-pinned rather than always-latest: `stripe-js` is a vendor endpoint designed to be served
+  unpinned, this is an ordinary versioned npm package, so pinning is the right default. Declared as
+  `cd-map`'s dependency (`CD_Assets::maybe_enqueue()`) so WordPress prints its `<script>` tag first —
+  `cd-map`'s `cdInitMap` references `window.markerClusterer` directly and needs it already loaded.
+- **Defensive fallback, matching this file's existing convention for Maps/Places going missing**:
+  if `window.markerClusterer` never loaded (CDN hiccup, ad-blocker, offline), `cdInitMap` falls back
+  to its old pre-clustering behavior — every listing renders as its own plain
+  `google.maps.Marker`, exactly as before this phase, rather than the map silently breaking.
+- **Cluster appearance is owner-configurable, not hardcoded** — a new "Map Marker Clustering"
+  Settings section: three colors (Small/Medium/Large, thresholds fixed at <10 / 10-99 / 100+ to
+  match the classic recognizable clustering look) via `wp-color-picker` swatches, and a Cluster
+  Radius (px) number field controlling how close markers need to be before they merge, passed
+  straight through to `SuperClusterAlgorithm`. All four are `wp_localize_script`ed into the existing
+  `cdSettings` object alongside the map's other front-end config, with sensible defaults
+  (`#1a73e8`/`#f9ab00`/`#ea4335`/`60`) if never touched.
+- **`sanitize_hex_color()` (new `CD_Admin_Settings` method)** wraps core's own `sanitize_hex_color()`
+  (which returns `null` for invalid input) to a plain empty string instead — kept consistent with
+  this codebase's existing sanitize-callback convention of never returning `null` back into
+  `register_setting`.
+- **Deliberately not built:** per-directory-type cluster colors (the spec/owner ask was site-wide,
+  matching the single-city/single-map scope this whole plugin already commits to), and a cluster
+  click behavior beyond the library's own default (zoom-to-bounds) — no custom cluster popup/list
+  view was asked for.
+
+**Verified against the real dev environment — real option persistence and real front-end
+localization, not just written**: `php -l` clean on both changed PHP files, `node --check` clean on
+`city-directory-map.js`. Confirmed the three new settings fields are genuinely wired through
+WordPress's own registered-settings machinery, not just present as static methods — invoked the
+real `sanitize_option_cd_cluster_color_small`/`sanitize_option_cd_cluster_radius` filter chains
+directly (what `options.php` itself calls on save) and confirmed a garbage color sanitizes to an
+empty string while a valid hex passes through unchanged. Set real option values via `wp option
+update` (`cd_cluster_color_medium` → `#00cc66`, `cd_cluster_radius` → `80`) and confirmed, via a
+real `curl` against the live archive page, that `cd-marker-clusterer`'s `<script>` tag prints
+*before* `cd-map`'s (confirming the dependency order that makes `window.markerClusterer` safe to
+reference), and that the page's real `cdSettings` object reflects the updated values
+(`clusterColorMedium":"#00cc66"`, `clusterRadius":"80"`) while the two untouched colors correctly
+fall back to their code defaults. **What this can't verify from here**: real clusters actually
+rendering/splitting on user interaction, since — same standing gap as every Maps/Places feature in
+this file since Phase 1 — no Google Maps API key is configured in this dev environment; the map
+script itself is never fetched without one, so `cdInitMap` never runs at all yet. The owner's first
+real test, once a key is added, is loading a search results page with enough nearby listings to
+actually trigger a cluster and confirming it renders in the configured colors and expands on click/
+zoom.
 
 ## Not yet built (later phases)
 

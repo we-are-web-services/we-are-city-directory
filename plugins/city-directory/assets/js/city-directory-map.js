@@ -39,10 +39,11 @@
 
 		var bounds = new google.maps.LatLngBounds();
 		var infoWindow = new google.maps.InfoWindow();
+		var markers = [];
 
 		listings.forEach(function (item) {
 			var position = { lat: item.lat, lng: item.lng };
-			var marker = new google.maps.Marker({ position: position, map: map, title: item.title });
+			var marker = new google.maps.Marker({ position: position, title: item.title });
 
 			marker.addListener('click', function () {
 				infoWindow.setContent(
@@ -52,12 +53,59 @@
 			});
 
 			bounds.extend(position);
+			markers.push(marker);
 		});
+
+		// Falls back to plain individual markers (this function's old, pre-clustering behavior)
+		// if the clustering library never loaded — a CDN hiccup/ad-blocker shouldn't take the
+		// whole map down, same defensive-no-op convention this file already uses for Maps/Places.
+		if (window.markerClusterer && markers.length) {
+			new markerClusterer.MarkerClusterer({
+				map: map,
+				markers: markers,
+				algorithm: new markerClusterer.SuperClusterAlgorithm({ radius: (window.cdSettings && cdSettings.clusterRadius) || 60 }),
+				renderer: { render: renderCluster },
+			});
+		} else {
+			markers.forEach(function (marker) {
+				marker.setMap(map);
+			});
+		}
 
 		if (listings.length > 1) {
 			map.fitBounds(bounds);
 		}
 	};
+
+	/**
+	 * A cluster's marker: a plain colored circle with a count label, sized/colored by how many
+	 * listings it holds. Thresholds (<10/<100/100+) and colors are fixed to match the classic,
+	 * recognizable clustering look; the colors themselves are owner-configurable (Settings → Map
+	 * Marker Clustering). Only ever called for a real cluster (2+ nearby markers) — an isolated
+	 * listing still renders as its own plain google.maps.Marker, untouched by any of this.
+	 */
+	function renderCluster(cluster) {
+		var count = cluster.count;
+		var color = count < 10
+			? cdSettings.clusterColorSmall
+			: count < 100
+				? cdSettings.clusterColorMedium
+				: cdSettings.clusterColorLarge;
+
+		return new google.maps.Marker({
+			position: cluster.position,
+			icon: {
+				path: google.maps.SymbolPath.CIRCLE,
+				fillColor: color || '#1a73e8',
+				fillOpacity: 0.9,
+				strokeColor: '#ffffff',
+				strokeWeight: 2,
+				scale: 16 + Math.min(count, 100) / 8,
+			},
+			label: { text: String(count), color: '#ffffff', fontSize: '12px', fontWeight: 'bold' },
+			zIndex: 1000 + count,
+		});
+	}
 
 	function bindLocationAutocomplete() {
 		var input = document.querySelector('.cd-location-input');

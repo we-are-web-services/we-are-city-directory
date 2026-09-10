@@ -25,6 +25,10 @@ class CD_Admin_Settings {
 		}
 		wp_enqueue_script( 'cd-map', CD_PLUGIN_URL . 'assets/js/city-directory-map.js', array(), CD_VERSION, true );
 		CD_Assets::enqueue_google_maps_script();
+
+		wp_enqueue_style( 'wp-color-picker' );
+		wp_enqueue_script( 'wp-color-picker' );
+		wp_add_inline_script( 'wp-color-picker', "jQuery(function($){ $('.cd-color-picker').wpColorPicker(); });" );
 	}
 
 	public static function add_menu() {
@@ -44,6 +48,10 @@ class CD_Admin_Settings {
 		register_setting( self::OPTION_GROUP, 'cd_additional_cities', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_additional_cities' ) ) );
 		register_setting( self::OPTION_GROUP, 'cd_google_maps_api_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_default_search_radius_km', array( 'sanitize_callback' => 'absint', 'default' => 25 ) );
+		register_setting( self::OPTION_GROUP, 'cd_cluster_color_small', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_hex_color' ), 'default' => '#1a73e8' ) );
+		register_setting( self::OPTION_GROUP, 'cd_cluster_color_medium', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_hex_color' ), 'default' => '#f9ab00' ) );
+		register_setting( self::OPTION_GROUP, 'cd_cluster_color_large', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_hex_color' ), 'default' => '#ea4335' ) );
+		register_setting( self::OPTION_GROUP, 'cd_cluster_radius', array( 'sanitize_callback' => 'absint', 'default' => 60 ) );
 		register_setting( self::OPTION_GROUP, 'cd_results_per_page', array( 'sanitize_callback' => 'absint', 'default' => 20 ) );
 		register_setting( self::OPTION_GROUP, 'cd_require_moderation', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
 		register_setting( self::OPTION_GROUP, 'cd_reviews_enabled', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
@@ -60,6 +68,7 @@ class CD_Admin_Settings {
 
 		add_settings_section( 'cd_location', __( 'Service Area', 'city-directory' ), array( __CLASS__, 'section_location' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_main', __( 'Map & Search', 'city-directory' ), '__return_false', self::PAGE_SLUG );
+		add_settings_section( 'cd_clustering', __( 'Map Marker Clustering', 'city-directory' ), array( __CLASS__, 'section_clustering' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_reviews', __( 'Reviews & Ratings', 'city-directory' ), '__return_false', self::PAGE_SLUG );
 		add_settings_section( 'cd_claims', __( 'Listing Claims', 'city-directory' ), '__return_false', self::PAGE_SLUG );
 		add_settings_section( 'cd_facebook', __( 'Facebook Auto-Post', 'city-directory' ), array( __CLASS__, 'section_facebook' ), self::PAGE_SLUG );
@@ -134,6 +143,34 @@ class CD_Admin_Settings {
 			array( __CLASS__, 'field_terms_page' ),
 			self::PAGE_SLUG,
 			'cd_claims'
+		);
+		add_settings_field(
+			'cd_cluster_color_small',
+			__( 'Small Cluster Color (< 10 listings)', 'city-directory' ),
+			array( __CLASS__, 'field_cluster_color_small' ),
+			self::PAGE_SLUG,
+			'cd_clustering'
+		);
+		add_settings_field(
+			'cd_cluster_color_medium',
+			__( 'Medium Cluster Color (10-99 listings)', 'city-directory' ),
+			array( __CLASS__, 'field_cluster_color_medium' ),
+			self::PAGE_SLUG,
+			'cd_clustering'
+		);
+		add_settings_field(
+			'cd_cluster_color_large',
+			__( 'Large Cluster Color (100+ listings)', 'city-directory' ),
+			array( __CLASS__, 'field_cluster_color_large' ),
+			self::PAGE_SLUG,
+			'cd_clustering'
+		);
+		add_settings_field(
+			'cd_cluster_radius',
+			__( 'Cluster Radius (px)', 'city-directory' ),
+			array( __CLASS__, 'field_cluster_radius' ),
+			self::PAGE_SLUG,
+			'cd_clustering'
 		);
 		add_settings_field(
 			'cd_facebook_page_id',
@@ -324,6 +361,48 @@ class CD_Admin_Settings {
 		}
 		$url = get_permalink( $page_id );
 		return $url ?: null;
+	}
+
+	public static function sanitize_hex_color( $value ) {
+		$value = sanitize_hex_color( $value );
+		return $value ?: '';
+	}
+
+	public static function section_clustering() {
+		printf(
+			'<p class="description">%s</p>',
+			esc_html__( 'Nearby listings on the map collapse into a numbered cluster marker, colored by how many listings it contains, rather than overlapping individual pins.', 'city-directory' )
+		);
+	}
+
+	public static function field_cluster_color_small() {
+		printf(
+			'<input type="text" class="cd-color-picker" name="cd_cluster_color_small" value="%s" />',
+			esc_attr( get_option( 'cd_cluster_color_small', '#1a73e8' ) )
+		);
+	}
+
+	public static function field_cluster_color_medium() {
+		printf(
+			'<input type="text" class="cd-color-picker" name="cd_cluster_color_medium" value="%s" />',
+			esc_attr( get_option( 'cd_cluster_color_medium', '#f9ab00' ) )
+		);
+	}
+
+	public static function field_cluster_color_large() {
+		printf(
+			'<input type="text" class="cd-color-picker" name="cd_cluster_color_large" value="%s" />',
+			esc_attr( get_option( 'cd_cluster_color_large', '#ea4335' ) )
+		);
+	}
+
+	public static function field_cluster_radius() {
+		printf(
+			'<input type="number" min="10" max="200" name="cd_cluster_radius" value="%d" />
+			<p class="description">%s</p>',
+			(int) get_option( 'cd_cluster_radius', 60 ),
+			esc_html__( 'How close markers (in pixels, at the current zoom level) need to be before they merge into a cluster. Higher = more aggressive clustering.', 'city-directory' )
+		);
 	}
 
 	public static function section_facebook() {
