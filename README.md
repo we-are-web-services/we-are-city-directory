@@ -23,8 +23,8 @@ something ships without being fully checked out, remove an item once it's actual
   integration (map rendering, marker clustering, and every Places Autocomplete search box —
   the original search-form location field, plus Phase 14's Settings city-search and submission/
   edit address-search) has never been exercised with real predictions at all, since no Google
-  Maps API key has been added to Settings yet. Phase 14's and Phase 16's own writeups cover
-  exactly what could and couldn't be verified without one.
+  Maps API key has been added to Settings yet. Phase 14's, Phase 16's, and Phase 17's own writeups
+  cover exactly what could and couldn't be verified without one.
 - **Stripe's real hosted side is unverified.** The webhook activation logic, package CRUD, and
   checkout page markup are all verified — but actual payment confirmation, 3D Secure, and the
   proration math on plan changes need real Stripe test-mode keys in Settings → Stripe (Paid
@@ -97,6 +97,14 @@ something ships without being fully checked out, remove an item once it's actual
   or signed-URL host that doesn't put a file extension in the path) will be silently skipped, not
   fixed up. Not a concern for the realistic case this was built for — a CSV column holding a
   direct link to an actual image file — so no extra Content-Type-sniffing logic was added for it.
+- **This dev environment has no theme installed at all** (`wp theme list` returns zero rows) —
+  discovered incidentally in Phase 18 while trying to `curl` a real Page for the first time. Every
+  plain WordPress Page (even the default "Sample Page," nothing to do with this plugin) renders an
+  empty body as a result, since there's no `page.php` to run — `cd_listing` singular/archive pages
+  are unaffected, since this plugin ships its own complete templates for those rather than relying
+  on the active theme. Not something to fix as part of any single feature; install a real theme
+  whenever a plain-Page-based feature (this one included — see Phase 18's `[cd_login]`) needs an
+  actual browser check.
 
 ## Phase 1 — core (done)
 
@@ -1199,6 +1207,194 @@ real test, once a key is added, is loading a search results page with enough nea
 actually trigger a cluster and confirming it renders in the configured colors and expands on click/
 zoom.
 
+## Phase 17 — Private Address (done)
+
+A per-listing "Private Address" flag, set by the site owner in the admin metabox — the listing
+keeps showing normally everywhere (search results, category browsing, "near me" radius search,
+its own detail page), but its exact street address and map pin never appear publicly. Built for a
+real, named use case the owner raised directly: a home-based business, or any listing whose exact
+location shouldn't be public knowledge for safety/privacy reasons.
+
+- **Scope, confirmed with the owner before building** (two clarifying questions, since "private"
+  and "not on maps" could each mean more than one thing): private hides *both* the map pin and the
+  public street-address text, replacing the address with just city/region (e.g. "Goliad TX")
+  everywhere it would otherwise show — not only the map. It's still fully findable via "near me"/
+  radius search using its real coordinates server-side (still ranked by real distance, still shows
+  a "X km away" figure) — only the exact position and address text are ever withheld from a
+  visitor, never its discoverability.
+- **`private_address` is a new base column** (`CD_DB::base_columns_sql()`, alongside
+  `allow_external_links`/`featured`), so every directory type gets it automatically —
+  `ensure_private_address_column()` backfills it onto every already-existing type's table, same
+  pattern `ensure_linking_column()`/`ensure_facebook_columns()` already established for exactly
+  this "column added after other types' tables already existed" situation.
+- **Two small `CD_DB` helpers, `is_private_address()`/`public_area_line()`, are the one place this
+  rule lives** — every public-facing rendering surface calls these instead of re-deriving the
+  check itself: `CD_Search::hydrate_row()` (search results + the archive grid + the map's own
+  `data-listings` JSON — the map JS itself needed *no* changes at all, since it already skips any
+  item whose `lat`/`lng` come back falsy), `CD_Listing_Card::item_from_post()` (Linked Listings'
+  card rendering, which builds the identical shaped array from a post ID directly rather than a
+  search row), `single-listing.php` (the detail page's own address line + embedded single-pin
+  map), and `CD_Dynamic_Tags::tag_address()`/`tag_map()` (the `[cd_listing_address]`/
+  `[cd_listing_map]` shortcodes used inside a custom Shortcode-Builder detail-page template).
+  Missing any one of these would have left a real leak — a visitor could still find the exact
+  address on whichever surface wasn't updated, or (worse, since lat/lng are real numbers, not just
+  displayed text) read the raw coordinates straight out of that surface's own JSON with the pin
+  simply not drawn.
+- **The real coordinates are always nulled out before reaching the client, not just left off the
+  map** — `hydrate_row()`/`item_from_post()` both null `lat`/`lng` in the array handed to the
+  browser rather than only skipping the marker client-side, since a marker's absence alone
+  wouldn't stop someone from reading the real position straight out of the page's own
+  `data-listings`/REST JSON with dev tools. `distance_km` is still included — a rounded "how far
+  away" figure doesn't reveal a position the way raw coordinates do, and the owner explicitly
+  wanted radius search to keep working.
+- **Admin-only, not exposed on either front-end form** — this is the site owner's call, not the
+  listing's own claimant's, per the original ask ("the owner may not want..."). The checkbox lives
+  only in the admin metabox (`templates/admin/metabox-details.php`), not the front-end submission
+  or "edit my listing" forms. Since `CD_Metabox::collect_fields_from_request()` is the one shared
+  field-collector all three forms funnel through, adding an unconditional `private_address` key
+  there would have silently reset an admin-set private flag back to 0 every time a business owner
+  edited their own listing (checkboxes never submit anything at all when unchecked, so there'd be
+  no way to tell "this form doesn't have the field" from "the field was there and unchecked").
+  Fixed with a hidden sentinel input (`cd_private_address_present`) that only the admin form
+  renders alongside the real checkbox — `collect_fields_from_request()` only ever sets the
+  `private_address` key when that sentinel is present, and `CD_DB::save_details()` only writes the
+  column when the key is actually present in `$fields` (same `array_key_exists()` guard
+  `allow_external_links` already uses), so a front-end save simply leaves the column untouched.
+- **Added as a real CSV export/import column**, matching `allow_external_links`'s own precedent —
+  `export_row_values()`'s existing `default` case (reads whichever raw column value is already in
+  the details row) needed no changes at all; import gained the same `yes`/`true`/`1`/`y`
+  normalization block already used for `allow_external_links`.
+- **`CD_DB_VERSION` 10 → 11** (new column), **`CD_VERSION` 0.16.0** (asset/behavior-relevant,
+  matching this project's per-phase bump convention).
+- **Deliberately not built:** no per-type or per-role override of this rule (it's a flat, single
+  checkbox per listing, matching the scope of every other base-column flag in this plugin), and no
+  admin list-table column for it — unlike a real custom field, this is a base column outside
+  `CD_Custom_Fields`'s per-type list-column system (Phase 10), and wasn't asked for.
+
+**Verified against the real dev environment, database through browser, not just written**:
+`php -l` clean on every changed PHP file. Reactivated the plugin to run the real
+`CD_DB::maybe_upgrade()` migration path and confirmed `private_address` actually landed on the
+existing `wp_cd_listing_details` table (`SHOW COLUMNS`) and `cd_db_version` advanced to 11. Created
+a real published listing with a real address, geocoded coordinates set directly (this dev
+environment still has no Google Maps API key — the same standing gap Phase 1 named, so no live
+geocode call to trace), marked it private, and confirmed via the real REST endpoint
+(`/wp-json/city-directory/v1/listings`) that `lat`/`lng` come back `null` and `address` comes back
+`"Goliad TX"` while the real DB row still holds the real coordinates and street address — then
+un-privatized it and confirmed the exact same request now returns the real coordinates and full
+address, proving the gate is genuinely conditional rather than accidentally always-on. Confirmed
+radius search still finds and correctly ranks the private listing by real distance
+(`has_location: true`, a real `distance_km`) while still withholding its coordinates. Fetched the
+real single-listing page via `curl` and confirmed no `id="cd-map"` element exists on it at all
+while private, and that the street address string never appears anywhere in the page's HTML —
+then confirmed both reappear once un-privatized. Called `CD_Dynamic_Tags::tag_address()`/
+`tag_map()` and `CD_Listing_Card::item_from_post()` directly and confirmed each respects the flag
+identically to the search/single-listing paths. Round-tripped the real admin metabox save path
+(`CD_Metabox::save()`, real nonce, real `current_user_can()` check) in both directions — checkbox
+unchecked correctly clears the flag, checked correctly sets it — and separately confirmed a
+simulated front-end-form save (no sentinel field present at all) leaves an already-set flag
+untouched rather than resetting it. Verified the CSV export column reads the real value and a CSV
+import row with `private_address` set to `"yes"` correctly creates a new listing with the flag on.
+All test listings/options cleaned up afterward. **What this can't verify from here**: no browser
+was used (this dev environment's standing gap since Phase 1) — the one thing worth a real click-
+through once one's available is opening the archive/search map with a mix of private and public
+listings nearby and confirming visually that only the public ones ever get a pin, since this was
+only confirmed via the JSON/HTML each page actually serves, not by watching the map render.
+
+## Phase 18 — reCAPTCHA v3 + a custom login page (done)
+
+Google reCAPTCHA v3 (invisible, score-based bot protection) added to this plugin's three most
+bot-exposed front-end entry points — account registration, listing submission, and a brand-new
+custom login form — after the owner asked directly whether reCAPTCHA was built in anywhere (it
+wasn't, confirmed by grepping the whole codebase before answering). Scoped with the owner via a
+few clarifying questions before building, since "recaptcha for login" turned out to raise a real
+architectural question of its own: this plugin has never had its own login form at all — every
+"Log in" link in it has always pointed straight at WordPress's native `wp-login.php`.
+
+- **reCAPTCHA v3 chosen over v2 or Turnstile** — no visible checkbox/challenge for a real visitor,
+  just a background score. **Coverage scoped to registration + submission only**, not listing
+  claims or the front-end "edit my listing" form (both already require an existing, already-
+  verified account to reach at all, making them a much smaller bot surface than "anyone can try to
+  register or submit"). **wp-login.php itself is deliberately left alone** — a new `[cd_login]`
+  shortcode is built as a branded *alternative*, not a replacement; the owner explicitly chose this
+  over redirecting/replacing the native screen site-wide.
+- **`CD_Recaptcha` (new)** — the one place reCAPTCHA's own config and Google's verification call
+  live, following this plugin's established "credentials gate the feature" convention (same as
+  Stripe/Google Maps/Facebook): `is_configured()` is true only once both a Site Key and Secret Key
+  are set in Settings; every protected form behaves exactly as it did before this feature existed
+  when they're not. `verify_request( $expected_action )` reads `$_POST['cd_recaptcha_token']`,
+  posts it to Google's real `siteverify` endpoint, and checks three things: a genuine `success`
+  flag, that the returned `action` matches the specific form that requested verification (so a
+  token minted for, say, registration can't be replayed against submission), and a score at or
+  above the owner's configured threshold (default 0.5, Google's own suggested default, editable in
+  Settings). **Fails open on a genuine network error talking to Google** — a transient outage on
+  Google's end (or this site's own outbound network) blocking every real registration/submission
+  would be worse than occasionally letting one bot through undetected.
+- **One shared hidden-input helper, `CD_Recaptcha::form_markup( $action )`**, and one shared JS
+  file, `city-directory-recaptcha.js` — every protected `<form>` just needs one
+  `<?php echo CD_Recaptcha::form_markup('some_action'); ?>` line next to its nonce field (a no-op,
+  empty string, when reCAPTCHA isn't configured, so templates never need their own
+  `is_configured()` check). The JS finds every `.cd-recaptcha-token` input on the page via its
+  `data-cd-recaptcha-action` attribute, intercepts that form's submit, calls
+  `grecaptcha.execute(siteKey, {action})`, fills the token in, then calls the form's own
+  `.submit()` — which (unlike a real user click) never re-fires the `submit` event, so this can't
+  loop. `CD_Assets::maybe_enqueue()` only loads Google's `api.js` (keyed to the site key, via
+  `?render=`) and this script at all when `CD_Recaptcha::is_configured()` is true and the current
+  page actually has one of the protected shortcodes (`cd_submit_listing` or the new `cd_login`) —
+  a page with neither loads nothing extra.
+- **`CD_Login` (new)** — `[cd_login]`, authenticating via `wp_signon()` so a visitor never has to
+  leave this site's own styling/domain to log in. Shows a plain "you're already logged in / log
+  out" message when already authenticated; otherwise a branded form (username/email, password,
+  Remember Me, and a "Lost your password?" link that still points at core WP's own
+  lost-password screen — deliberately out of scope, not asked for). `find_login_page_url()`
+  mirrors `CD_Submission_Form::find_submission_page_url()`'s exact pattern — finds whichever
+  published Page contains `[cd_login]`, so the owner never has to configure a URL by hand anywhere.
+- **The registration gate's own "Log in" link now prefers this new page over wp-login.php**, but
+  only once the owner has actually placed `[cd_login]` on a real Page — falls back to
+  `wp_login_url()`, completely unchanged, until then. Carries the page the visitor was actually
+  trying to reach as a `cd_redirect` query parameter (mirroring `wp_login_url()`'s own
+  `redirect_to` parameter), threaded through a hidden form field so a successful login sends the
+  visitor on to finish what they came to do (submitting a listing) rather than stranding them on
+  the login page itself.
+- **Deliberately not built:** no CAPTCHA on listing claims or "edit my listing" (see scoping
+  above), no replacement of wp-login.php's own lost-password/logout screens, and no
+  "remember this device" cookie beyond WordPress's own native Remember Me mechanism.
+
+**Verified against the real dev environment, including a genuine round trip to Google's real API
+— not just written**: `php -l` clean on every new/changed PHP file, `node --check` clean on the
+new JS. Confirmed the exact registered `sanitize_option_cd_recaptcha_threshold` filter chain
+(what Settings' own save actually invokes) clamps garbage/out-of-range input back to 0.5 while a
+valid value passes through untouched. Confirmed `CD_Recaptcha` is a true no-op with no keys
+configured (`is_configured()` false, `form_markup()` returns an empty string, `verify_request()`
+returns `true` with no token present at all) — proving registration/submission behave completely
+unchanged until the owner actually sets this up. Set real (intentionally fake) site/secret keys
+and confirmed `verify_request()` correctly rejects both a missing token and a bogus one — the
+bogus-token rejection is a **real HTTPS round trip to `https://www.google.com/recaptcha/api/siteverify`**,
+confirmed by capturing its actual response body (`{"success":false,"error-codes":
+["invalid-input-response"]}`, Google's own documented shape) rather than trusting a stub. For the
+new login page: this dev environment turned out to have **no theme installed at all**
+(`wp theme list` returns zero rows) — a separate, pre-existing gap discovered while trying to
+`curl` the real page, explaining why *every* plain WordPress Page (even the default "Sample
+Page," unrelated to any of this session's code) returns an empty body, while `cd_listing`
+singular/archive pages still render fully (this plugin ships its own complete templates for
+those, bypassing the theme entirely — see the Architecture section on working with any theme via
+overrides). Worked around it by calling `CD_Login::render_form()`/`CD_Submission_Form::render_form()`
+directly and inspecting their real returned HTML instead of the theme-wrapped page: confirmed the
+nonce, the `cd-recaptcha-token` hidden input with the right `data-cd-recaptcha-action`, the
+already-logged-in branch's real logout link, and — with a real Page created containing
+`[cd_login]` — that `find_login_page_url()` resolves it and the registration form's "Log in" link
+correctly carries a real, URL-encoded `cd_redirect` back to the submission page. Confirmed the
+`cd_login_redirect` hidden field picks up a `cd_redirect` query parameter correctly. Verified the
+two things `handle_login()` composes directly, since a bare `wp eval` process can't gracefully
+continue past its own `wp_safe_redirect()`/`exit` the way a real browser follows a redirect:
+`wp_signon()` itself correctly returns a `WP_Error` for a wrong password and a real `WP_User` for
+the right one, against a real test account. All test pages/users/options cleaned up afterward.
+**What this can't verify from here**: no real browser, so no real Google-issued token — the
+owner's first real check, once a real Site Key/Secret Key are in Settings, is opening the actual
+registration/submission/login forms in a browser and confirming a legitimate submission passes
+through invisibly with no user-visible friction, plus installing an actual theme at some point,
+independent of this feature, so plain Pages (not just this plugin's own CPT templates) render
+normally too.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on
@@ -1255,6 +1451,8 @@ npm run destroy   # wipe the environment entirely
 - `[cd_listings]` — map + grid of listings, reads `cd_keyword`/`cd_category`/`cd_lat`/`cd_lng`/`cd_radius` from the query string.
 - `[cd_search_form]` — the search form that drives the above (keyword, category, location autocomplete, "Use My Location", radius).
 - `[cd_submit_listing]` — front-end listing submission form.
+- `[cd_login]` — a branded front-end login form (Phase 18), an alternative to `wp-login.php` for
+  visitors — not a replacement; the native login screen still works unchanged.
 
 Both the archive/search page and the single-listing page also work as real URLs
 (`/listings/`, `/listings/{slug}/`, `/listing-category/{slug}/`) without needing the shortcodes —

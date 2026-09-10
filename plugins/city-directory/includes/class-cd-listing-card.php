@@ -20,21 +20,23 @@ class CD_Listing_Card {
 			return null;
 		}
 		$details = CD_DB::get_details( $post_id, $post->post_type );
+		$private = CD_DB::is_private_address( $details );
 		return array(
 			'id'           => $post->ID,
 			'title'        => $post->post_title,
 			'excerpt'      => $post->post_excerpt,
 			'permalink'    => get_permalink( $post->ID ),
 			'thumbnail'    => get_the_post_thumbnail_url( $post->ID, 'medium' ),
-			'lat'          => isset( $details['lat'] ) ? (float) $details['lat'] : null,
-			'lng'          => isset( $details['lng'] ) ? (float) $details['lng'] : null,
-			'address'      => trim( ( $details['address_line1'] ?? '' ) . ', ' . ( $details['city'] ?? '' ), ', ' ),
+			'lat'          => ( ! $private && isset( $details['lat'] ) ) ? (float) $details['lat'] : null,
+			'lng'          => ( ! $private && isset( $details['lng'] ) ) ? (float) $details['lng'] : null,
+			'address'      => $private ? CD_DB::public_area_line( $details ) : trim( ( $details['address_line1'] ?? '' ) . ', ' . ( $details['city'] ?? '' ), ', ' ),
 			'phone'        => $details['phone'] ?? '',
 			'distance_km'  => null,
 			'rating_avg'   => isset( $details['rating_avg'] ) && null !== $details['rating_avg'] ? (float) $details['rating_avg'] : null,
 			'rating_count' => (int) ( $details['rating_count'] ?? 0 ),
 			'featured'     => ! empty( $details['featured'] ),
 			'post_type'    => $post->post_type,
+			'private_address' => $private,
 		);
 	}
 

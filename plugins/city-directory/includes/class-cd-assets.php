@@ -66,6 +66,22 @@ class CD_Assets {
 		if ( self::has_shortcode( 'cd_submit_listing' ) && ! empty( $_GET['cd_edit'] ) ) {
 			wp_enqueue_script( 'cd-listing-links', CD_PLUGIN_URL . 'assets/js/city-directory-listing-links.js', array( 'cd-map' ), CD_VERSION, true );
 		}
+
+		// cd_submit_listing covers both the submission form itself and the registration form
+		// it shows in place of ("Log In or Create an Account to Submit a Listing") — both share
+		// this one script. Only loaded when reCAPTCHA is actually configured, matching this
+		// plugin's no-op-until-configured convention for Maps/Stripe/Facebook above.
+		if ( CD_Recaptcha::is_configured() && ( self::has_shortcode( 'cd_submit_listing' ) || self::has_shortcode( 'cd_login' ) ) ) {
+			wp_enqueue_script(
+				'cd-recaptcha-api',
+				add_query_arg( 'render', CD_Recaptcha::site_key(), 'https://www.google.com/recaptcha/api.js' ),
+				array(),
+				null,
+				true
+			);
+			wp_enqueue_script( 'cd-recaptcha', CD_PLUGIN_URL . 'assets/js/city-directory-recaptcha.js', array( 'cd-recaptcha-api' ), CD_VERSION, true );
+			wp_localize_script( 'cd-recaptcha', 'cdRecaptcha', array( 'siteKey' => CD_Recaptcha::site_key() ) );
+		}
 	}
 
 	/**
@@ -115,7 +131,8 @@ class CD_Assets {
 		return self::has_shortcode( 'cd_search_form' )
 			|| self::has_shortcode( 'cd_listings' )
 			|| self::has_shortcode( 'cd_submit_listing' )
-			|| self::has_shortcode( 'cd_my_subscription' );
+			|| self::has_shortcode( 'cd_my_subscription' )
+			|| self::has_shortcode( 'cd_login' );
 	}
 
 	protected static function has_shortcode( $tag ) {

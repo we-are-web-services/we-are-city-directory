@@ -160,21 +160,31 @@ class CD_Search {
 		);
 	}
 
+	/**
+	 * A private-address listing (CD_DB::is_private_address()) still matches/ranks by its real
+	 * lat/lng server-side (the WHERE/HAVING clauses above already ran before this), but never
+	 * hands the coordinates or exact address to the client — otherwise a visitor could read the
+	 * exact position straight out of the page's own JSON even with no marker plotted, which
+	 * would defeat the point of marking it private. distance_km is unaffected, since a rounded
+	 * "how far away" figure doesn't reveal the address itself.
+	 */
 	protected static function hydrate_row( array $row ) {
+		$private = CD_DB::is_private_address( $row );
 		return array(
 			'id'          => (int) $row['ID'],
 			'title'       => $row['post_title'],
 			'excerpt'     => $row['post_excerpt'],
 			'permalink'   => get_permalink( $row['ID'] ),
 			'thumbnail'   => get_the_post_thumbnail_url( $row['ID'], 'medium' ),
-			'lat'         => isset( $row['lat'] ) ? (float) $row['lat'] : null,
-			'lng'         => isset( $row['lng'] ) ? (float) $row['lng'] : null,
-			'address'     => trim( $row['address_line1'] . ', ' . $row['city'] ),
+			'lat'         => ( ! $private && isset( $row['lat'] ) ) ? (float) $row['lat'] : null,
+			'lng'         => ( ! $private && isset( $row['lng'] ) ) ? (float) $row['lng'] : null,
+			'address'     => $private ? CD_DB::public_area_line( $row ) : trim( $row['address_line1'] . ', ' . $row['city'] ),
 			'phone'       => $row['phone'] ?? '',
 			'distance_km' => isset( $row['distance_km'] ) ? round( (float) $row['distance_km'], 1 ) : null,
 			'rating_avg'  => isset( $row['rating_avg'] ) && null !== $row['rating_avg'] ? (float) $row['rating_avg'] : null,
 			'rating_count' => (int) ( $row['rating_count'] ?? 0 ),
 			'featured'    => ! empty( $row['featured'] ),
+			'private_address' => $private,
 		);
 	}
 

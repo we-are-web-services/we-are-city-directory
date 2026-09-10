@@ -90,6 +90,11 @@ class CD_Submission_Form {
 			wp_die( esc_html__( 'Security check failed. Please go back and try again.', 'city-directory' ), '', array( 'response' => 400 ) );
 		}
 
+		$recaptcha = CD_Recaptcha::verify_request( 'register' );
+		if ( is_wp_error( $recaptcha ) ) {
+			wp_die( esc_html( $recaptcha->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
+		}
+
 		$user_id = CD_Email_Verification::register_account(
 			sanitize_text_field( wp_unslash( $_POST['cd_register_name'] ?? '' ) ),
 			sanitize_email( wp_unslash( $_POST['cd_register_email'] ?? '' ) ),
@@ -113,6 +118,11 @@ class CD_Submission_Form {
 		}
 		if ( ! wp_verify_nonce( $_POST[ self::NONCE_FIELD ], self::NONCE_ACTION ) ) {
 			wp_die( esc_html__( 'Security check failed. Please go back and try again.', 'city-directory' ), '', array( 'response' => 400 ) );
+		}
+
+		$recaptcha = CD_Recaptcha::verify_request( 'submit_listing' );
+		if ( is_wp_error( $recaptcha ) ) {
+			wp_die( esc_html( $recaptcha->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
 
 		// Defensive backstops — render_form() already gates both of these before the form is

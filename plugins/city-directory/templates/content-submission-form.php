@@ -18,6 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 <?php else : ?>
 <form class="cd-submission-form" method="post" enctype="multipart/form-data">
 	<?php wp_nonce_field( CD_Submission_Form::NONCE_ACTION, CD_Submission_Form::NONCE_FIELD ); ?>
+	<?php echo CD_Recaptcha::form_markup( 'submit_listing' ); // phpcs:ignore -- already escaped internally. ?>
 	<input type="hidden" name="cd_post_type" value="<?php echo esc_attr( $post_type ); ?>" />
 
 	<fieldset class="cd-package-picker">

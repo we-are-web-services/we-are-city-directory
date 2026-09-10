@@ -59,6 +59,9 @@ class CD_Admin_Settings {
 		register_setting( self::OPTION_GROUP, 'cd_terms_page_id', array( 'sanitize_callback' => 'absint', 'default' => 0 ) );
 		register_setting( self::OPTION_GROUP, 'cd_facebook_page_id', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_facebook_page_access_token', array( 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( self::OPTION_GROUP, 'cd_recaptcha_site_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( self::OPTION_GROUP, 'cd_recaptcha_secret_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( self::OPTION_GROUP, 'cd_recaptcha_threshold', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_recaptcha_threshold' ), 'default' => 0.5 ) );
 		register_setting( self::OPTION_GROUP, 'cd_stripe_mode', array( 'sanitize_callback' => 'sanitize_text_field', 'default' => 'test' ) );
 		foreach ( array( 'test', 'live' ) as $mode ) {
 			register_setting( self::OPTION_GROUP, "cd_stripe_secret_key_{$mode}", array( 'sanitize_callback' => 'sanitize_text_field' ) );
@@ -72,6 +75,7 @@ class CD_Admin_Settings {
 		add_settings_section( 'cd_reviews', __( 'Reviews & Ratings', 'city-directory' ), '__return_false', self::PAGE_SLUG );
 		add_settings_section( 'cd_claims', __( 'Listing Claims', 'city-directory' ), '__return_false', self::PAGE_SLUG );
 		add_settings_section( 'cd_facebook', __( 'Facebook Auto-Post', 'city-directory' ), array( __CLASS__, 'section_facebook' ), self::PAGE_SLUG );
+		add_settings_section( 'cd_recaptcha', __( 'reCAPTCHA', 'city-directory' ), array( __CLASS__, 'section_recaptcha' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_stripe', __( 'Stripe (Paid Packages)', 'city-directory' ), array( __CLASS__, 'section_stripe' ), self::PAGE_SLUG );
 
 		add_settings_field(
@@ -185,6 +189,27 @@ class CD_Admin_Settings {
 			array( __CLASS__, 'field_facebook_page_access_token' ),
 			self::PAGE_SLUG,
 			'cd_facebook'
+		);
+		add_settings_field(
+			'cd_recaptcha_site_key',
+			__( 'Site Key', 'city-directory' ),
+			array( __CLASS__, 'field_recaptcha_site_key' ),
+			self::PAGE_SLUG,
+			'cd_recaptcha'
+		);
+		add_settings_field(
+			'cd_recaptcha_secret_key',
+			__( 'Secret Key', 'city-directory' ),
+			array( __CLASS__, 'field_recaptcha_secret_key' ),
+			self::PAGE_SLUG,
+			'cd_recaptcha'
+		);
+		add_settings_field(
+			'cd_recaptcha_threshold',
+			__( 'Score Threshold', 'city-directory' ),
+			array( __CLASS__, 'field_recaptcha_threshold' ),
+			self::PAGE_SLUG,
+			'cd_recaptcha'
 		);
 		add_settings_field(
 			'cd_stripe_mode',
@@ -423,6 +448,41 @@ class CD_Admin_Settings {
 		printf(
 			'<input type="password" class="regular-text" autocomplete="off" name="cd_facebook_page_access_token" value="%s" />',
 			esc_attr( get_option( 'cd_facebook_page_access_token', '' ) )
+		);
+	}
+
+	public static function sanitize_recaptcha_threshold( $value ) {
+		$value = (float) $value;
+		return ( $value > 0 && $value <= 1 ) ? $value : 0.5;
+	}
+
+	public static function section_recaptcha() {
+		printf(
+			'<p class="description">%s</p>',
+			esc_html__( 'Google reCAPTCHA v3 — invisible, score-based bot protection for account registration, listing submission, and this plugin\'s own login form (add the [cd_login] shortcode to any Page to use it as an alternative to the default WordPress login screen). Get a site key and secret key from https://www.google.com/recaptcha/admin (choose "reCAPTCHA v3"). Leave both blank to leave every one of these forms exactly as they behave today, with no CAPTCHA at all.', 'city-directory' )
+		);
+	}
+
+	public static function field_recaptcha_site_key() {
+		printf(
+			'<input type="text" class="regular-text" name="cd_recaptcha_site_key" value="%s" />',
+			esc_attr( get_option( 'cd_recaptcha_site_key', '' ) )
+		);
+	}
+
+	public static function field_recaptcha_secret_key() {
+		printf(
+			'<input type="password" class="regular-text" autocomplete="off" name="cd_recaptcha_secret_key" value="%s" />',
+			esc_attr( get_option( 'cd_recaptcha_secret_key', '' ) )
+		);
+	}
+
+	public static function field_recaptcha_threshold() {
+		printf(
+			'<input type="number" min="0.1" max="1" step="0.1" name="cd_recaptcha_threshold" value="%s" />
+			<p class="description">%s</p>',
+			esc_attr( CD_Recaptcha::score_threshold() ),
+			esc_html__( 'reCAPTCHA v3 scores every visitor from 0.0 (almost certainly a bot) to 1.0 (almost certainly human), with no visible checkbox or challenge either way. A submission scoring below this is blocked. 0.5 is Google\'s own suggested default — raise it if spam is still getting through, lower it if real visitors are being blocked.', 'city-directory' )
 		);
 	}
 

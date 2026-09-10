@@ -42,6 +42,7 @@ class CD_DB {
 			package_id BIGINT UNSIGNED DEFAULT NULL,
 			featured TINYINT(1) NOT NULL DEFAULT 0,
 			allow_external_links TINYINT(1) NOT NULL DEFAULT 0,
+			private_address TINYINT(1) NOT NULL DEFAULT 0,
 			facebook_post_id VARCHAR(64) DEFAULT NULL,
 			facebook_posted_at DATETIME DEFAULT NULL,
 			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -85,6 +86,23 @@ class CD_DB {
 			}
 			if ( ! in_array( 'facebook_posted_at', $existing_columns, true ) ) {
 				$wpdb->query( "ALTER TABLE {$table} ADD COLUMN `facebook_posted_at` DATETIME DEFAULT NULL" );
+			}
+		}
+	}
+
+	/**
+	 * Same reasoning and same pattern as ensure_linking_column()/ensure_facebook_columns()
+	 * above, for the private_address column a listing's owner (the site owner, not the
+	 * listing's claimant) can use to keep an address off every public map while the listing
+	 * itself keeps showing normally. Safe to call repeatedly.
+	 */
+	public static function ensure_private_address_column() {
+		global $wpdb;
+		foreach ( CD_Directory_Types::all( false ) as $type ) {
+			$table            = self::table_name( $type['post_type'] );
+			$existing_columns = $wpdb->get_col( "SHOW COLUMNS FROM {$table}", 0 );
+			if ( ! in_array( 'private_address', $existing_columns, true ) ) {
+				$wpdb->query( "ALTER TABLE {$table} ADD COLUMN `private_address` TINYINT(1) NOT NULL DEFAULT 0" );
 			}
 		}
 	}
@@ -274,6 +292,7 @@ class CD_DB {
 		self::maybe_grandfather_existing_users_as_verified();
 		self::ensure_linking_column();
 		self::ensure_facebook_columns();
+		self::ensure_private_address_column();
 
 		update_option( 'cd_db_version', CD_DB_VERSION );
 	}
@@ -383,7 +402,30 @@ class CD_DB {
 			'package_id'     => null,
 			'featured'       => 0,
 			'allow_external_links' => 0,
+			'private_address' => 0,
 		);
+	}
+
+	/**
+	 * True when this listing's exact address/coordinates should never be shown or plotted
+	 * publicly — the site owner's own privacy call (a home-based business, a shelter, a
+	 * service-area business with no public storefront), independent of whether the address
+	 * itself is otherwise complete. Distance/radius search still uses the real lat/lng
+	 * server-side regardless; this only governs what a visitor is ever shown.
+	 */
+	public static function is_private_address( array $details ) {
+		return ! empty( $details['private_address'] );
+	}
+
+	/**
+	 * The one thing a private-address listing still shows in place of its real street
+	 * address — city/region only, never the exact address or coordinates. Every public
+	 * rendering surface (search results, the archive grid, the single-listing page, the
+	 * cd_listing_address dynamic tag) falls back to this instead of its own normal address
+	 * formatting whenever is_private_address() is true.
+	 */
+	public static function public_area_line( array $details ) {
+		return trim( ( $details['city'] ?? '' ) . ' ' . ( $details['region'] ?? '' ) );
 	}
 
 	public static function set_featured_package( $listing_id, $package_id, $featured, $post_type = null ) {
@@ -438,6 +480,10 @@ class CD_DB {
 
 		if ( array_key_exists( 'allow_external_links', $fields ) ) {
 			$data['allow_external_links'] = ! empty( $fields['allow_external_links'] ) ? 1 : 0;
+		}
+
+		if ( array_key_exists( 'private_address', $fields ) ) {
+			$data['private_address'] = ! empty( $fields['private_address'] ) ? 1 : 0;
 		}
 
 		if ( $address_changed ) {

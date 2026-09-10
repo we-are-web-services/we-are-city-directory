@@ -76,6 +76,9 @@ class CD_Dynamic_Tags {
 			return '';
 		}
 		$details = CD_DB::get_details( $listing->ID, $listing->post_type );
+		if ( CD_DB::is_private_address( $details ) ) {
+			return esc_html( CD_DB::public_area_line( $details ) );
+		}
 		if ( ! $details['address_line1'] ) {
 			return '';
 		}
@@ -88,7 +91,7 @@ class CD_Dynamic_Tags {
 			return '';
 		}
 		$details = CD_DB::get_details( $listing->ID, $listing->post_type );
-		if ( ! $details['lat'] || ! $details['lng'] ) {
+		if ( ! $details['lat'] || ! $details['lng'] || CD_DB::is_private_address( $details ) ) {
 			return '';
 		}
 		// Shares the one #cd-map id the existing map JS already assumes is unique per page

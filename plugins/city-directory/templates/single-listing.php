@@ -37,13 +37,17 @@ while ( have_posts() ) :
 					<p class="cd-event-details"><?php echo esc_html( CD_Events::format_event_details( $details ) ); ?></p>
 				<?php endif; ?>
 
-				<?php if ( $details['lat'] && $details['lng'] ) : ?>
+				<?php if ( $details['lat'] && $details['lng'] && ! CD_DB::is_private_address( $details ) ) : ?>
 					<div class="cd-map cd-single-map" id="cd-map"
 						data-listings="<?php echo esc_attr( wp_json_encode( array( array( 'id' => get_the_ID(), 'title' => get_the_title(), 'lat' => (float) $details['lat'], 'lng' => (float) $details['lng'], 'permalink' => get_permalink() ) ) ) ); ?>"></div>
 				<?php endif; ?>
 
 				<div class="cd-listing-meta">
-					<?php if ( $details['address_line1'] ) : ?>
+					<?php if ( CD_DB::is_private_address( $details ) ) : ?>
+						<?php if ( CD_DB::public_area_line( $details ) ) : ?>
+							<p class="cd-meta-address cd-meta-address-private"><?php echo esc_html( CD_DB::public_area_line( $details ) ); ?></p>
+						<?php endif; ?>
+					<?php elseif ( $details['address_line1'] ) : ?>
 						<p class="cd-meta-address"><?php echo esc_html( trim( "{$details['address_line1']} {$details['address_line2']}, {$details['city']} {$details['region']} {$details['postal_code']}" ) ); ?></p>
 					<?php endif; ?>
 					<?php foreach ( $custom_fields as $field ) : ?>

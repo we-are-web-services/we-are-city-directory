@@ -101,6 +101,16 @@ class CD_Metabox {
 			'allow_external_links'  => ! empty( $_POST['cd_allow_external_links'] ) ? 1 : 0,
 		);
 
+		// Only the admin metabox renders the Private Address checkbox (it's the site owner's
+		// call, not the listing's own claimant) — cd_private_address_present is a hidden
+		// sentinel that field carries alongside it, present only on that one form. Without
+		// this guard, a front-end submission or "edit my listing" save (neither of which ever
+		// shows this checkbox) would silently reset an admin-set private_address back to 0
+		// every time, since a plain unchecked checkbox submits nothing at all.
+		if ( isset( $_POST['cd_private_address_present'] ) ) {
+			$fields['private_address'] = ! empty( $_POST['cd_private_address'] ) ? 1 : 0;
+		}
+
 		$fields = array_merge( $fields, CD_Custom_Fields::sanitize_submitted( $post_type ) );
 
 		if ( CD_Events::type_supports_events( $post_type ) ) {

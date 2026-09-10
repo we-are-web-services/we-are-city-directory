@@ -73,6 +73,14 @@ $geocode_error = get_transient( 'cd_geocode_error_' . $post->ID );
 	</div>
 </div>
 
+<p>
+	<input type="hidden" name="cd_private_address_present" value="1" />
+	<label>
+		<input type="checkbox" name="cd_private_address" value="1" <?php checked( ! empty( $details['private_address'] ) ); ?> />
+		<?php esc_html_e( 'Private address — never plot this listing on a map or show its street address publicly (only city/region shows). It still appears normally everywhere else, including "near me" search.', 'city-directory' ); ?>
+	</label>
+</p>
+
 <?php if ( $custom_fields ) : ?>
 	<h4><?php esc_html_e( 'Additional Fields', 'city-directory' ); ?></h4>
 	<div class="cd-field-grid">
