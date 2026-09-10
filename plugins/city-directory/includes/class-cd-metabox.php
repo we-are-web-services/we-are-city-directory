@@ -56,6 +56,7 @@ class CD_Metabox {
 		$details       = CD_DB::get_details( $post->ID, $post_type );
 		$custom_fields = CD_Custom_Fields::for_type( $post_type );
 		$event_details = $details;
+		$directory_type = CD_Directory_Types::get( $post_type );
 		include CD_PLUGIN_DIR . 'templates/admin/metabox-details.php';
 	}
 

@@ -117,6 +117,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<th><?php esc_html_e( 'Active', 'city-directory' ); ?></th>
 				<td><label><input type="checkbox" name="active" value="1" <?php checked( 1, (int) ( $editing['active'] ?? 1 ) ); ?> /> <?php esc_html_e( 'Registered and visible on the front end', 'city-directory' ); ?></label></td>
 			</tr>
+			<tr>
+				<th><?php esc_html_e( 'Facebook', 'city-directory' ); ?></th>
+				<td>
+					<label><input type="checkbox" name="facebook_autopost" value="1" <?php checked( 1, (int) ( $editing['facebook_autopost'] ?? 0 ) ); ?> /> <?php esc_html_e( 'Auto-post new listings of this type to Facebook', 'city-directory' ); ?></label>
+					<p class="description"><?php esc_html_e( 'Needs a Facebook Page ID and Page Access Token in Settings → City Directory. A listing only ever posts once, the moment it\'s first published.', 'city-directory' ); ?></p>
+				</td>
+			</tr>
 			<?php $pages = get_pages( array( 'sort_column' => 'post_title' ) ); ?>
 			<tr>
 				<th><label for="archive_page_id"><?php esc_html_e( 'Custom Archive Page', 'city-directory' ); ?></label></th>

@@ -42,6 +42,8 @@ class CD_DB {
 			package_id BIGINT UNSIGNED DEFAULT NULL,
 			featured TINYINT(1) NOT NULL DEFAULT 0,
 			allow_external_links TINYINT(1) NOT NULL DEFAULT 0,
+			facebook_post_id VARCHAR(64) DEFAULT NULL,
+			facebook_posted_at DATETIME DEFAULT NULL,
 			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (listing_id),
@@ -64,6 +66,25 @@ class CD_DB {
 			$existing_columns = $wpdb->get_col( "SHOW COLUMNS FROM {$table}", 0 );
 			if ( ! in_array( 'allow_external_links', $existing_columns, true ) ) {
 				$wpdb->query( "ALTER TABLE {$table} ADD COLUMN `allow_external_links` TINYINT(1) NOT NULL DEFAULT 0" );
+			}
+		}
+	}
+
+	/**
+	 * Same reasoning and same pattern as ensure_linking_column() above, for the two columns
+	 * CD_Facebook needs (facebook_post_id/facebook_posted_at) — added to base_columns_sql()
+	 * after every existing type's table was already created. Safe to call repeatedly.
+	 */
+	public static function ensure_facebook_columns() {
+		global $wpdb;
+		foreach ( CD_Directory_Types::all( false ) as $type ) {
+			$table            = self::table_name( $type['post_type'] );
+			$existing_columns = $wpdb->get_col( "SHOW COLUMNS FROM {$table}", 0 );
+			if ( ! in_array( 'facebook_post_id', $existing_columns, true ) ) {
+				$wpdb->query( "ALTER TABLE {$table} ADD COLUMN `facebook_post_id` VARCHAR(64) DEFAULT NULL" );
+			}
+			if ( ! in_array( 'facebook_posted_at', $existing_columns, true ) ) {
+				$wpdb->query( "ALTER TABLE {$table} ADD COLUMN `facebook_posted_at` DATETIME DEFAULT NULL" );
 			}
 		}
 	}
@@ -166,6 +187,7 @@ class CD_DB {
 			archive_page_id BIGINT UNSIGNED DEFAULT NULL,
 			single_page_id BIGINT UNSIGNED DEFAULT NULL,
 			supports_events TINYINT(1) NOT NULL DEFAULT 0,
+			facebook_autopost TINYINT(1) NOT NULL DEFAULT 0,
 			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
@@ -251,6 +273,7 @@ class CD_DB {
 		self::maybe_seed_default_directory_type();
 		self::maybe_grandfather_existing_users_as_verified();
 		self::ensure_linking_column();
+		self::ensure_facebook_columns();
 
 		update_option( 'cd_db_version', CD_DB_VERSION );
 	}

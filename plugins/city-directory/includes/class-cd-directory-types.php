@@ -214,6 +214,7 @@ class CD_Directory_Types {
 		$active         = ! empty( $_POST['active'] ) ? 1 : 0;
 		$archive_page_id = (int) ( $_POST['archive_page_id'] ?? 0 ) ?: null;
 		$single_page_id  = (int) ( $_POST['single_page_id'] ?? 0 ) ?: null;
+		$facebook_autopost = ! empty( $_POST['facebook_autopost'] ) ? 1 : 0;
 
 		if ( '' === $name_singular || '' === $name_plural || '' === $slug ) {
 			wp_die( esc_html__( 'Singular name, plural name, and slug are all required.', 'city-directory' ), '', array( 'response' => 400 ) );
@@ -237,6 +238,7 @@ class CD_Directory_Types {
 					'active'          => $active,
 					'archive_page_id' => $archive_page_id,
 					'single_page_id'  => $single_page_id,
+					'facebook_autopost' => $facebook_autopost,
 					'updated_at'      => current_time( 'mysql' ),
 				),
 				array( 'id' => $id )
@@ -260,6 +262,7 @@ class CD_Directory_Types {
 					'archive_page_id' => $archive_page_id,
 					'single_page_id'  => $single_page_id,
 					'supports_events' => 0, // no form control for this anymore — only the seeded Events type has it.
+					'facebook_autopost' => $facebook_autopost,
 					'created_at'      => current_time( 'mysql' ),
 					'updated_at'      => current_time( 'mysql' ),
 				)

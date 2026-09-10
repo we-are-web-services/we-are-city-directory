@@ -49,6 +49,8 @@ class CD_Admin_Settings {
 		register_setting( self::OPTION_GROUP, 'cd_reviews_enabled', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
 		register_setting( self::OPTION_GROUP, 'cd_claims_require_admin_review', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
 		register_setting( self::OPTION_GROUP, 'cd_terms_page_id', array( 'sanitize_callback' => 'absint', 'default' => 0 ) );
+		register_setting( self::OPTION_GROUP, 'cd_facebook_page_id', array( 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( self::OPTION_GROUP, 'cd_facebook_page_access_token', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_stripe_mode', array( 'sanitize_callback' => 'sanitize_text_field', 'default' => 'test' ) );
 		foreach ( array( 'test', 'live' ) as $mode ) {
 			register_setting( self::OPTION_GROUP, "cd_stripe_secret_key_{$mode}", array( 'sanitize_callback' => 'sanitize_text_field' ) );
@@ -60,6 +62,7 @@ class CD_Admin_Settings {
 		add_settings_section( 'cd_main', __( 'Map & Search', 'city-directory' ), '__return_false', self::PAGE_SLUG );
 		add_settings_section( 'cd_reviews', __( 'Reviews & Ratings', 'city-directory' ), '__return_false', self::PAGE_SLUG );
 		add_settings_section( 'cd_claims', __( 'Listing Claims', 'city-directory' ), '__return_false', self::PAGE_SLUG );
+		add_settings_section( 'cd_facebook', __( 'Facebook Auto-Post', 'city-directory' ), array( __CLASS__, 'section_facebook' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_stripe', __( 'Stripe (Paid Packages)', 'city-directory' ), array( __CLASS__, 'section_stripe' ), self::PAGE_SLUG );
 
 		add_settings_field(
@@ -131,6 +134,20 @@ class CD_Admin_Settings {
 			array( __CLASS__, 'field_terms_page' ),
 			self::PAGE_SLUG,
 			'cd_claims'
+		);
+		add_settings_field(
+			'cd_facebook_page_id',
+			__( 'Facebook Page ID', 'city-directory' ),
+			array( __CLASS__, 'field_facebook_page_id' ),
+			self::PAGE_SLUG,
+			'cd_facebook'
+		);
+		add_settings_field(
+			'cd_facebook_page_access_token',
+			__( 'Page Access Token', 'city-directory' ),
+			array( __CLASS__, 'field_facebook_page_access_token' ),
+			self::PAGE_SLUG,
+			'cd_facebook'
 		);
 		add_settings_field(
 			'cd_stripe_mode',
@@ -307,6 +324,27 @@ class CD_Admin_Settings {
 		}
 		$url = get_permalink( $page_id );
 		return $url ?: null;
+	}
+
+	public static function section_facebook() {
+		printf(
+			'<p class="description">%s</p>',
+			esc_html__( 'Every listing of a directory type with "Auto-post new listings to Facebook" enabled (Directory Types → edit a type) posts to this one Facebook Page the moment it\'s first published — one Page per site, matching this plugin\'s single-city-per-install scope. Generate a long-lived Page Access Token via Facebook\'s Graph API Explorer, using a Facebook App you create once in Meta for Developers (no App Review needed for a Page you personally admin) — it needs the pages_manage_posts and pages_read_engagement permissions.', 'city-directory' )
+		);
+	}
+
+	public static function field_facebook_page_id() {
+		printf(
+			'<input type="text" class="regular-text" name="cd_facebook_page_id" value="%s" placeholder="123456789012345" />',
+			esc_attr( get_option( 'cd_facebook_page_id', '' ) )
+		);
+	}
+
+	public static function field_facebook_page_access_token() {
+		printf(
+			'<input type="password" class="regular-text" autocomplete="off" name="cd_facebook_page_access_token" value="%s" />',
+			esc_attr( get_option( 'cd_facebook_page_access_token', '' ) )
+		);
 	}
 
 	public static function section_stripe() {

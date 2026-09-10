@@ -4,6 +4,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 /** @var array $details */
 /** @var array $custom_fields */
+/** @var array|null $directory_type */
 
 $geocode_error = get_transient( 'cd_geocode_error_' . $post->ID );
 ?>
@@ -16,6 +17,8 @@ $geocode_error = get_transient( 'cd_geocode_error_' . $post->ID );
 	.cd-geocode-status.success { background: #edfaef; color: #1a7f37; }
 	.cd-geocode-status.failed { background: #fdeded; color: #b32d2e; }
 	.cd-geocode-status.pending { background: #f0f0f1; color: #50575e; }
+	.cd-facebook-status { padding: 8px 12px; border-radius: 4px; margin-bottom: 12px; background: #f0f0f1; color: #50575e; }
+	.cd-facebook-status.posted { background: #edfaef; color: #1a7f37; }
 </style>
 
 <?php if ( $geocode_error ) : ?>
@@ -24,6 +27,23 @@ $geocode_error = get_transient( 'cd_geocode_error_' . $post->ID );
 	<div class="cd-geocode-status success">
 		<?php printf( esc_html__( 'Geocoded: %1$s, %2$s', 'city-directory' ), esc_html( $details['lat'] ), esc_html( $details['lng'] ) ); ?>
 	</div>
+<?php endif; ?>
+
+<?php if ( $directory_type && ! empty( $directory_type['facebook_autopost'] ) ) : ?>
+	<?php if ( ! empty( $details['facebook_post_id'] ) ) : ?>
+		<div class="cd-facebook-status posted">
+			<?php
+			printf(
+				/* translators: %s: a date, e.g. "March 4, 2026" */
+				esc_html__( 'Posted to Facebook on %s', 'city-directory' ),
+				esc_html( mysql2date( get_option( 'date_format' ), $details['facebook_posted_at'] ) )
+			);
+			?>
+			— <a href="<?php echo esc_url( 'https://www.facebook.com/' . rawurlencode( $details['facebook_post_id'] ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'View post', 'city-directory' ); ?> →</a>
+		</div>
+	<?php else : ?>
+		<div class="cd-facebook-status"><?php esc_html_e( 'Not yet posted to Facebook.', 'city-directory' ); ?></div>
+	<?php endif; ?>
 <?php endif; ?>
 
 <div class="cd-field-grid">

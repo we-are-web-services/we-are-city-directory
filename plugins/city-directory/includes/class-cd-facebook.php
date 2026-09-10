@@ -1,0 +1,148 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Auto-posts a listing to a Facebook Page the moment it's first published — one Page per site
+ * (matching this plugin's single-city-per-install scope), opt-in per directory type. Same
+ * no-SDK/no-Composer wp_remote_* convention as CD_Stripe; the Page Access Token is entered
+ * manually in Settings rather than through an OAuth "Connect" flow (see CD_Admin_Settings'
+ * Facebook section) — this plugin has no public HTTPS callback URL to build one against, and a
+ * manually-generated long-lived Page Access Token needs no Facebook App Review for a Page the
+ * site owner already administers.
+ */
+class CD_Facebook {
+
+	const API_BASE = 'https://graph.facebook.com/v19.0';
+
+	public static function init() {
+		add_action( 'transition_post_status', array( __CLASS__, 'maybe_post_on_publish' ), 10, 3 );
+	}
+
+	public static function page_id() {
+		return get_option( 'cd_facebook_page_id', '' );
+	}
+
+	public static function access_token() {
+		return get_option( 'cd_facebook_page_access_token', '' );
+	}
+
+	public static function is_configured() {
+		return '' !== self::page_id() && '' !== self::access_token();
+	}
+
+	/**
+	 * Fires on every real status transition, not on every save while already published (unlike
+	 * save_post, which fires regardless of whether the status actually changed) — that alone
+	 * still wouldn't stop a listing from posting twice if it's ever unpublished and republished,
+	 * so the real once-only guard is the existing facebook_post_id check below.
+	 */
+	public static function maybe_post_on_publish( $new_status, $old_status, $post ) {
+		if ( 'publish' !== $new_status || 'publish' === $old_status ) {
+			return;
+		}
+		if ( ! self::is_configured() ) {
+			return;
+		}
+
+		$type = CD_Directory_Types::get( $post->post_type );
+		if ( ! $type || empty( $type['facebook_autopost'] ) ) {
+			return;
+		}
+
+		global $wpdb;
+		$table   = CD_DB::table_name( $post->post_type );
+		$already = $wpdb->get_var( $wpdb->prepare( "SELECT facebook_post_id FROM {$table} WHERE listing_id = %d", $post->ID ) ); // phpcs:ignore -- $table is derived from a registered post_type, not request input.
+		if ( $already ) {
+			return;
+		}
+
+		self::publish_listing( $post );
+	}
+
+	/**
+	 * Posts a photo (with the listing's own permalink in the caption) when the listing has a
+	 * featured image, since this site has no Open Graph tags anywhere for Facebook's own link
+	 * scraper to build a preview card from — falls back to a plain link post otherwise. Never
+	 * lets a Facebook failure block the actual publish: any error is logged and swallowed, and
+	 * the listing simply keeps showing "not yet posted" (see CD_Metabox) as the visible signal.
+	 */
+	public static function publish_listing( WP_Post $post ) {
+		$message = self::build_message( $post );
+		$image_url = has_post_thumbnail( $post ) ? wp_get_attachment_image_url( get_post_thumbnail_id( $post ), 'full' ) : '';
+
+		if ( $image_url ) {
+			$result = self::request(
+				self::page_id() . '/photos',
+				array(
+					'url'     => $image_url,
+					'caption' => $message,
+				)
+			);
+		} else {
+			$result = self::request(
+				self::page_id() . '/feed',
+				array(
+					'message' => $message,
+					'link'    => get_permalink( $post ),
+				)
+			);
+		}
+
+		if ( is_wp_error( $result ) ) {
+			error_log( 'City Directory: Facebook auto-post failed for listing #' . $post->ID . ': ' . $result->get_error_message() ); // phpcs:ignore -- deliberate diagnostic logging for a background/non-fatal failure, matching this plugin's other best-effort integrations.
+			return;
+		}
+
+		$facebook_post_id = $result['post_id'] ?? $result['id'] ?? '';
+		if ( '' === $facebook_post_id ) {
+			return;
+		}
+
+		global $wpdb;
+		$wpdb->update(
+			CD_DB::table_name( $post->post_type ),
+			array(
+				'facebook_post_id'   => $facebook_post_id,
+				'facebook_posted_at' => current_time( 'mysql' ),
+			),
+			array( 'listing_id' => $post->ID )
+		);
+	}
+
+	protected static function build_message( WP_Post $post ) {
+		$excerpt = has_excerpt( $post ) ? $post->post_excerpt : wp_trim_words( wp_strip_all_tags( $post->post_content ), 40 );
+		$parts   = array_filter( array( $post->post_title, $excerpt, get_permalink( $post ) ) );
+		return implode( "\n\n", $parts );
+	}
+
+	/**
+	 * @return array|WP_Error Decoded JSON body on success.
+	 */
+	protected static function request( $path, array $params ) {
+		$params['access_token'] = self::access_token();
+
+		$response = wp_remote_post(
+			self::API_BASE . '/' . ltrim( $path, '/' ),
+			array(
+				'timeout' => 15,
+				'body'    => $params,
+			)
+		);
+
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+
+		$code = wp_remote_retrieve_response_code( $response );
+		$body = json_decode( wp_remote_retrieve_body( $response ), true );
+
+		if ( $code < 200 || $code >= 300 ) {
+			$message = $body['error']['message'] ?? __( 'Unknown Facebook error.', 'city-directory' );
+			return new WP_Error( 'cd_facebook_api_error', $message, array( 'status' => $code, 'facebook_error' => $body['error'] ?? null ) );
+		}
+
+		return $body;
+	}
+}

@@ -1075,6 +1075,77 @@ a partial address/city in each of the three search boxes and confirming Google's
 appear and populate the right fields on selection. `debug.log` stayed empty throughout; `php -l`
 clean on every file touched; `node --check` clean on the changed JS.
 
+## Phase 15 — Facebook Auto-Post (done)
+
+Every listing of a directory type with auto-post enabled posts to a Facebook Page the moment it's
+first published — the same outcome Uncanny Automator Pro gets by talking to Facebook's Graph API
+directly rather than routing through IFTTT, built directly into this plugin instead of depending on
+either.
+
+- **One Facebook Page per site, opt-in per directory type.** A new "Facebook Auto-Post" Settings
+  section (`cd_facebook_page_id`/`cd_facebook_page_access_token`) holds the one Page this whole
+  site posts to — matches the single-city-per-install scope, one deployment per city means one
+  Page. Each directory type (Business, Event, etc.) has its own "Auto-post new listings to
+  Facebook" checkbox (Directory Types → edit a type, new `facebook_autopost` column on
+  `wp_cd_directory_types`) so, e.g., Events can auto-post while a quieter directory type doesn't.
+- **Manual Page Access Token, not an OAuth "Connect" flow — a deliberate choice, decided with the
+  owner before building.** The owner generates a long-lived Page Access Token once via Facebook's
+  Graph API Explorer (needs `pages_manage_posts` + `pages_read_engagement`, using a Facebook App
+  created once in Meta for Developers) and pastes it into Settings, same pattern this plugin
+  already uses for Stripe and Google Maps credentials. A real "Connect" button would need its own
+  registered Facebook App with a public HTTPS redirect URI — this environment doesn't have one —
+  and Facebook Apps require *some* setup either way, so the simpler manual-paste path was chosen
+  over building real OAuth code-exchange handling for comparatively little gain.
+- **Photo post when a featured image exists, plain link post otherwise — chosen because this site
+  has no Open Graph tags anywhere**, confirmed by grep before building: a plain link post would
+  leave Facebook's own link-scraper guessing at a preview image with nothing to find. The photo
+  post (`POST /{page_id}/photos`) passes the image's own public URL as Facebook's `url` parameter
+  rather than uploading raw bytes — Facebook fetches it directly, which is simpler than building
+  multipart upload handling, but does mean this only works on a real publicly-reachable domain;
+  Facebook can't reach into this local dev environment to fetch an image. The link post
+  (`POST /{page_id}/feed`, `message` + `link`) is the fallback when there's no featured image.
+- **Fires on `transition_post_status`, not `save_post`** — the hook that actually means "just
+  became published," not "saved while already published." The real once-only guard is a second,
+  independent check though: `client.tasks`-style status-transition logic alone wouldn't stop a
+  duplicate post if a listing is ever unpublished and republished, so `maybe_post_on_publish()`
+  also bails if the listing already has a `facebook_post_id` on file — a new
+  `facebook_post_id`/`facebook_posted_at` column pair on every directory type's own details table
+  (`base_columns_sql()`, backfilled onto every already-existing type's table via a new
+  `ensure_facebook_columns()`, same pattern `ensure_linking_column()` already established for
+  exactly this "column added after other types' tables already existed" situation).
+- **Never lets a Facebook failure block the actual publish.** `CD_Facebook::publish_listing()`
+  logs any error via `error_log()` and returns — the listing stays published regardless, and the
+  Listing Details metabox shows a plain "Not yet posted to Facebook" line (only when that type has
+  auto-post enabled) as the visible signal something needs attention, rather than a separate
+  error-state column that wasn't asked for. Once a post succeeds, that line becomes "Posted to
+  Facebook on {date} — View post →", linking to `https://www.facebook.com/{facebook_post_id}`
+  (preferring the Graph API response's `post_id` over its `id` — `post_id` is what actually
+  resolves to a real timeline permalink).
+- **Deliberately not built:** a configurable message template (fixed title + trimmed excerpt +
+  permalink for now), a manual "post now" button for an already-published listing, and an
+  interactive test-connection/test-post button in Settings — none of these were asked for, and the
+  existing Stripe integration sets the precedent of not building a test button either.
+
+**Verified against the real dev environment, real Facebook API included — not just written**:
+`php -l` clean on every file touched. Confirmed the schema migration actually reaches
+already-existing tables, not just new ones (`SHOW COLUMNS` on `wp_cd_directory_types` and
+`wp_cd_listing_details` after bumping `CD_DB_VERSION`). Round-tripped the per-type checkbox through
+the real `CD_Directory_Types::handle_save()` code path (a simulated real form POST, nonce and all)
+in both directions. With Facebook left unconfigured — this dev environment's actual starting
+state, and what most real installs will be in until the owner adds credentials — published a real
+`cd_listing` and confirmed `debug.log` stayed empty and `facebook_post_id` stayed null: a true
+no-op, not just an assumption. Then, with fake-but-present credentials (so `is_configured()` is
+true), published a real listing and confirmed a genuine HTTP round trip to Facebook's actual Graph
+API happened — the failure was a real Facebook error (`"Invalid OAuth access token data."`), not a
+connection failure, proving the request/response/error-handling pipeline works end to end; the
+publish itself was unaffected either way. Separately confirmed the once-only guard: manually
+marked a listing as already-posted, republished it, and confirmed no second API call fired at all
+(no new log entry) and the existing `facebook_post_id` stayed untouched. **What this can't verify
+from here**: an actual post landing on a real Facebook Page, since that needs the owner's own real
+Page ID and Page Access Token, and running it would post to their real public Page — the owner's
+first real test, once configured, is the next real check, the same way Stripe's and Google Maps'
+own entries in this file already say for their live-credential boundaries.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on
