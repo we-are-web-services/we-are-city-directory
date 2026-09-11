@@ -136,11 +136,44 @@ class CD_Assets {
 			|| self::has_shortcode( 'cd_listings' )
 			|| self::has_shortcode( 'cd_submit_listing' )
 			|| self::has_shortcode( 'cd_my_subscription' )
-			|| self::has_shortcode( 'cd_login' );
+			|| self::has_shortcode( 'cd_login' )
+			// Both were real, pre-existing gaps here, unrelated to Divi — cd_events_calendar
+			// (Phase 9) and cd_featured_spotlight (Phase 19) were never added to this check, so
+			// either one embedded alone on an otherwise-plain page (not a directory-type
+			// singular/archive/taxonomy page) never triggered city-directory.css to load at all,
+			// rendering completely unstyled. Found while adding the Divi-tag awareness below.
+			|| self::has_shortcode( 'cd_events_calendar' )
+			|| self::has_shortcode( 'cd_featured_spotlight' );
 	}
+
+	/**
+	 * Divi's own module system stores a page built with a City Directory Divi module
+	 * (CD_Divi) as real shortcode syntax in post_content too, same as everything else here —
+	 * just under a different tag (cd_divi_listings, not cd_listings) since a Divi module is
+	 * itself registered as its own distinct WordPress shortcode. Every call site above still
+	 * checks only the plain tag; this method itself also checks that tag's Divi-module
+	 * equivalent, so a Divi-built page enqueues exactly the same assets a shortcode-built page
+	 * would, with no call site needing to know Divi exists at all.
+	 */
+	const DIVI_TAG_MAP = array(
+		'cd_search_form'        => 'cd_divi_search_form',
+		'cd_listings'           => 'cd_divi_listings',
+		'cd_submit_listing'     => 'cd_divi_submit_listing',
+		'cd_my_subscription'    => 'cd_divi_my_subscription',
+		'cd_login'              => 'cd_divi_login',
+		'cd_events_calendar'    => 'cd_divi_events_calendar',
+		'cd_featured_spotlight' => 'cd_divi_featured_spotlight',
+	);
 
 	protected static function has_shortcode( $tag ) {
 		global $post;
-		return $post instanceof WP_Post && has_shortcode( $post->post_content, $tag );
+		if ( ! $post instanceof WP_Post ) {
+			return false;
+		}
+		if ( has_shortcode( $post->post_content, $tag ) ) {
+			return true;
+		}
+		$divi_tag = self::DIVI_TAG_MAP[ $tag ] ?? null;
+		return $divi_tag && has_shortcode( $post->post_content, $divi_tag );
 	}
 }

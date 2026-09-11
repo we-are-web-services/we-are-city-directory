@@ -55,10 +55,10 @@ something ships without being fully checked out, remove an item once it's actual
   its opening button does not. The standalone "Shortcode Builder" admin page and the native
   Gutenberg blocks are what actually cover day-to-day use; see Phase 5 below for the full
   reasoning. Not a bug to fix so much as a realistic expectation to have about it.
-- **No real Divi module or Elementor widget integration.** The Shortcode Builder/Gutenberg blocks
-  help construct/insert this plugin's shortcodes, but there's no PHP class making a City Directory
-  widget/module appear natively inside Elementor's or Divi's own builder canvases — that would be
-  its own separate, page-builder-specific undertaking, not something this pass built.
+- ~~No real Divi module or Elementor widget integration.~~ **Closed for Divi, Phase 21** — the
+  owner confirmed Divi is the only page builder actually in use (this project is his alone), so
+  Elementor was deliberately never built. See Phase 21 below, including exactly what could and
+  couldn't be verified without a real Divi installation in the dev environment.
 - ~~`wp_die()` calls without an explicit HTTP status code, found across several earlier phases
   (`CD_Directory_Types`, `CD_Custom_Fields`, `CD_Packages`).~~ **Closed, Phase 8.** Every remaining
   bare `wp_die()` across the whole plugin now passes an explicit `response` (403 for
@@ -1608,6 +1608,91 @@ re-run alone didn't bring the WordPress/cli containers back up for reasons not f
 a local checkout of this repo** will hit the same "shows as inactive" moment after pulling this
 change and restarting their own dev environment — that's expected, not a bug, and the fix is the
 same one-line `wp plugin activate we-are-city-directory-plugin`.
+
+## Phase 21 — Native Divi Builder Modules (done, verification-limited — see below)
+
+Closes the "no real Divi module or Elementor widget integration" gap — the owner confirmed Divi
+is the only page builder he actually uses (this project is entirely his own), so this is scoped to
+Divi only; Elementor was deliberately never built, not just deferred alongside it. Before this,
+Divi could already *embed* this plugin's shortcodes (Divi's own generic "Code"/"Shortcode" module
+runs `do_shortcode()` like anything else that does), just without a native settings panel — the
+same jump the Gutenberg blocks (`CD_Blocks`, Phase 5) already made over raw shortcode text.
+
+- **`CD_Divi` (new) + `includes/divi-modules/` (7 new files)** — one real `ET_Builder_Module`
+  subclass per general-purpose, drop-anywhere shortcode: Listings, Search Form, Submit Listing,
+  Login, Featured Spotlight, My Subscription, Events Calendar. Registered the standard, documented
+  way (hook `et_builder_ready`, defensively re-check `class_exists('ET_Builder_Module')`, then
+  `require` and instantiate each module class — Divi's own `ET_Builder_Element` constructor is
+  what actually registers the module, and the real WordPress shortcode backing it, the moment it's
+  instantiated) — a complete no-op with zero output when Divi isn't installed/active, same
+  dependency-gates-the-feature convention as `CD_Recaptcha`/`CD_Stripe`/`CD_Geocoding`. Every
+  module's `render()` calls straight into the exact same public static method its shortcode
+  already calls (`CD_Search::render_listings()`, `CD_Login::render_form()`, etc.) — same
+  "can never drift apart" discipline `CD_Blocks`' own docblock already commits to for the
+  Gutenberg blocks. `$vb_support = 'on'` on every module, for live editing in Divi's front-end
+  Visual Builder, not just the legacy backend builder.
+- **Deliberately excluded**: `CD_Dynamic_Tags`' `cd_listing_*` shortcodes (the Gutenberg
+  "listing-tag" block's own real counterpart) — those are for building a custom single-listing
+  detail template one field at a time, a different use case from "drop a whole feature on any
+  page." Divi's own equivalent would be its Theme Builder's dynamic-content system, a separate,
+  not-yet-scoped integration.
+- **Directory Type fields reuse `CD_Directory_Types::select_options()`** (already shared by
+  `CD_Shortcode_Builder` and `CD_Blocks` "so both offer identical choices," per that method's own
+  docblock — this makes it a third consumer of the same one list, not a new one) via a small
+  `CD_Divi::post_type_field_options()` wrapper that adds the blank "use the plugin's own default"
+  option every `post_type` field elsewhere in this plugin already supports. `category` (Listings)
+  and `badge` (Featured Spotlight) stayed plain text fields taking a raw slug, matching the
+  shortcode's own interface exactly — a fully dynamic, post-type-dependent category dropdown would
+  need real JS wiring Divi's declarative field system doesn't give for free, judged not worth
+  building for a field used relatively rarely.
+- **A real, load-bearing gap found and fixed while building this, not just for Divi's benefit:**
+  `CD_Assets::should_load()`/`has_shortcode()` gate every piece of this plugin's CSS/JS
+  (`city-directory.css`, the map bundle, etc.) on `has_shortcode( $post->post_content, '<tag>' )`
+  — but since a Divi module is registered as its *own*, differently-named WordPress shortcode
+  (`cd_divi_listings`, not `cd_listings`), a page built entirely with Divi modules would never
+  match any of the existing checks at all, meaning **zero** plugin CSS/JS would load and every
+  Divi-built module would render completely unstyled. Fixed with a `DIVI_TAG_MAP` inside
+  `CD_Assets` and one small change to `has_shortcode()` itself — it now also checks a tag's
+  Divi-module equivalent, so every existing call site (the base CSS/map bundle, the Stripe
+  checkout/subscription scripts, the reCAPTCHA script) picked this up with **zero** call-site
+  changes, Divi-aware by construction. **While tracing this, found and fixed a second, entirely
+  separate pre-existing gap, unrelated to Divi**: `cd_events_calendar` (Phase 9) and
+  `cd_featured_spotlight` (Phase 19) were never added to `should_load()`'s own shortcode-tag list
+  in the first place — either one embedded alone on an otherwise-plain page (not a directory-type
+  singular/archive/taxonomy page, where the base CSS loads for an unrelated reason) has been
+  rendering completely unstyled since the day each was built, plain shortcode or not, Divi or not.
+  Both are now covered.
+- `CD_VERSION` bumped to `0.20.0` (a real new feature, not just a cache-bust — `CD_DB_VERSION`
+  stays at `12`, no schema change).
+
+**Verified against the real dev environment, with one real, stated limit this write-up won't
+paper over: this dev environment has no actual Divi installation, and Divi is a paid product this
+environment can't install on its own** (same category of gap as the still-open "no real Google
+Maps API key"/"no real Stripe test-mode keys" — see the top-of-file Known gaps list). What *was*
+verified for real, not just by inspection: `php -l` clean on every new/changed file; the plugin
+stays active with no fatal at the bumped version, with `ET_Builder_Module` confirmed absent and
+`CD_Divi` confirmed present — proving the no-op-when-Divi's-not-installed path genuinely does
+nothing rather than erroring. The `CD_Assets` fix was verified two ways against real WordPress
+posts, not simulated: real pages containing a plain `[cd_events_calendar]`/`[cd_featured_spotlight]`
+were confirmed (via real `curl` requests) to now load `city-directory.css`, where they previously
+wouldn't have. For the Divi-tag path specifically — which genuinely can't be exercised without
+Divi actually registering `cd_divi_*` as real shortcodes (confirmed directly: WordPress's own
+`has_shortcode()` only matches *already-registered* tags, not just bracket-text in a string, so a
+real page containing literal `[cd_divi_listings]` text shows `city-directory.css` *not* loading in
+this Divi-less environment — expected, not a bug) — the fix was still verified against the actual
+production `CD_Assets::has_shortcode()` method itself (via reflection, not a re-derived copy of
+the logic) by registering the same fake shortcodes Divi's own `ET_Builder_Element` constructor is
+documented to register the moment a module is instantiated, then re-checking real database-backed
+test pages: all five directory-type-bearing modules' Divi tags correctly resolved to their base
+tag afterward. All test pages/posts were deleted afterward, leaving no trace. **What this genuinely
+cannot verify from here, and needs the owner's own real Divi install to confirm**: that the field
+definitions (`get_fields()`/`get_settings_modal_toggles()`) actually render a working settings
+panel in Divi's real admin UI, that Visual Builder live-preview (`$vb_support = 'on'`) behaves as
+expected, and that each module's output looks and functions correctly once dropped on a real Divi
+page — none of that can be exercised without Divi itself. **First real check once Divi is
+installed on an actual site**: add each module to a page from Divi's own module list, confirm its
+Content-tab fields appear and work, and confirm the front end renders identically to the
+equivalent shortcode.
 
 ## Not yet built (later phases)
 
