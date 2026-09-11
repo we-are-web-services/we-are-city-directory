@@ -20,15 +20,25 @@ many directories from one install.
 companion theme, `themes/we-are-city-directory-theme` — a rebrand of Underscores (`_s`), chosen
 deliberately as a minimal, unstyled starting point rather than a from-scratch build or a themed
 premium theme. The idea: every city gets its own separate WordPress install (own database, own
-domain) cloning this exact repo, so the theme/plugin code stays identical across every city while
-everything that should differ per city — logo, colors, service area, the actual listings — lives
-only in that site's own database, never in git. The repo's top-level layout (`themes/`,
-`plugins/`) deliberately mirrors `wp-content/`'s own shape for exactly this reason: cloning the
-repo straight into a site's `wp-content/` directory needs no translation step. See README.md's
-"Multi-city deployment model" section for the full mechanism, including what's still unbuilt
-(there's no branding/logo/color mechanism yet — a real, named follow-up, not an oversight).
-Commit messages touching either half may (not required) prefix `theme:`/`plugin:` to keep
-`git log` scannable once both are changing regularly.
+domain), so the theme/plugin code stays identical across every city while everything that should
+differ per city — logo, colors, service area, the actual listings — lives only in that site's own
+database, never in git. Per-city branding (logo + one primary color) is real, not a gap — see
+Phase 20 in README.md. Commit messages touching either half may (not required) prefix
+`theme:`/`plugin:` to keep `git log` scannable once both are changing regularly.
+
+**Three GitHub repos, not one (as of Phase 23, 2026-09-11) — know this before assuming "the repo"
+means one thing.** `tigred24/we-are-city-directory` (this one) is the *only* place development
+actually happens — every commit, this file, and README.md's full phase-by-phase history live here
+permanently, and always will. `tigred24/we-are-city-directory-plugin` and
+`tigred24/we-are-city-directory-theme` are separate, lean, root-level mirrors that exist purely so
+each can be installed and update-checked by WordPress natively (via a vendored
+`YahnisElsts/plugin-update-checker`) — this library requires a plugin/theme's main file to sit at
+its watched repo's own root, which this monorepo's `themes/`/`plugins/` layout doesn't provide, so
+a straight clone of *this* repo can't be what WordPress checks for updates. Never develop directly
+against the two mirror repos — they're "publish" targets, synced from here (current subdirectory
+contents copied over, version bumped, pushed) when a change is ready to go live, not automatically
+on every commit. See README.md's "Multi-city deployment model" and Phase 23 for the full mechanism,
+including exactly what could and couldn't be verified without a real GitHub access token.
 
 ## Source of truth
 

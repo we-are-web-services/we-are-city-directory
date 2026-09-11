@@ -62,6 +62,7 @@ class CD_Admin_Settings {
 		register_setting( self::OPTION_GROUP, 'cd_recaptcha_site_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_recaptcha_secret_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_recaptcha_threshold', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_recaptcha_threshold' ), 'default' => 0.5 ) );
+		register_setting( self::OPTION_GROUP, 'cd_github_access_token', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_stripe_mode', array( 'sanitize_callback' => 'sanitize_text_field', 'default' => 'test' ) );
 		foreach ( array( 'test', 'live' ) as $mode ) {
 			register_setting( self::OPTION_GROUP, "cd_stripe_secret_key_{$mode}", array( 'sanitize_callback' => 'sanitize_text_field' ) );
@@ -77,6 +78,7 @@ class CD_Admin_Settings {
 		add_settings_section( 'cd_facebook', __( 'Facebook Auto-Post', 'city-directory' ), array( __CLASS__, 'section_facebook' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_recaptcha', __( 'reCAPTCHA', 'city-directory' ), array( __CLASS__, 'section_recaptcha' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_stripe', __( 'Stripe (Paid Packages)', 'city-directory' ), array( __CLASS__, 'section_stripe' ), self::PAGE_SLUG );
+		add_settings_section( 'cd_updates', __( 'Automatic Updates', 'city-directory' ), array( __CLASS__, 'section_updates' ), self::PAGE_SLUG );
 
 		add_settings_field(
 			'cd_primary_city',
@@ -244,6 +246,14 @@ class CD_Admin_Settings {
 				array( 'mode' => $mode )
 			);
 		}
+
+		add_settings_field(
+			'cd_github_access_token',
+			__( 'GitHub Access Token', 'city-directory' ),
+			array( __CLASS__, 'field_github_access_token' ),
+			self::PAGE_SLUG,
+			'cd_updates'
+		);
 	}
 
 	public static function sanitize_state( $value ) {
@@ -537,6 +547,26 @@ class CD_Admin_Settings {
 			'<input type="password" class="regular-text" autocomplete="off" name="%1$s" value="%2$s" placeholder="whsec_..." />',
 			esc_attr( $option ),
 			esc_attr( get_option( $option, '' ) )
+		);
+	}
+
+	/**
+	 * CD_Updates (city-directory.php) is what actually reads this option — this field just
+	 * gives the owner somewhere to paste the token, same "credentials gate the feature, stored
+	 * as a plain option, read where it's needed" convention as every other integration on this
+	 * page (Stripe, reCAPTCHA, Facebook, Google Maps).
+	 */
+	public static function section_updates() {
+		printf(
+			'<p class="description">%s</p>',
+			esc_html__( 'This plugin and the companion theme each check their own GitHub repository for updates (tigred24/we-are-city-directory-plugin and tigred24/we-are-city-directory-theme — lean mirrors kept in sync with the real development repo) and let you install them the same way as any WordPress.org plugin, right from the Plugins/Themes screen. Both repos are private, so a GitHub personal access token is required here for the check itself to work — generate a fine-grained token scoped to read-only access on just those two repositories (GitHub → Settings → Developer settings → Personal access tokens). The same token is used by both the plugin and the theme.', 'city-directory' )
+		);
+	}
+
+	public static function field_github_access_token() {
+		printf(
+			'<input type="password" class="regular-text" autocomplete="off" name="cd_github_access_token" value="%s" />',
+			esc_attr( get_option( 'cd_github_access_token', '' ) )
 		);
 	}
 

@@ -1746,6 +1746,75 @@ Gutenberg block's own Inspector dropdown and the Divi module's settings-panel fi
 limitation as Phase 21) haven't been clicked through by hand — only their compiled/registered
 output was confirmed correct.
 
+## Phase 23 — Native WordPress Update Notifications, and Splitting the Plugin/Theme into Their Own Repos (done)
+
+Owner question, direct: "how will updates be made live on the [test] website... isn't there a way
+to make the github repo notify wordpress themes and plugins when there's a new update available?"
+Confirmed this is exactly the same mechanism already proven working in the owner's own
+`gd-google-places-importer` plugin (checked its real, public source directly rather than assuming)
+— `YahnisElsts/plugin-update-checker` v5.7, vendored straight into the plugin, giving WordPress a
+real, native "Update Available" banner and one-click update sourced from GitHub instead of
+wordpress.org.
+
+- **A real blocker found before any of it was wired up, not discovered live**: this library
+  expects a plugin/theme's main file to sit at the *root* of the GitHub repo it watches (confirmed
+  directly in the vendored source — `getRemoteFile()` is called with `basename($pluginFile)`, no
+  path prefix, and the archive-download URL is a zipball of the *entire* repo at that ref) — a
+  method invented mid-build (`setSubdirectory()`) to work around `we-are-city-directory` being a
+  monorepo with the plugin and theme each nested a level down turned out not to exist at all.
+  Caught by grepping the real vendored library source before ever running the code, not by a
+  runtime crash.
+- **Resolution: split the deployable code into two new repos**, `we-are-city-directory-plugin` and
+  `we-are-city-directory-theme` — each a lean, root-level mirror of just that piece, matching
+  `gd-google-places-importer`'s own shape exactly. **This repo stays the real development home**:
+  every future commit, the full phase-by-phase history, and this README/CLAUDE.md all continue to
+  live and get edited here exactly as before — nothing about day-to-day work changes. The two new
+  repos are "publish" targets, synced from here (current subdirectory contents copied over,
+  version bumped, pushed) whenever a change is actually ready to go live on real sites, not on
+  every small commit — the same way most projects don't auto-deploy every commit straight to
+  production. Both created with **fresh git history** (not preserved/filtered from this repo's own
+  history) — a deliberate choice, not a limitation: the real narrative record for this whole
+  project has always lived in README/CLAUDE.md prose, not in individual commit messages, and that
+  stays fully intact here regardless of what the two mirrors' own git logs look like. Each mirror
+  got its own single initial commit plus a short `README.md` pointing back here for full context.
+- **`YahnisElsts/plugin-update-checker` v5.7 vendored into both** `plugins/we-are-city-directory-plugin/vendor/plugin-update-checker/`
+  and `themes/we-are-city-directory-theme/vendor/plugin-update-checker/` — two independent copies
+  (not shared/symlinked), which is the library's own intended, supported usage for exactly this
+  "bundled into more than one thing active on the same site" case: every one of its class
+  declarations is wrapped in `class_exists(..., false)` guards specifically so two copies (even
+  different versions) can coexist without a redeclaration fatal. Confirmed this holds for real —
+  the dev site boots clean with both the plugin's and the theme's own copies loading simultaneously.
+- **Wired into `city-directory.php` and `functions.php`** (`PucFactory::buildUpdateChecker()`,
+  `setBranch('main')`), each pointed at its own new distribution repo (**not** the combined dev
+  repo — that's the one thing that had to differ from `gd-google-places-importer`'s setup, since
+  this library only ever watches one specific repo per instance). Both repos are private, so a
+  GitHub personal access token is required for the check to actually succeed — added a new
+  **Settings → Automatic Updates** field (`cd_github_access_token`, plain WP option, `type=password`
+  input, same convention as every other credential on this page) that both the plugin's and the
+  theme's update checker read; the theme's own `functions.php` reads this same
+  plugin-defined option directly (`get_option('cd_github_access_token')`) rather than duplicating a
+  second settings field, since it's genuinely one shared credential for one owner across both
+  private repos.
+
+**Verified against the real dev environment, with the same honest limit this project has already
+applied to Stripe/Maps/reCAPTCHA/Divi**: no real GitHub personal access token exists in this
+environment (can't be generated without the owner's own GitHub account), so the actual
+authenticated "does WordPress correctly detect and offer a real update" round trip is unverified
+from here. What *was* verified for real: `php -l` clean on every changed file; the dev site boots
+with no fatal with both plugins' PUC copies loaded simultaneously, confirming the
+class-redeclaration-safety claim rather than just trusting the library's own docs; the new Settings
+section/field render correctly via a direct function call; both `we-are-city-directory-plugin` and
+`we-are-city-directory-theme` were confirmed to genuinely exist and hold real, correctly-rooted
+content (`city-directory.php`/`style.css` at repo root, matching what the update checker expects)
+via `git ls-remote` and the GitHub Contents API — a request for `city-directory.php` at each new
+repo's root correctly returns a clean `404 Not Found` (the *expected* response for an
+unauthenticated request against a real, existing *private* repo, not a malformed-path or
+repo-doesn't-exist error), confirming the request shape the update checker will make is exactly
+right and the only missing piece is the access token. **First real check once a token is added**:
+paste a GitHub personal access token (scoped read-only to just these two repos) into Settings →
+Automatic Updates, then confirm both the Plugins and Themes screens actually show an update
+notification the next time either repo's `Version` is bumped past what's installed.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on
@@ -1810,20 +1879,32 @@ the owner before any of it was built:
   scope" at the top of this file) at all; it's a *deployment* strategy for running many
   independent single-city directories off one shared codebase, not a change to what any one
   install does.
-- **This repo is that shared codebase.** Its top-level layout (`themes/`, `plugins/`) mirrors
-  `wp-content/`'s own shape on purpose, so it can be cloned directly into a site's `wp-content/`
-  directory with no translation step — either at first install (`wp core download
-  --skip-content` leaves `wp-content/` not yet created, so `git clone <repo> wp-content` just
-  works with nothing to conflict), or adopted into an already-running site's existing
-  `wp-content/` via `git init && git remote add origin <repo> && git fetch && git reset --hard
-  origin/main`.
-- **Updating every city** means `git pull` inside that same `wp-content/` directory on each
-  server — deliberately manual for now (one `git pull` per city, run by hand) rather than
-  building real CI/CD, until there are enough cities that this becomes genuinely painful. A
-  schema/option change on the plugin side still needs the same backward-compatible migration
-  discipline `CD_DB::maybe_upgrade()` already follows (see Architecture) — a `git pull` never
-  touches the database, so an update that isn't safely migratable would still need one regardless
-  of how it's deployed.
+- **This repo is that shared codebase's real development home** — every commit, the full history,
+  and this README/CLAUDE.md all live here, and always will (see Phase 23 below for why splitting
+  the actual *code* into two separate repos didn't change this). Its top-level layout (`themes/`,
+  `plugins/`) mirrors `wp-content/`'s own shape on purpose, so it can still be cloned directly into
+  a site's `wp-content/` directory with no translation step if you ever want to — either at first
+  install (`wp core download --skip-content` leaves `wp-content/` not yet created, so
+  `git clone <repo> wp-content` just works with nothing to conflict), or adopted into an
+  already-running site's existing `wp-content/` via `git init && git remote add origin <repo> &&
+  git fetch && git reset --hard origin/main`. **As of Phase 23, this is no longer the recommended
+  way to stand up a new city's actual live site** — that's now installing
+  `we-are-city-directory-plugin`/`we-are-city-directory-theme` normally (upload the zip, or clone
+  each into its own `wp-content/plugins/`\`themes/` folder), which is what lets WordPress's native
+  updater find and update them; a whole-repo clone still works fine, it just won't self-update the
+  way a real install does.
+- ~~Updating every city means `git pull` inside that same `wp-content/` directory on each server
+  — deliberately manual for now, rather than building real CI/CD, until there are enough cities
+  that this becomes genuinely painful.~~ **Superseded, Phase 23.** Each city's plugin and theme
+  now show a real, native "Update Available" notice in wp-admin and update with one click, the
+  same as anything hosted on WordPress.org — see Phase 23 below for the full mechanism (two lean
+  distribution repos, `we-are-city-directory-plugin`/`we-are-city-directory-theme`, kept in sync
+  from this repo). `git pull` inside `wp-content/` still works exactly as before as a fallback —
+  nothing about that path changed — but is no longer the primary way a city is expected to update.
+  A schema/option change on the plugin side still needs the same backward-compatible migration
+  discipline `CD_DB::maybe_upgrade()` already follows (see Architecture) regardless of which update
+  path is used — neither a `git pull` nor WordPress's own plugin/theme updater touches the
+  database.
 - **Everything that should differ per city — logo, colors, service area, the actual listings —
   lives only in that site's own WordPress database, never in this repo.** `wp-content/uploads/`
   is git-ignored for exactly this reason (see `.gitignore` and `.wp-env.json`'s `uploads` mapping

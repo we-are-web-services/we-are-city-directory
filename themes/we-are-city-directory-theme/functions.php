@@ -13,6 +13,30 @@ if ( ! defined( 'WE_ARE_CITY_DIRECTORY_THEME_VERSION' ) ) {
 }
 
 /**
+ * Native "Update Available" notices + one-click updates straight from GitHub, sourced from this
+ * theme's own style.css Version header on the main branch — same mechanism, same reasoning, and
+ * the same we-are-city-directory-plugin/we-are-city-directory split as the companion plugin's own
+ * copy of this (see city-directory.php's matching comment for the full "why a separate mirror
+ * repo, not the monorepo" explanation). Points at we-are-city-directory-theme, a lean root-level
+ * mirror of just this theme. The GitHub access token (Settings → City Directory → Automatic
+ * Updates, a plugin-owned option) is shared with the plugin's own update checker rather than
+ * duplicating that field here — this repo is private either way, so the theme's own check is a
+ * silent no-op whenever the plugin isn't active/configured to provide one.
+ */
+require_once get_template_directory() . '/vendor/plugin-update-checker/load-v5p7.php';
+$cd_theme_update_checker = YahnisElsts\PluginUpdateChecker\v5\PucFactory::buildUpdateChecker(
+	'https://github.com/tigred24/we-are-city-directory-theme/',
+	__FILE__,
+	'we-are-city-directory-theme'
+);
+$cd_theme_update_checker->setBranch( 'main' );
+$cd_theme_github_token = get_option( 'cd_github_access_token' );
+if ( $cd_theme_github_token ) {
+	$cd_theme_update_checker->setAuthentication( $cd_theme_github_token );
+}
+unset( $cd_theme_update_checker, $cd_theme_github_token );
+
+/**
  * Sets up theme defaults and registers support for various WordPress features.
  *
  * Note that this function is hooked into the after_setup_theme hook, which

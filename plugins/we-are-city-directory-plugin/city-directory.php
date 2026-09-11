@@ -19,6 +19,33 @@ define( 'CD_PLUGIN_FILE', __FILE__ );
 define( 'CD_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CD_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 
+// Native "Update Available" notices + one-click updates straight from GitHub, sourced from this
+// plugin's own Version header on the main branch — no separate "cut a release" step needed on the
+// distribution repo's own end, this just watches for the same Version bump every real change
+// already makes. Points at we-are-city-directory-plugin (a lean, root-level mirror of just this
+// plugin, kept in sync from the real dev repo, we-are-city-directory — see that repo's README for
+// why) rather than the combined dev repo itself: this library expects a plugin's main file to sit
+// at the watched repo's own root, which is only true of the mirror, not the monorepo this file is
+// actually edited in. The vendored library (YahnisElsts/plugin-update-checker) is the de facto
+// standard for this on custom/non-.org plugins; also used as-is (same version) in this owner's own
+// gd-google-places-importer plugin, which needed none of this repo-split complexity since that
+// plugin already lives alone in its own repo.
+// The repo is private, so a personal access token (Settings → Automatic Updates) is required for
+// the check itself to succeed — silently does nothing useful without one, same
+// credentials-gate-the-feature convention as Stripe/reCAPTCHA/Facebook/Google Maps above.
+require_once CD_PLUGIN_DIR . 'vendor/plugin-update-checker/load-v5p7.php';
+$cd_update_checker = YahnisElsts\PluginUpdateChecker\v5\PucFactory::buildUpdateChecker(
+	'https://github.com/tigred24/we-are-city-directory-plugin/',
+	__FILE__,
+	'we-are-city-directory-plugin'
+);
+$cd_update_checker->setBranch( 'main' );
+$cd_github_token = get_option( 'cd_github_access_token' );
+if ( $cd_github_token ) {
+	$cd_update_checker->setAuthentication( $cd_github_token );
+}
+unset( $cd_update_checker, $cd_github_token );
+
 require_once CD_PLUGIN_DIR . 'includes/class-cd-custom-fields.php';
 require_once CD_PLUGIN_DIR . 'includes/class-cd-directory-types.php';
 require_once CD_PLUGIN_DIR . 'includes/class-cd-db.php';
