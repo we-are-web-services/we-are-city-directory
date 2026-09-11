@@ -120,7 +120,7 @@
 	cursor: pointer;
 }
 .cd-package-option:has(input:checked) {
-	border-color: #185fa5;
+	border-color: var(--cd-primary-color, #185fa5);
 	background: #f0f6fc;
 }
 .cd-package-option .description {
@@ -151,7 +151,7 @@
 	padding: 10px 20px;
 	border-radius: 4px;
 	border: none;
-	background: #185fa5;
+	background: var(--cd-primary-color, #185fa5);
 	color: #fff;
 	cursor: pointer;
 }
@@ -200,7 +200,7 @@
 	display: inline-block;
 	padding: 6px 14px;
 	border-radius: 4px;
-	background: #185fa5;
+	background: var(--cd-primary-color, #185fa5);
 	color: #fff;
 	text-decoration: none;
 }
@@ -229,14 +229,14 @@
 .cd-search-form button {
 	padding: 8px 16px;
 	border-radius: 4px;
-	border: 1px solid #185fa5;
-	background: #185fa5;
+	border: 1px solid var(--cd-primary-color, #185fa5);
+	background: var(--cd-primary-color, #185fa5);
 	color: #fff;
 	cursor: pointer;
 }
 .cd-search-form button.cd-use-location {
 	background: #fff;
-	color: #185fa5;
+	color: var(--cd-primary-color, #185fa5);
 }
 .cd-search-field {
 	display: inline-flex;
@@ -278,8 +278,11 @@
 	cursor: pointer;
 }
 .cd-view-toggle-btn.active {
-	background: #1a73e8;
-	border-color: #1a73e8;
+	/* Was a one-off #1a73e8 (Google blue), inconsistent with every other primary-action color in
+	   this file (#185fa5) — consolidated onto the same var(--cd-primary-color) so both this and
+	   the CSV/submit-button/link blues genuinely move together as one brand color. */
+	background: var(--cd-primary-color, #185fa5);
+	border-color: var(--cd-primary-color, #185fa5);
 	color: #fff;
 }
 
@@ -448,7 +451,7 @@
 	padding: 10px 20px;
 	border-radius: 4px;
 	border: none;
-	background: #185fa5;
+	background: var(--cd-primary-color, #185fa5);
 	color: #fff;
 	cursor: pointer;
 }
@@ -514,7 +517,7 @@
 	padding: 8px 16px;
 	border-radius: 4px;
 	border: none;
-	background: #185fa5;
+	background: var(--cd-primary-color, #185fa5);
 	color: #fff;
 	cursor: pointer;
 }
@@ -531,7 +534,7 @@
 }
 .cd-event-details {
 	font-weight: 600;
-	color: #185fa5;
+	color: var(--cd-primary-color, #185fa5);
 }
 
 .cd-events-calendar {
@@ -576,7 +579,7 @@
 }
 .cd-calendar-event {
 	display: block;
-	background: #185fa5;
+	background: var(--cd-primary-color, #185fa5);
 	color: #fff;
 	border-radius: 3px;
 	padding: 2px 4px;

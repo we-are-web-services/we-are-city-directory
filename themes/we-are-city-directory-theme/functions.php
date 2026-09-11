@@ -9,7 +9,7 @@
 
 if ( ! defined( 'WE_ARE_CITY_DIRECTORY_THEME_VERSION' ) ) {
 	// Replace the version number of the theme on each release.
-	define( 'WE_ARE_CITY_DIRECTORY_THEME_VERSION', '1.0.0' );
+	define( 'WE_ARE_CITY_DIRECTORY_THEME_VERSION', '1.0.1' );
 }
 
 /**
@@ -168,6 +168,13 @@ require get_template_directory() . '/inc/template-functions.php';
  * Customizer additions.
  */
 require get_template_directory() . '/inc/customizer.php';
+
+/**
+ * Per-city branding: one Customizer color that recolors this theme's links and the City
+ * Directory plugin's own buttons/highlights together — see README's "Multi-city deployment
+ * model" for why this exists.
+ */
+require get_template_directory() . '/inc/branding.php';
 
 /**
  * Load Jetpack compatibility file.

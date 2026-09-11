@@ -1519,6 +1519,69 @@ app-nav tab bar, and the homepage hero have only been confirmed by code tracing 
 --check`, not by actually clicking through them — same standing gap as every other phase (see the
 top-of-file note).
 
+## Phase 20 — Per-City Branding: Primary Color (done)
+
+Closes the "no actual mechanism yet for setting a per-city logo or color scheme" gap the
+Multi-city deployment model section named as a real, open follow-up when the companion theme was
+first scaffolded. Split into two questions before building, since only one of them turned out to
+need any new code: **logo** needed nothing at all — the theme already ships `_s`'s stock
+`add_theme_support('custom-logo')` (`functions.php`) with `the_custom_logo()` already called in
+`header.php`'s site-branding block, so WordPress's own native Customizer → Site Identity → Logo
+already covers a per-city logo completely; that was just never recognized as already satisfying
+the gap. **Color** genuinely needed building.
+
+- **One new Customizer control, "City Directory Branding" → Primary/Brand Color**
+  (`themes/we-are-city-directory-theme/inc/branding.php`, new — following the theme's existing
+  `inc/*.php`-per-concern convention rather than growing the pre-existing `inc/customizer.php`).
+  A single `cd_primary_color` setting (`WP_Customize_Color_Control`, sanitized via
+  `sanitize_hex_color`), output via `wp_head` as one CSS custom property:
+  `:root{--cd-primary-color:<hex>;}`. Deliberately no default hex on the setting itself — an
+  unset/blank value means nothing is output at all, so every existing install (or a fresh one
+  where the owner hasn't touched this yet) keeps its exact current colors unchanged, matching this
+  plugin's standing "existing behavior unchanged until explicitly configured" convention
+  (`CD_Recaptcha::is_configured()`, `CD_Badges`'s boost flag, etc.). Re-validated with a plain hex
+  regex at output time too, not just trusting `sanitize_hex_color()` at save time — same
+  defense-in-depth already applied to the reCAPTCHA threshold's own clamping filter.
+- **Both this theme's `style.css` and the City Directory plugin's own `city-directory.css` read
+  the same variable**, each with its own historical color as the `var()` fallback — so the two
+  stylesheets converge to one shared brand color the moment a city sets it, but a city that never
+  does sees zero visual change from before this phase. Theme: the site's base link color
+  (`a { color: var(--cd-primary-color, #4169e1); }` — `_s`'s stock royalblue default;
+  `:visited`/`:hover` left as plain theme defaults rather than trying to derive a whole
+  hover/visited palette from one brand color). Plugin: every "primary action" blue across
+  `city-directory.css` — buttons, active states, borders on the search form, packages, and view
+  toggle — twelve occurrences. **A real, harmless inconsistency found and fixed along the way**:
+  those twelve occurrences were actually two slightly different blues left over from different
+  build phases (`#185fa5` dominant everywhere, `#1a73e8` on just the grid/list view-toggle's
+  active state from Phase 19) — consolidated onto one shared fallback (`#185fa5`) so the whole
+  plugin now has one consistent default brand color even before a city sets anything, not just a
+  shared variable name pointing at two different literal defaults. Deliberately **not** touched:
+  the star-rating orange, and the success/error greens/reds — those are semantic status colors,
+  not brand identity, and remapping them would be a real behavior/meaning change, not a
+  consolidation.
+- `CD_VERSION` bumped to `0.19.1` (cache-bust for the changed `city-directory.css` — no schema
+  change, so `CD_DB_VERSION` stays at `12`); the theme's own version (`style.css` header +
+  `WE_ARE_CITY_DIRECTORY_THEME_VERSION`) bumped to `1.0.1` for the same reason.
+
+**Verified against the real dev environment**: `php -l` clean on every changed/new PHP file;
+plugin/theme still active with no fatal at the bumped versions after adding the new
+`inc/branding.php` require. The Customizer control itself was verified by bootstrapping a real
+`WP_Customize_Manager` (`register_controls()` then firing `customize_register`, matching how core
+actually initializes it) via `wp eval-file`, confirming the setting and a genuine
+`WP_Customize_Color_Control` instance are both registered. The CSS-variable output was verified
+against a **real HTTP request** (`curl` against the running dev site, not just `wp eval-file`):
+unset renders no `<style id="cd-branding-vars">` tag at all; `wp theme mod set cd_primary_color
+"#ff5500"` makes it appear on the real homepage response with the exact value; removing the mod
+makes it disappear again; the plugin's own `city-directory.css`, fetched live over HTTP, confirmed
+serving the new `var(--cd-primary-color, #185fa5)` rules; the listings archive page still returns
+a real `200`. A non-hex value was also confirmed to render nothing rather than broken CSS (defense
+in depth), and `sanitize_hex_color()` itself confirmed to reject it the way the real Customizer
+save path would. All test theme_mods removed afterward — the real dev environment is left exactly
+as it was. **What this can't verify from here**: no real browser, so the Customizer's own color-
+picker UI and live front-end appearance have only been confirmed via `curl`/`wp-cli`, not by
+actually opening Appearance → Customize and picking a color by hand — same standing gap as every
+other phase.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on
@@ -1601,11 +1664,12 @@ the owner before any of it was built:
   lives only in that site's own WordPress database, never in this repo.** `wp-content/uploads/`
   is git-ignored for exactly this reason (see `.gitignore` and `.wp-env.json`'s `uploads` mapping
   for the local-dev equivalent).
-- **Not yet built, a real open follow-up, not an oversight:** there's no actual mechanism yet for
-  setting a per-city logo or color scheme — neither a WordPress Customizer integration on the
-  theme side nor a "Branding" section on the plugin's own Settings page (which already has
-  precedent for owner-configurable colors, see the Map Marker Clustering settings in Phase 16).
-  Whichever way this goes is a real decision for whenever it's actually built, not decided here.
+- ~~Not yet built: no actual mechanism yet for setting a per-city logo or color scheme.~~
+  **Closed, Phase 20.** The logo half needed no new code at all — `_s`'s stock
+  `add_theme_support('custom-logo')` already covers it via Customizer's native Site Identity
+  panel. Color got a real, new Customizer → City Directory Branding → Primary/Brand Color
+  control, driving one CSS custom property both this theme's and the plugin's own stylesheets now
+  read. See Phase 20 below for the full mechanism.
 
 ## Shortcodes
 

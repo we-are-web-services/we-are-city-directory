@@ -4,7 +4,7 @@ Theme URI: https://github.com/tigred24/we-are-city-directory
 Author: We Are City Hubs
 Author URI:
 Description: The companion starter theme for the We Are City Directory plugin's multi-city site template. Based on Underscores (_s).
-Version: 1.0.0
+Version: 1.0.1
 Tested up to: 5.4
 Requires PHP: 5.6
 License: GNU General Public License v2 or later
@@ -533,7 +533,11 @@ table {
 /* Links
 --------------------------------------------- */
 a {
-	color: #4169e1;
+	/* --cd-primary-color is set by Customizer > City Directory Branding (inc/branding.php) —
+	   a city that never sets one keeps this exact stock Underscores blue unchanged. Only the
+	   base link color is tied to it, not :visited/:hover below — those stay plain theme defaults
+	   rather than trying to derive a whole hover/visited palette from one brand color. */
+	color: var(--cd-primary-color, #4169e1);
 }
 
 a:visited {
