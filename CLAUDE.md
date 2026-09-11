@@ -5,9 +5,9 @@ This file provides guidance to Claude Code when working in this repository.
 ## What this is
 
 A GeoDirectory-style WordPress listing directory (business/non-profit listings with map + radius
-search, reviews, paid packages, events, etc.), built as a plugin — `plugins/city-directory` — not
+search, reviews, paid packages, events, etc.), built as a plugin — `plugins/we-are-city-directory-plugin` — not
 a theme, so it works with any theme via template overrides. That's still true of the plugin
-itself: nothing in `plugins/city-directory` depends on the theme described below.
+itself: nothing in `plugins/we-are-city-directory-plugin` depends on the theme described below.
 
 **Product scope, stated directly by the owner:** single-city, single-website only — one
 deployment per city. **Franchise/multi-location mode is explicitly ruled out, not deferred.**
@@ -16,7 +16,7 @@ directory (richer per-listing data, better local discovery/search) over breadth 
 many directories from one install.
 
 **This repo is also the site template for that "one deployment per city" model (added Phase
-18-adjacent, 2026-09-10).** It holds both the plugin (`plugins/city-directory`) and a first-party
+18-adjacent, 2026-09-10).** It holds both the plugin (`plugins/we-are-city-directory-plugin`) and a first-party
 companion theme, `themes/we-are-city-directory-theme` — a rebrand of Underscores (`_s`), chosen
 deliberately as a minimal, unstyled starting point rather than a from-scratch build or a themed
 premium theme. The idea: every city gets its own separate WordPress install (own database, own
@@ -43,14 +43,14 @@ deleting it, matching the convention already used throughout.
 
 ## Architecture
 
-- Plugin root: `plugins/city-directory/`. PHP classes live in `includes/`, one per concern
+- Plugin root: `plugins/we-are-city-directory-plugin/`. PHP classes live in `includes/`, one per concern
   (`class-cd-*.php` → `CD_*`), loaded via explicit `require_once` in `city-directory.php`.
 - Structured/searchable listing data (address, phone, hours, price range, ratings cache) lives in
   a dedicated table, `wp_cd_listing_details` — **not** postmeta. This is deliberate: indexed
   radius/distance search needs real columns, not a meta key/value join.
 - Reviews reuse WordPress's native comment system (not a separate table) — comment meta
   (`cd_rating`) plus cached `rating_avg`/`rating_count` columns on `wp_cd_listing_details`.
-- Block editor source: `plugins/city-directory/src/blocks/*`, compiled via `@wordpress/scripts`
+- Block editor source: `plugins/we-are-city-directory-plugin/src/blocks/*`, compiled via `@wordpress/scripts`
   to `build/`. `CD_Blocks` registers whatever it finds in `build/` and no-ops gracefully if the
   build hasn't been run yet — block work requires a separate `npm run build` in that subfolder.
 - Bump `CD_VERSION`/`CD_DB_VERSION` in `city-directory.php`'s header when shipping a schema or
@@ -67,11 +67,11 @@ npm run db -- <sql>            # run a raw DB query inside the container
 npm stop          # stop containers, keep data
 npm run destroy   # wipe the environment entirely
 ```
-After first boot: `npm run cli -- plugin activate city-directory` and `npm run cli -- theme
+After first boot: `npm run cli -- plugin activate we-are-city-directory-plugin` and `npm run cli -- theme
 activate we-are-city-directory-theme`, then in **Listings → Settings**, add a Google Maps API key
 (Geocoding API + Maps JavaScript API + Places API).
 
-Block editor source, from `plugins/city-directory/`:
+Block editor source, from `plugins/we-are-city-directory-plugin/`:
 ```bash
 npm install
 npm run build     # compiles src/blocks -> build/blocks (one-shot)

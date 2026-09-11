@@ -4,8 +4,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Registers the native Gutenberg blocks compiled from src/blocks (see plugins/city-directory/
- * package.json — run `npm install && npm run build` there to produce build/blocks). Each
+ * Registers the native Gutenberg blocks compiled from src/blocks (see
+ * plugins/we-are-city-directory-plugin/package.json — run `npm install && npm run build` there
+ * to produce build/blocks). Each
  * block's own render.php calls the exact same PHP the equivalent shortcode already calls
  * (CD_Search::render_listings(), etc.), so the block and its shortcode can never drift apart
  * in behavior — the block is just a friendlier way to configure the same thing, with a real

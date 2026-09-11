@@ -1,6 +1,6 @@
 # We Are City Directory
 
-A GeoDirectory-style WordPress listing directory, built as a plugin (`plugins/city-directory`)
+A GeoDirectory-style WordPress listing directory, built as a plugin (`plugins/we-are-city-directory-plugin`)
 rather than a theme, so it works with any theme via template overrides — same pattern GeoDirectory
 itself uses.
 
@@ -390,10 +390,10 @@ existed), a visual shortcode-builder tool, and real native Gutenberg blocks.
   `@wordpress/server-side-render`, which calls the block's own `render.php` through the standard
   `wp/v2/block-renderer` REST route — the *exact* same PHP the equivalent shortcode already calls
   (`CD_Search::render_listings()`, etc.), so the block and its shortcode can never behave
-  differently. New tooling this phase: `plugins/city-directory/package.json` (a separate npm
+  differently. New tooling this phase: `plugins/we-are-city-directory-plugin/package.json` (a separate npm
   project, deliberately not merged into the repo-root one, since the root's is specifically for
   the *local dev environment* via wp-env, not the plugin's own build needs — a real deployment of
-  this plugin is just the `plugins/city-directory` folder, independent of this repo's dev tooling)
+  this plugin is just the `plugins/we-are-city-directory-plugin` folder, independent of this repo's dev tooling)
   with `@wordpress/scripts` as its one devDependency. Run `npm install && npm run build` inside
   that directory to compile `src/blocks/*` into `build/blocks/*` — `CD_Blocks::register()` no-ops
   gracefully (not fatally) if `build/blocks` doesn't exist yet, so the plugin's shortcodes keep
@@ -1582,6 +1582,33 @@ picker UI and live front-end appearance have only been confirmed via `curl`/`wp-
 actually opening Appearance → Customize and picking a color by hand — same standing gap as every
 other phase.
 
+**Housekeeping, 2026-09-11: the plugin folder was renamed `plugins/city-directory` →
+`plugins/we-are-city-directory-plugin`**, matching the repo's own name (the owner noticed the
+mismatch on GitHub). A `git mv` (tracked as a clean rename, not add+delete), a matching update to
+`.wp-env.json`'s `plugins` entry, and a sweep of every `plugins/city-directory` path reference in
+this file and CLAUDE.md — nothing inside the plugin's own code hardcoded that path except one
+docblock comment (`CD_Blocks`), also fixed. **Deliberately not renamed**: the plugin's main file
+(`city-directory.php` — a folder name and main file name don't need to match in WordPress, and
+many real plugins differ), its `Text Domain` (`city-directory`), `CD_*` class names, `cd_*`
+shortcodes/table names, and its own dev-tooling `package.json` `name` field — none of those were
+what was asked, and touching them would mean rewriting hundreds of unrelated strings for a
+purely cosmetic mismatch. **A real operational consequence, not just a path change:** WordPress
+identifies an active plugin by its folder+file path, so this rename made the dev site's copy show
+up as a brand-new, *inactive* plugin the moment the folder changed — confirmed via `wp plugin
+list` right after restarting the dev environment (`we-are-city-directory-plugin`, `inactive`,
+still correctly at version `0.19.1`) and fixed with one `wp plugin activate
+we-are-city-directory-plugin`. Verified safe before and after: `dbDelta()`-based table creation is
+idempotent by design, and `cd_db_version` read back as `12` (unchanged) after reactivation — no
+migration re-ran, confirming this was purely a re-registration, not a fresh install. All of
+`wp_cd_custom_fields`/`wp_cd_directory_types`/`wp_cd_subscriptions`/`wp_cd_verification_tokens`'s
+existing real row counts were confirmed unchanged before and after. The dev environment itself
+needed a full stop/start to pick up the new mount path from `.wp-env.json` (a plain `wp-env start`
+re-run alone didn't bring the WordPress/cli containers back up for reasons not fully chased down —
+`docker compose up -d wordpress cli` against the regenerated compose file did). **Anyone else with
+a local checkout of this repo** will hit the same "shows as inactive" moment after pulling this
+change and restarting their own dev environment — that's expected, not a bug, and the fix is the
+same one-line `wp plugin activate we-are-city-directory-plugin`.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on
@@ -1619,7 +1646,7 @@ release; check the current one at https://api.wordpress.org/core/stable-check/1.
 ```bash
 npm install
 npm start        # boots WordPress + MySQL in Docker via @wordpress/env, http://localhost:8888
-npm run cli -- plugin activate city-directory
+npm run cli -- plugin activate we-are-city-directory-plugin
 npm run cli -- theme activate we-are-city-directory-theme
 ```
 
