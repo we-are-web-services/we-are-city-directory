@@ -73,4 +73,23 @@ class CD_Divi {
 		}
 		return $options;
 	}
+
+	/**
+	 * The same four sort values CD_Search::query()'s own orderby branches and the
+	 * [cd_search_form] Sort dropdown already use — "Highest Rated" only offered when Reviews &
+	 * Ratings is actually on, matching that dropdown's own conditional.
+	 *
+	 * @return array<string, string> value => label.
+	 */
+	public static function orderby_field_options() {
+		$options = array(
+			''       => esc_html__( 'Newest', 'city-directory' ),
+			'title'  => esc_html__( 'Alphabetical (A-Z)', 'city-directory' ),
+			'random' => esc_html__( 'Random', 'city-directory' ),
+		);
+		if ( CD_Reviews::enabled() ) {
+			$options['rating'] = esc_html__( 'Highest Rated', 'city-directory' );
+		}
+		return $options;
+	}
 }

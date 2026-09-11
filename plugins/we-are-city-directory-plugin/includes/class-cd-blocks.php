@@ -45,8 +45,9 @@ class CD_Blocks {
 		wp_add_inline_script(
 			'wp-blocks',
 			'window.cdBlocksData = ' . wp_json_encode( array(
-				'postTypes'    => CD_Directory_Types::select_options(),
-				'fieldsByType' => CD_Custom_Fields::fields_by_type(),
+				'postTypes'      => CD_Directory_Types::select_options(),
+				'fieldsByType'   => CD_Custom_Fields::fields_by_type(),
+				'reviewsEnabled' => CD_Reviews::enabled(),
 			) ) . ';',
 			'before'
 		);

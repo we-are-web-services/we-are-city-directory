@@ -8,7 +8,8 @@
 	"description": "The map + grid of listings for a directory type — same as the [cd_listings] shortcode.",
 	"attributes": {
 		"postType": { "type": "string", "default": "" },
-		"category": { "type": "string", "default": "" }
+		"category": { "type": "string", "default": "" },
+		"orderby": { "type": "string", "default": "" }
 	},
 	"supports": { "html": false },
 	"textdomain": "city-directory",

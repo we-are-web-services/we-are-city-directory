@@ -209,7 +209,7 @@ class CD_Search {
 	}
 
 	public static function render_listings( $atts ) {
-		$atts      = shortcode_atts( array( 'category' => '', 'post_type' => '' ), (array) $atts );
+		$atts      = shortcode_atts( array( 'category' => '', 'post_type' => '', 'orderby' => '' ), (array) $atts );
 		$post_type = $atts['post_type'] && CD_Directory_Types::get( $atts['post_type'] )
 			? $atts['post_type']
 			: CD_Directory_Types::default_post_type();
@@ -223,7 +223,11 @@ class CD_Search {
 			'lat'       => isset( $_GET['cd_lat'] ) ? (float) $_GET['cd_lat'] : null,
 			'lng'       => isset( $_GET['cd_lng'] ) ? (float) $_GET['cd_lng'] : null,
 			'radius_km' => isset( $_GET['cd_radius'] ) ? (int) $_GET['cd_radius'] : null,
-			'orderby'   => sanitize_text_field( $_GET['cd_orderby'] ?? '' ),
+			// Same "$_GET wins if present, otherwise fall back to this display's own configured
+			// value" precedence as category above — a paired [cd_search_form]'s Sort dropdown
+			// (or a hand-typed ?cd_orderby=) still always overrides this shortcode/block/module's
+			// own default, it just no longer has to be the *only* way to set one.
+			'orderby'   => sanitize_text_field( $_GET['cd_orderby'] ?? $atts['orderby'] ),
 			'paged'     => max( 1, (int) get_query_var( 'paged', 1 ) ),
 		);
 		$args   = array_filter( $args, static fn( $v ) => null !== $v && '' !== $v );

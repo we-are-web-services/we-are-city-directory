@@ -1694,6 +1694,58 @@ installed on an actual site**: add each module to a page from Divi's own module 
 Content-tab fields appear and work, and confirm the front end renders identically to the
 equivalent shortcode.
 
+## Phase 22 — Configurable Default Sort Order for Listings (done)
+
+Owner question, direct: can a Listings display be set to a fixed sort order (date added,
+alphabetical, random, etc.) rather than only whatever a visitor picks? Sorting itself already
+existed (`CD_Search::query()`'s `orderby` branches — Newest/Alphabetical/Random/Highest Rated) but
+was **only ever settable by a visitor**, via `[cd_search_form]`'s Sort dropdown or a hand-typed
+`?cd_orderby=` URL parameter — a bare `[cd_listings]` with no paired search form always showed
+Newest-first, with nothing anywhere to change that default. True across all three ways this
+plugin's Listings display can be used (shortcode, Gutenberg block, and Phase 21's new Divi
+module), since all three ultimately call the same `CD_Search::render_listings()`.
+
+- **One new `orderby` shortcode attribute**, `[cd_listings orderby="title"]` — same four values
+  the search form's own dropdown already uses (`''` Newest, `title` Alphabetical A-Z, `random`
+  Random, `rating` Highest Rated). Precedence follows the exact pattern `category` already
+  established one line above it in `render_listings()`: a visitor's own `$_GET['cd_orderby']`
+  (from a paired search form, or a hand-typed URL) always wins when present; this attribute is
+  only the fallback when it's genuinely absent from the request. Verified this precedence holds
+  even for a visitor *explicitly* picking "Newest" (an `isset`-but-empty `$_GET['cd_orderby']`,
+  not merely a missing one) against a shortcode configured for a different default — PHP's `??`
+  only falls through on unset/null, never on an isset-but-empty string, so this was correct by
+  construction, confirmed rather than assumed.
+- **Gutenberg "Listings" block** gained a matching "Default Sort Order" dropdown in its Inspector
+  panel (`orderby` attribute, `src/blocks/listings/`), with the same visitor-always-wins note as
+  its own help text. `CD_Blocks::enqueue_editor_data()`'s localized `cdBlocksData` gained a new
+  `reviewsEnabled` flag so this dropdown can conditionally show "Highest Rated" the same way the
+  front-end search form's own dropdown already does (`CD_Reviews::enabled()`), rather than always
+  showing an option that might do nothing useful. Required a real rebuild
+  (`npm install && npm run build` in `plugins/we-are-city-directory-plugin/`) to take effect —
+  `node_modules` didn't exist in this checkout yet, so this was a fresh install, not just a
+  re-build.
+- **The Divi "Listings" module (Phase 21)** gained the same field — `CD_Divi::orderby_field_options()`
+  (new, mirrors the existing `post_type_field_options()` pattern) builds the same four-option list,
+  again conditional on `CD_Reviews::enabled()`.
+- `CD_VERSION` bumped to `0.20.1` (no schema change, `CD_DB_VERSION` stays at `12`) — not strictly
+  needed for the block's own JS/CSS cache-busting, since `wp-scripts`' compiled `index.asset.php`
+  already self-versions off a content hash independent of `CD_VERSION`, but bumped anyway for this
+  plugin's own version-tracking consistency.
+
+**Verified against the real dev environment with real data, not just by inspection**: `php -l`
+clean on every changed PHP file; `npm run build` completed with "webpack ... compiled
+successfully" (the real check for the block's JSX, since `node --check` can't parse JSX at all).
+Three throwaway listings with distinct titles and timestamps, created and torn down in the real
+dev environment, confirmed all of: no `orderby` attribute at all still defaults to Newest exactly
+as before this phase (no regression); `orderby="title"` genuinely sorts alphabetically; an absent
+`$_GET['cd_orderby']` correctly falls through to the shortcode's own configured default; a real,
+*present* `$_GET['cd_orderby']` (including an explicitly-empty "Newest" selection) still correctly
+overrides a differently-configured shortcode default. The plugin stayed active with no fatal
+throughout, at the bumped version. **What this can't verify from here**: no real browser, so the
+Gutenberg block's own Inspector dropdown and the Divi module's settings-panel field (same standing
+limitation as Phase 21) haven't been clicked through by hand — only their compiled/registered
+output was confirmed correct.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on
