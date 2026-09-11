@@ -265,10 +265,49 @@
 	margin-bottom: 16px;
 }
 
+.cd-view-toggle {
+	display: flex;
+	gap: 8px;
+	margin-bottom: 12px;
+}
+.cd-view-toggle-btn {
+	padding: 6px 14px;
+	border: 1px solid #ccc;
+	border-radius: 4px;
+	background: #fff;
+	cursor: pointer;
+}
+.cd-view-toggle-btn.active {
+	background: #1a73e8;
+	border-color: #1a73e8;
+	color: #fff;
+}
+
 .cd-listing-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
 	gap: 16px;
+}
+/* [cd_featured_spotlight] reuses .cd-listing-grid for the actual card layout (same cards, same
+   grid) — this wrapper only adds the section's own top/bottom breathing room, so it drops in
+   cleanly between other page content without needing its own card styling. */
+.cd-featured-spotlight {
+	margin: 24px 0;
+}
+/* List view — same markup/data, just a single column with a horizontal card layout instead of
+   the grid's stacked-card look. No backend/query change; see city-directory-map.js's
+   bindViewToggle() for the class-swap this responds to. */
+.cd-listing-grid.cd-view-list {
+	display: block;
+}
+.cd-listing-grid.cd-view-list .cd-listing-card {
+	display: flex;
+	margin-bottom: 12px;
+}
+.cd-listing-grid.cd-view-list .cd-listing-card img {
+	width: 140px;
+	height: 100px;
+	flex-shrink: 0;
 }
 .cd-listing-card {
 	display: block;
@@ -570,4 +609,59 @@
 	.cd-listing-layout {
 		grid-template-columns: 1fr;
 	}
+}
+
+/* Listing gallery (single-listing.php) + its lightbox (city-directory-gallery.js) */
+.cd-listing-gallery {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 12px 0;
+}
+.cd-gallery-item img {
+	width: 100px;
+	height: 100px;
+	object-fit: cover;
+	border-radius: 4px;
+	display: block;
+}
+.cd-gallery-lightbox {
+	position: fixed;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.85);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 10000;
+}
+.cd-gallery-lightbox-image {
+	max-width: 90vw;
+	max-height: 90vh;
+	object-fit: contain;
+}
+.cd-gallery-lightbox-close,
+.cd-gallery-lightbox-prev,
+.cd-gallery-lightbox-next {
+	position: absolute;
+	background: transparent;
+	border: none;
+	color: #fff;
+	font-size: 32px;
+	cursor: pointer;
+	line-height: 1;
+	padding: 8px 16px;
+}
+.cd-gallery-lightbox-close {
+	top: 12px;
+	right: 12px;
+}
+.cd-gallery-lightbox-prev {
+	left: 12px;
+	top: 50%;
+	transform: translateY(-50%);
+}
+.cd-gallery-lightbox-next {
+	right: 12px;
+	top: 50%;
+	transform: translateY(-50%);
 }

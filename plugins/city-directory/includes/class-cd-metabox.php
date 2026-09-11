@@ -83,6 +83,11 @@ class CD_Metabox {
 		} else {
 			delete_transient( 'cd_geocode_error_' . $post_id );
 		}
+
+		foreach ( (array) ( $_POST['cd_gallery_remove'] ?? array() ) as $attachment_id ) {
+			CD_Gallery::remove_id( $post_id, (int) $attachment_id );
+		}
+		CD_Gallery::handle_upload( $post_id, 'cd_gallery_images', CD_Gallery::max_photos_for_listing( $post_id ) );
 	}
 
 	/**

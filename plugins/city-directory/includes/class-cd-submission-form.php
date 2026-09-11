@@ -209,6 +209,11 @@ class CD_Submission_Form {
 			self::handle_image_upload( $post_id );
 		}
 
+		// No subscription row exists yet at this point (created just below), so the just-chosen
+		// package's own max_photos is passed in directly rather than via
+		// CD_Gallery::max_photos_for_listing(), which looks the package up through one.
+		CD_Gallery::handle_upload( $post_id, 'cd_gallery_images', (int) ( $package['max_photos'] ?? 0 ) );
+
 		if ( $is_paid ) {
 			CD_Subscriptions::create_pending_subscription( $post_id, get_current_user_id(), $package_id );
 			wp_safe_redirect( add_query_arg( 'cd_checkout', $post_id, wp_get_referer() ) );

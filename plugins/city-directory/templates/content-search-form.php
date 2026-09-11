@@ -46,8 +46,9 @@ $searchable_fields = array_filter(
 	<select name="cd_orderby">
 		<?php
 		$sort_options = array(
-			''      => __( 'Newest', 'city-directory' ),
-			'title' => __( 'Name (A-Z)', 'city-directory' ),
+			''       => __( 'Newest', 'city-directory' ),
+			'title'  => __( 'Name (A-Z)', 'city-directory' ),
+			'random' => __( 'Random', 'city-directory' ),
 		);
 		if ( CD_Reviews::enabled() ) {
 			$sort_options['rating'] = __( 'Highest Rated', 'city-directory' );

@@ -66,8 +66,9 @@ class CD_Packages {
 		$description      = sanitize_textarea_field( wp_unslash( $_POST['description'] ?? '' ) );
 		$price_cents      = max( 0, (int) round( (float) ( $_POST['price'] ?? 0 ) * 100 ) );
 		$billing_interval = in_array( $_POST['billing_interval'] ?? '', array( 'month', 'year' ), true ) ? $_POST['billing_interval'] : '';
-		$is_featured      = ! empty( $_POST['is_featured'] ) ? 1 : 0;
 		$max_categories   = max( 0, (int) ( $_POST['max_categories'] ?? 0 ) );
+		$max_photos       = max( 0, (int) ( $_POST['max_photos'] ?? 0 ) );
+		$badge_term_ids   = wp_json_encode( array_map( 'absint', (array) ( $_POST['badges'] ?? array() ) ) );
 		$active           = ! empty( $_POST['active'] ) ? 1 : 0;
 		$sort_order       = max( 0, (int) ( $_POST['sort_order'] ?? 0 ) );
 
@@ -85,7 +86,7 @@ class CD_Packages {
 		global $wpdb;
 		$existing = $id ? self::get( $id ) : null;
 
-		$data = compact( 'name', 'description', 'price_cents', 'billing_interval', 'is_featured', 'max_categories', 'active', 'sort_order' );
+		$data = compact( 'name', 'description', 'price_cents', 'billing_interval', 'max_categories', 'max_photos', 'badge_term_ids', 'active', 'sort_order' );
 		$data['updated_at'] = current_time( 'mysql' );
 
 		$stripe_result = self::sync_to_stripe( $existing, $data );
@@ -96,6 +97,11 @@ class CD_Packages {
 
 		if ( $existing ) {
 			$wpdb->update( self::table_name(), $data, array( 'id' => $id ) );
+			// Re-sync every listing already on this package — its badge grant (and therefore
+			// which listings show as "featured") may have just changed, and a listing already
+			// subscribed shouldn't have to wait for its own subscription to independently change
+			// before that takes effect.
+			CD_Subscriptions::resync_listings_for_package( $id );
 		} else {
 			$data['created_at'] = current_time( 'mysql' );
 			$wpdb->insert( self::table_name(), $data );

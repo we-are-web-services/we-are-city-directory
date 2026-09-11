@@ -92,5 +92,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<label for="cd_featured_image"><?php esc_html_e( 'Replace Photo', 'city-directory' ); ?></label>
 	<input type="file" id="cd_featured_image" name="cd_featured_image" accept="image/*" />
 
+	<?php
+	$cd_gallery_ids   = CD_Gallery::get_ids( $post->ID );
+	$cd_gallery_limit = CD_Gallery::max_photos_for_listing( $post->ID );
+	?>
+	<label><?php esc_html_e( 'Gallery Photos', 'city-directory' ); ?></label>
+	<?php if ( $cd_gallery_ids ) : ?>
+		<div class="cd-gallery-current">
+			<?php foreach ( $cd_gallery_ids as $cd_gallery_attachment_id ) : ?>
+				<label class="cd-gallery-current-item">
+					<?php echo wp_get_attachment_image( $cd_gallery_attachment_id, array( 100, 100 ), true ); ?><br />
+					<input type="checkbox" name="cd_gallery_remove[]" value="<?php echo esc_attr( $cd_gallery_attachment_id ); ?>" />
+					<?php esc_html_e( 'Remove', 'city-directory' ); ?>
+				</label>
+			<?php endforeach; ?>
+		</div>
+	<?php endif; ?>
+	<?php if ( $cd_gallery_limit > 0 ) : ?>
+		<input type="file" name="cd_gallery_images[]" accept="image/*" multiple />
+	<?php else : ?>
+		<p class="description"><?php esc_html_e( "Your current package doesn't include gallery photos beyond the one above.", 'city-directory' ); ?></p>
+	<?php endif; ?>
+
 	<button type="submit"><?php esc_html_e( 'Save Changes', 'city-directory' ); ?></button>
 </form>

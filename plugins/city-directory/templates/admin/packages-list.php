@@ -52,13 +52,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 					</td>
 					<td>
 						<?php
-						$features = array();
-						if ( $package['is_featured'] ) {
-							$features[] = __( 'Featured placement', 'city-directory' );
+						$features    = array();
+						$badge_ids   = $package['badge_term_ids'] ? array_map( 'absint', (array) json_decode( $package['badge_term_ids'], true ) ) : array();
+						$badge_names = array();
+						foreach ( $badge_ids as $badge_id ) {
+							$badge_term = get_term( $badge_id, CD_Badges::TAXONOMY );
+							if ( $badge_term && ! is_wp_error( $badge_term ) ) {
+								$badge_names[] = $badge_term->name;
+							}
+						}
+						if ( $badge_names ) {
+							$features[] = implode( '/', $badge_names ) . ' ' . __( 'badge', 'city-directory' );
 						}
 						$features[] = $package['max_categories'] > 0
 							? sprintf( __( 'Up to %d categories', 'city-directory' ), $package['max_categories'] )
 							: __( 'Unlimited categories', 'city-directory' );
+						if ( $package['max_photos'] > 0 ) {
+							$features[] = sprintf( __( 'Up to %d gallery photos', 'city-directory' ), $package['max_photos'] );
+						}
 						echo esc_html( implode( ', ', $features ) );
 						?>
 					</td>

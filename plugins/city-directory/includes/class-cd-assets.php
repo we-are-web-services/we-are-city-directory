@@ -67,6 +67,10 @@ class CD_Assets {
 			wp_enqueue_script( 'cd-listing-links', CD_PLUGIN_URL . 'assets/js/city-directory-listing-links.js', array( 'cd-map' ), CD_VERSION, true );
 		}
 
+		if ( is_singular( wp_list_pluck( CD_Directory_Types::all( true ), 'post_type' ) ) ) {
+			wp_enqueue_script( 'cd-gallery', CD_PLUGIN_URL . 'assets/js/city-directory-gallery.js', array(), CD_VERSION, true );
+		}
+
 		// cd_submit_listing covers both the submission form itself and the registration form
 		// it shows in place of ("Log In or Create an Account to Submit a Listing") — both share
 		// this one script. Only loaded when reCAPTCHA is actually configured, matching this

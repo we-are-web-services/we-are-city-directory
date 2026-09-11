@@ -214,17 +214,44 @@ class CD_Subscriptions {
 	/**
 	 * Caches featured/package_id onto wp_cd_listing_details so CD_Search never has to join
 	 * this table (or wp_cd_packages) at query time — same reasoning as rating_avg/rating_count.
+	 *
+	 * Also syncs the listing's cd_listing_badge terms to match its package's badge_term_ids
+	 * (CD_Badges) — a full replace, not an append, since badges here are package-driven rather
+	 * than independently, manually stackable. `featured` is then recomputed from whichever of
+	 * those badges (if any) is marked "boost to top", rather than a single hardcoded flag.
 	 */
 	public static function sync_listing_columns( $listing_id ) {
 		$row = self::get_by_listing( $listing_id );
 		if ( ! $row ) {
 			return;
 		}
-		$package     = CD_Packages::get( $row['package_id'] );
-		$is_active   = in_array( $row['status'], array( 'free', 'active' ), true );
-		$is_featured = $is_active && $package && (int) $package['is_featured'] === 1;
+		$package   = CD_Packages::get( $row['package_id'] );
+		$is_active = in_array( $row['status'], array( 'free', 'active' ), true );
 
+		$badge_term_ids = array();
+		if ( $is_active && $package && ! empty( $package['badge_term_ids'] ) ) {
+			$badge_term_ids = array_map( 'absint', (array) json_decode( $package['badge_term_ids'], true ) );
+		}
+		wp_set_object_terms( $listing_id, $badge_term_ids, CD_Badges::TAXONOMY );
+
+		$is_featured = CD_Badges::listing_has_boost_badge( $listing_id );
 		CD_DB::set_featured_package( $listing_id, $row['package_id'], $is_featured );
+	}
+
+	/**
+	 * Re-syncs every listing currently on a package — called after CD_Packages::handle_save()
+	 * edits an existing package, since its badge grant may have just changed and an
+	 * already-subscribed listing shouldn't have to wait for its own subscription to
+	 * independently change before that takes effect.
+	 */
+	public static function resync_listings_for_package( $package_id ) {
+		global $wpdb;
+		$listing_ids = $wpdb->get_col(
+			$wpdb->prepare( 'SELECT listing_id FROM ' . self::table_name() . ' WHERE package_id = %d', $package_id )
+		);
+		foreach ( $listing_ids as $listing_id ) {
+			self::sync_listing_columns( (int) $listing_id );
+		}
 	}
 
 	/**

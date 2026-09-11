@@ -113,6 +113,11 @@ class CD_Listing_Editor {
 			CD_Submission_Form::handle_image_upload( $post_id );
 		}
 
+		foreach ( (array) ( $_POST['cd_gallery_remove'] ?? array() ) as $attachment_id ) {
+			CD_Gallery::remove_id( $post_id, (int) $attachment_id );
+		}
+		CD_Gallery::handle_upload( $post_id, 'cd_gallery_images', CD_Gallery::max_photos_for_listing( $post_id ) );
+
 		wp_safe_redirect( add_query_arg( 'cd_updated', '1', wp_get_referer() ) );
 		exit;
 	}

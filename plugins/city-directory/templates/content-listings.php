@@ -8,7 +8,14 @@ $reviews_enabled = CD_Reviews::enabled();
 <div class="cd-listings-wrap" data-cd-listings>
 	<div class="cd-map" id="cd-map" data-listings="<?php echo esc_attr( wp_json_encode( $result['items'] ) ); ?>"></div>
 
-	<div class="cd-listing-grid">
+	<?php if ( ! empty( $result['items'] ) ) : ?>
+		<div class="cd-view-toggle" role="group" aria-label="<?php esc_attr_e( 'Switch between grid and list view', 'city-directory' ); ?>">
+			<button type="button" class="cd-view-toggle-btn" data-cd-view="grid"><?php esc_html_e( 'Grid', 'city-directory' ); ?></button>
+			<button type="button" class="cd-view-toggle-btn" data-cd-view="list"><?php esc_html_e( 'List', 'city-directory' ); ?></button>
+		</div>
+	<?php endif; ?>
+
+	<div class="cd-listing-grid" data-cd-view-target>
 		<?php if ( empty( $result['items'] ) ) : ?>
 			<p class="cd-no-results"><?php esc_html_e( 'No listings found. Try widening your search radius.', 'city-directory' ); ?></p>
 		<?php endif; ?>

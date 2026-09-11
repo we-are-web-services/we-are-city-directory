@@ -45,9 +45,11 @@
 			<?php endif; ?>
 		</div><!-- .site-branding -->
 
-		<nav id="site-navigation" class="main-navigation">
+		<nav id="site-navigation" class="main-navigation cd-app-nav">
 			<button class="menu-toggle" aria-controls="primary-menu" aria-expanded="false"><?php esc_html_e( 'Primary Menu', 'we-are-city-directory-theme' ); ?></button>
 			<?php
+			// This same menu becomes the bottom, app-style tab bar on small screens — CSS-only
+			// (see style.css's ".cd-app-nav" rules), not a second menu/second wp_nav_menu() call.
 			wp_nav_menu(
 				array(
 					'theme_location' => 'menu-1',

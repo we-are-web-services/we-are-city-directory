@@ -108,6 +108,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<label for="cd_featured_image"><?php esc_html_e( 'Photo', 'city-directory' ); ?></label>
 	<input type="file" id="cd_featured_image" name="cd_featured_image" accept="image/*" />
 
+	<label for="cd_gallery_images"><?php esc_html_e( 'Gallery Photos (optional)', 'city-directory' ); ?></label>
+	<input type="file" id="cd_gallery_images" name="cd_gallery_images[]" accept="image/*" multiple />
+	<p class="description"><?php esc_html_e( 'Additional photos shown on your listing page, beyond the one above. How many you can add depends on your chosen package.', 'city-directory' ); ?></p>
+
 	<button type="submit"><?php esc_html_e( 'Submit Listing', 'city-directory' ); ?></button>
 </form>
 <?php endif; ?>

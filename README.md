@@ -29,9 +29,9 @@ something ships without being fully checked out, remove an item once it's actual
   checkout page markup are all verified — but actual payment confirmation, 3D Secure, and the
   proration math on plan changes need real Stripe test-mode keys in Settings → Stripe (Paid
   Packages), plus the webhook URL shown there added to the Stripe Dashboard.
-- **`max_photos` was dropped from package features** before it was ever added — there's no
-  photo-gallery feature to cap yet (the submission form only supports one image). Worth adding if a
-  real photo gallery gets built later.
+- ~~`max_photos` was dropped from package features before it was ever added — there's no
+  photo-gallery feature to cap yet.~~ **Closed, Phase 19.** A real multi-photo gallery
+  (`CD_Gallery`) now exists, capped per listing by its package's `max_photos`; see Phase 19 below.
 - ~~Custom Fields' "Searchable" checkbox does nothing yet.~~ **Closed, Phase 8.** Now filters
   search results (exact-match for Dropdown/Price Range, partial-match for everything else);
   Checkbox and Weekly Hours fields are excluded since there's no sensible way to filter by either.
@@ -1397,6 +1397,128 @@ through invisibly with no user-visible friction, plus installing an actual theme
 independent of this feature, so plain Pages (not just this plugin's own CPT templates) render
 normally too.
 
+## Phase 19 — Photo Gallery, Listing Badges & Featured Spotlight, Grid/List View, Theme Homepage & App Nav (done)
+
+Four loosely related pieces built in the same session, off two standing owner asks: a real photo
+gallery (formalizing the "worth adding if a real photo gallery gets built later" gap noted above)
+and Featured Spotlight/badges as a generalization of packages' old single `is_featured` flag, plus
+two smaller adds bundled the same session — a grid/list view toggle for the search results page,
+and the theme's homepage hero + app-style bottom mobile nav + footer menu (building on the
+companion theme's own scaffold, added earlier the same day — see the "Closed for local dev" note
+above).
+
+**Photo Gallery (`CD_Gallery`, new).** A real multi-photo gallery per listing, beyond the one
+featured image every listing already has (`_thumbnail_id`), capped by the listing's package
+(`CD_Packages.max_photos` — new column, `0` meaning no gallery at all beyond the featured image,
+unlike `max_categories`'s own "0 = unlimited" convention, since a gallery genuinely defaults to off
+rather than unlimited). Deliberately postmeta (`_cd_gallery_ids`, an ordered array of attachment
+IDs) rather than a new `wp_cd_listing_details` column — matches the existing precedent that the
+featured photo itself is already `_thumbnail_id` postmeta, not a structured/searchable column;
+nobody needs to search/sort/filter by gallery contents.
+- Shared upload/remove logic (`CD_Gallery::handle_upload()`/`remove_id()`) is called from three
+  places rather than triplicated: the front-end submission form (`CD_Submission_Form`, where the
+  just-chosen package's `max_photos` is passed in directly, since no subscription row exists yet to
+  look one up through), the front-end "edit my listing" form (`CD_Listing_Editor`), and the admin
+  metabox (`CD_Metabox`). Upload is a plain loop, not all-or-nothing — one bad file among several
+  shouldn't lose the rest, matching this plugin's existing best-effort convention (e.g. CSV import's
+  featured-image-URL column).
+- CSV import/export gained a matching `gallery_image_urls` column (comma-separated), reusing
+  `media_sideload_image()` the same best-effort way the existing `featured_image_url` column
+  already does — no `max_photos` cap applied on import, since CSV rows are create-only and never
+  assign a package.
+- Single-listing pages show the gallery as a thumbnail strip with a click-to-enlarge lightbox
+  (`city-directory-gallery.js`, new — a small standalone script, no library, same convention as
+  `city-directory-recaptcha.js`).
+
+**Listing Badges & Featured Spotlight (`CD_Badges`, new; `[cd_featured_spotlight]`).**
+Generalizes what used to be a single hardcoded "featured" checkbox on a package into an
+open-ended, owner-managed taxonomy (`cd_listing_badge` — Featured, Sponsored, New, Editor's Pick,
+whatever the owner wants), registered across every directory type at once (same reasoning
+`register_taxonomy()`'s own docblock gives: packages already work across every type, so badges need
+to too). A badge can be marked "boost to top" right on its own term-edit screen (real term meta,
+`cd_badge_boost_sort`) — which badge(s), if any, count as "featured" for sorting is now
+owner-configurable data, not a hardcoded name. A package's `badge_term_ids` column (JSON-encoded
+term IDs, replacing the old `is_featured` boolean outright — confirmed zero real rows used it
+before dropping, no migration needed) grants a fixed set of badges to every listing subscribed to
+it; `CD_Subscriptions::sync_listing_columns()` does a full-replace `wp_set_object_terms()` on each
+sync (not additive — badges here are package-driven, not independently stackable), and
+`CD_Packages::handle_save()` now re-syncs every listing already on a package the moment its badge
+grant changes, so an existing subscriber doesn't have to wait for their own subscription to
+independently change first.
+- `[cd_featured_spotlight badge="" count="6" post_type=""]` (new, `CD_Search`) — a rotating
+  showcase of whichever listings currently hold a boost-flagged badge, spanning every directory
+  type by default or narrowed to one via `post_type`, or to one specific badge via its slug. Reuses
+  `CD_Listing_Card::render()` per listing (same shared-card-component pattern Linked Listings
+  already established) and renders nothing at all — no empty wrapper — if no badge resolves or
+  nothing currently qualifies, matching this plugin's existing convention for an
+  empty/misconfigured shortcode. Ordered by `CD_Search::badge_rand_seed()` — a plain `RAND(seed)`
+  in MySQL, seeded off the current UTC day (`gmdate('Ymd')`) — so a paid placement holds a stable
+  position across every page load for a full day rather than reshuffling mid-browse, while still
+  rotating fairly among every boosted listing once the day changes; a genuinely one-off "surprise
+  me" visitor sort (search's own new `random` orderby option, plain unseeded `RAND()`) has no need
+  for that stability and doesn't get it.
+- **A real gap found and fixed while verifying this, not by inspection alone:** badges assigned to
+  a listing *outside* the package flow — e.g. an owner tagging a listing directly through its own
+  post-edit screen, which gets the standard WordPress tag-style metabox for free since this
+  taxonomy is `public`/non-hierarchical — correctly showed up in `[cd_featured_spotlight]` (which
+  reads live term data) but never floated the listing to the top of search results or showed its
+  card's "Featured" badge, both of which read the *cached* `featured` column on
+  `wp_cd_*_details` instead. Two different sources of truth for the same question, silently
+  disagreeing. Fixed with `CD_Badges::maybe_sync_featured_column()`, hooked to WordPress's own
+  `set_object_terms` action (filtered to this taxonomy) — the one action guaranteed to fire for
+  every way a post's terms can be set, package-driven or direct — recomputing the cached column
+  from live badge data every time. Verified in a throwaway listing in the real dev environment:
+  assigning the badge directly now correctly sets the cache and floats the listing to the top of
+  `CD_Search::query()`'s results; removing it clears the cache again; the pre-existing
+  package-driven sync path (`CD_Subscriptions::sync_listing_columns()`) still works unchanged.
+- Packages admin (`packages-form.php`/`packages-list.php`) now shows badge checkboxes (with a
+  helper link to the term-management screen when no badges exist yet) and a Max Gallery Photos
+  field in place of the old single "Featured placement" checkbox.
+
+**Grid/List view toggle (`content-listings.php`, `city-directory-map.js`).** A plain CSS class
+swap on the same `.cd-listing-grid` markup — no query or backend change, since both views render
+the exact same server-supplied items. Remembered per-visitor in `localStorage` (this plugin's
+existing "lightweight per-viewer convenience" convention), degrading silently to always-grid if
+storage throws (private browsing, blocked site data).
+
+**Theme: homepage hero + app-style bottom mobile nav + footer menu.** Three small additions to
+the companion theme scaffolded earlier the same day. `front-page.php` (new) adds a hero/search
+section (`[cd_search_form]` via `do_shortcode()` — shortcodes are this plugin's stable public
+interface for a theme to embed its content, matching the "works with any theme" architecture, so
+the theme calls into the plugin through the shortcode layer rather than its PHP classes directly)
+above the normal page-content loop, so whatever's set as the site's actual Front Page in Settings →
+Reading still displays underneath it unchanged. The primary menu becomes an always-visible,
+icon-row-style bottom tab bar below a small-screen breakpoint (`.cd-app-nav` in `style.css`) — the
+*same* menu, CSS-repositioned, not a second `wp_nav_menu()` call or a second registered location; a
+fixed bottom bar has no room for flyout sub-menus, so sub-items simply don't render there (this
+menu's real content is already flat, so that's not a loss in practice). A new `menu-2` ("Footer")
+nav location gives `footer.php` an optional secondary link row, shown only when the owner has
+actually assigned a menu to it (`has_nav_menu()`).
+
+**Deliberately not built:** a real photo-gallery editor/cropper for gallery images (mirrors the
+earlier decision to remove the single-image editor entirely, not revisited here); a way for the
+owner to configure `badge_rand_seed()`'s rotation window (fixed at one UTC day, not exposed as a
+setting — judged not worth a Settings field for what's a reasonable, documented default).
+
+**Verified against the real dev environment**: `php -l` clean on every new/changed PHP file (23
+files), `node --check` clean on both new/changed JS files. Confirmed live in the running dev
+container (already up from earlier the same day) rather than a fresh boot: the plugin/theme are
+active at the bumped version (0.19.0 / DB version 12), confirming `CD_DB::ensure_package_columns()`'s
+migration (adds `max_photos`/`badge_term_ids`, drops the old `is_featured` column) already ran
+cleanly against real data with nothing left to migrate. `[cd_featured_spotlight]` and the
+featured-column sync fix were verified end to end in the real dev environment via a throwaway
+badge term and listing (cleaned up after): `badge_rand_seed()` is stable within the same call; a
+listing assigned the boost badge directly is found by `featured_spotlight_ids()`, renders in the
+default shortcode and via an explicit `badge=` slug, shows its card's Featured badge, and floats to
+the top of `CD_Search::query()`'s results; an unresolvable `badge=` slug and a badge with nothing
+currently boosted both correctly render nothing; removing the badge reverses all of the above; the
+pre-existing package-driven sync path (`CD_Subscriptions::sync_listing_columns()`) still sets the
+same cached column and badge assignment correctly, unchanged by this session's fix. **What this
+can't verify from here**: no real browser, so the lightbox, the grid/list toggle, the bottom
+app-nav tab bar, and the homepage hero have only been confirmed by code tracing and `php -l`/`node
+--check`, not by actually clicking through them — same standing gap as every other phase (see the
+top-of-file note).
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on
@@ -1492,6 +1614,8 @@ the owner before any of it was built:
 - `[cd_submit_listing]` — front-end listing submission form.
 - `[cd_login]` — a branded front-end login form (Phase 18), an alternative to `wp-login.php` for
   visitors — not a replacement; the native login screen still works unchanged.
+- `[cd_featured_spotlight badge="" count="6" post_type=""]` — a rotating showcase of listings
+  currently holding a "boost to top" badge (Phase 19).
 
 Both the archive/search page and the single-listing page also work as real URLs
 (`/listings/`, `/listings/{slug}/`, `/listing-category/{slug}/`) without needing the shortcodes —

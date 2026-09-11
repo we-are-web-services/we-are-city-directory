@@ -10,6 +10,7 @@ class CD_Search {
 	public static function init() {
 		add_shortcode( 'cd_search_form', array( __CLASS__, 'render_search_form' ) );
 		add_shortcode( 'cd_listings', array( __CLASS__, 'render_listings' ) );
+		add_shortcode( 'cd_featured_spotlight', array( __CLASS__, 'render_featured_spotlight' ) );
 	}
 
 	/**
@@ -133,6 +134,14 @@ class CD_Search {
 			$where_values[] = (int) $args['radius_km'];
 			$sql           .= ' HAVING ' . implode( ' AND ', $having );
 			$sql           .= ' ORDER BY ' . $featured_first . 'distance_km ASC';
+		} elseif ( 'random' === $args['orderby'] ) {
+			// Plain RAND() — a fresh order on every call, including across pagination (a listing
+			// can repeat or be skipped between pages at this data scale). Accepted, not worth
+			// engineering around with a seeded/cached order the way the featured-spotlight block
+			// deliberately does (see CD_Search::badge_rand_seed()) — that caching exists so a paid
+			// placement stays visible for a real window, which doesn't apply to a visitor's own
+			// one-off "surprise me" sort here.
+			$sql .= ' ORDER BY ' . $featured_first . 'RAND()';
 		} elseif ( 'rating' === $args['orderby'] ) {
 			$sql .= ' ORDER BY ' . $featured_first . 'd.rating_avg IS NULL, d.rating_avg DESC, d.rating_count DESC';
 		} elseif ( 'title' === $args['orderby'] ) {
@@ -233,6 +242,108 @@ class CD_Search {
 
 		ob_start();
 		include CD_PLUGIN_DIR . 'templates/content-listings.php';
+		return ob_get_clean();
+	}
+
+	/**
+	 * A stable-for-a-day random seed. MySQL's RAND(seed) reproduces the same shuffle order for
+	 * the same seed, so a paid "boost" badge placement holds a consistent position across every
+	 * page load for a full day (never reshuffling out from under a visitor mid-browse) while
+	 * still rotating fairly among every boosted listing once the day changes — the real window
+	 * the 'random' orderby branch above deliberately doesn't need, since that's a one-off visitor
+	 * sort with nothing riding on it staying put.
+	 */
+	public static function badge_rand_seed() {
+		return (int) gmdate( 'Ymd' );
+	}
+
+	/**
+	 * Post IDs currently carrying any of the given cd_listing_badge terms, across every
+	 * directory type at once by default (badges, like packages, aren't scoped to one type — see
+	 * CD_Badges::register_taxonomy()) or narrowed to one via $post_type. A raw query rather than
+	 * WP_Query, for the same reason query() above is raw SQL: WP_Query's 'orderby' => 'rand' has
+	 * no way to pass a seed, and badge_rand_seed()'s whole point is a reproducible shuffle.
+	 *
+	 * @param int[] $badge_term_ids
+	 * @return int[] Post IDs, in the day's stable random order.
+	 */
+	public static function featured_spotlight_ids( array $badge_term_ids, $count, $post_type = '' ) {
+		if ( ! $badge_term_ids ) {
+			return array();
+		}
+
+		$post_types = $post_type && CD_Directory_Types::is_registered( $post_type )
+			? array( $post_type )
+			: wp_list_pluck( CD_Directory_Types::all( false ), 'post_type' );
+		if ( ! $post_types ) {
+			return array();
+		}
+
+		global $wpdb;
+		$post_type_placeholders = implode( ', ', array_fill( 0, count( $post_types ), '%s' ) );
+		$term_id_placeholders   = implode( ', ', array_fill( 0, count( $badge_term_ids ), '%d' ) );
+
+		$sql = "SELECT DISTINCT p.ID FROM {$wpdb->posts} p
+			INNER JOIN {$wpdb->term_relationships} tr ON tr.object_id = p.ID
+			INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
+			WHERE p.post_type IN ({$post_type_placeholders})
+			AND p.post_status = 'publish'
+			AND tt.taxonomy = %s
+			AND tt.term_id IN ({$term_id_placeholders})
+			ORDER BY RAND(%d)
+			LIMIT %d";
+
+		$values = array_merge(
+			$post_types,
+			array( CD_Badges::TAXONOMY ),
+			array_map( 'absint', $badge_term_ids ),
+			array( self::badge_rand_seed(), max( 1, (int) $count ) )
+		);
+
+		return array_map( 'intval', $wpdb->get_col( $wpdb->prepare( $sql, $values ) ) );
+	}
+
+	/**
+	 * [cd_featured_spotlight badge="" count="6" post_type=""] — a rotating showcase of whichever
+	 * listings currently hold a "boost to top" badge (CD_Badges), the same badges that already
+	 * float a listing to the top of search results and mark it "Featured" on its card
+	 * (CD_Listing_Card/listing-card.php already renders that badge purely off the item's cached
+	 * `featured` column, so nothing extra is needed here for it to show). `badge` restricts this
+	 * to one specific badge by slug instead of every boost-flagged one; `post_type` restricts to
+	 * one directory type instead of spanning all of them. Renders nothing at all — matching this
+	 * plugin's existing convention for an empty/misconfigured shortcode result (e.g.
+	 * render_listings() with no registered post type) — rather than an empty wrapper div, if no
+	 * badge resolves or nothing currently qualifies.
+	 */
+	public static function render_featured_spotlight( $atts ) {
+		$atts = shortcode_atts(
+			array(
+				'badge'     => '',
+				'count'     => 6,
+				'post_type' => '',
+			),
+			(array) $atts,
+			'cd_featured_spotlight'
+		);
+
+		if ( $atts['badge'] ) {
+			$term           = get_term_by( 'slug', sanitize_title( $atts['badge'] ), CD_Badges::TAXONOMY );
+			$badge_term_ids = $term ? array( (int) $term->term_id ) : array();
+		} else {
+			$badge_term_ids = CD_Badges::boost_term_ids();
+		}
+		if ( ! $badge_term_ids ) {
+			return '';
+		}
+
+		$post_type = $atts['post_type'] && CD_Directory_Types::is_registered( $atts['post_type'] ) ? $atts['post_type'] : '';
+		$post_ids  = self::featured_spotlight_ids( $badge_term_ids, (int) $atts['count'], $post_type );
+		if ( ! $post_ids ) {
+			return '';
+		}
+
+		ob_start();
+		include CD_PLUGIN_DIR . 'templates/content-featured-spotlight.php';
 		return ob_get_clean();
 	}
 }

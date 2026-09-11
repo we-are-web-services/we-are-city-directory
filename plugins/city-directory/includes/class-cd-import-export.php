@@ -86,6 +86,7 @@ class CD_Import_Export {
 			array( 'key' => 'title', 'label' => __( 'Title', 'city-directory' ) ),
 			array( 'key' => 'description', 'label' => __( 'Description', 'city-directory' ) ),
 			array( 'key' => 'featured_image_url', 'label' => __( 'Featured Image URL', 'city-directory' ) ),
+			array( 'key' => 'gallery_image_urls', 'label' => __( 'Gallery Image URLs (comma-separated)', 'city-directory' ) ),
 			array( 'key' => 'status', 'label' => __( 'Status (publish/pending/draft)', 'city-directory' ) ),
 			array( 'key' => 'owner', 'label' => __( 'Owner Email or Username', 'city-directory' ) ),
 			array( 'key' => 'address_line1', 'label' => __( 'Address Line 1', 'city-directory' ) ),
@@ -179,6 +180,15 @@ class CD_Import_Export {
 					break;
 				case 'featured_image_url':
 					$values[] = $post && has_post_thumbnail( $post ) ? get_the_post_thumbnail_url( $post, 'full' ) : '';
+					break;
+				case 'gallery_image_urls':
+					$urls = array_map(
+						static function ( $attachment_id ) {
+							return wp_get_attachment_image_url( $attachment_id, 'full' );
+						},
+						CD_Gallery::get_ids( $row['listing_id'] )
+					);
+					$values[] = implode( ', ', array_filter( $urls ) );
 					break;
 				case 'status':
 					$values[] = $post ? $post->post_status : '';
@@ -492,6 +502,10 @@ class CD_Import_Export {
 			self::attach_featured_image_from_url( $post_id, $values['featured_image_url'] );
 		}
 
+		if ( ! empty( $values['gallery_image_urls'] ) ) {
+			self::attach_gallery_images_from_urls( $post_id, $values['gallery_image_urls'] );
+		}
+
 		if ( ! empty( $values['category'] ) ) {
 			self::set_terms_from_csv( $post_id, CD_Directory_Types::category_tax( $post_type ), $values['category'] );
 		}
@@ -523,6 +537,32 @@ class CD_Import_Export {
 		if ( ! is_wp_error( $attachment_id ) ) {
 			set_post_thumbnail( $post_id, $attachment_id );
 		}
+	}
+
+	/**
+	 * Same best-effort reasoning as attach_featured_image_from_url() above, for every gallery
+	 * photo URL in the column — a bad URL among several is skipped, not a whole-row failure. No
+	 * max_photos cap applied here: CSV import is create-only and never assigns a package to the
+	 * new listing at all (packages are a front-end/admin-only concept, not a CSV column), so
+	 * there's no real limit to enforce yet at this point in the row's life.
+	 */
+	protected static function attach_gallery_images_from_urls( $post_id, $csv_value ) {
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+
+		$gallery_ids = CD_Gallery::get_ids( $post_id );
+		foreach ( array_filter( array_map( 'trim', explode( ',', $csv_value ) ) ) as $url ) {
+			$url = esc_url_raw( $url );
+			if ( '' === $url || ! wp_http_validate_url( $url ) ) {
+				continue;
+			}
+			$attachment_id = media_sideload_image( $url, $post_id, null, 'id' );
+			if ( ! is_wp_error( $attachment_id ) ) {
+				$gallery_ids[] = $attachment_id;
+			}
+		}
+		update_post_meta( $post_id, CD_Gallery::META_KEY, $gallery_ids );
 	}
 
 	protected static function set_terms_from_csv( $post_id, $taxonomy, $csv_value ) {

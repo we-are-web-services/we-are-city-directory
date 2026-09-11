@@ -9,11 +9,14 @@ $p = $editing ?: array(
 	'description'      => '',
 	'price_cents'      => 0,
 	'billing_interval' => 'month',
-	'is_featured'      => 0,
 	'max_categories'   => 0,
+	'max_photos'       => 0,
+	'badge_term_ids'   => null,
 	'active'           => 1,
 	'sort_order'       => 0,
 );
+$selected_badge_ids = $p['badge_term_ids'] ? array_map( 'absint', (array) json_decode( $p['badge_term_ids'], true ) ) : array();
+$all_badges         = get_terms( array( 'taxonomy' => CD_Badges::TAXONOMY, 'hide_empty' => false ) );
 ?>
 <div class="wrap">
 	<h2><?php echo $editing ? esc_html__( 'Edit Package', 'city-directory' ) : esc_html__( 'Add Package', 'city-directory' ); ?></h2>
@@ -54,12 +57,40 @@ $p = $editing ?: array(
 				</td>
 			</tr>
 			<tr>
-				<th><?php esc_html_e( 'Features', 'city-directory' ); ?></th>
+				<th><?php esc_html_e( 'Badges Granted', 'city-directory' ); ?></th>
 				<td>
-					<label><input type="checkbox" name="is_featured" value="1" <?php checked( 1, (int) $p['is_featured'] ); ?> /> <?php esc_html_e( 'Featured placement (boosted search ranking + badge)', 'city-directory' ); ?></label>
-					<br /><br />
+					<?php if ( empty( $all_badges ) || is_wp_error( $all_badges ) ) : ?>
+						<p class="description">
+							<?php
+							printf(
+								/* translators: %s: URL to the Listing Badges term-management screen */
+								wp_kses(
+									__( 'No badges have been created yet. <a href="%s">Add one</a> (e.g. "Featured", "Sponsored") to be able to grant it here.', 'city-directory' ),
+									array( 'a' => array( 'href' => array() ) )
+								),
+								esc_url( admin_url( 'edit-tags.php?taxonomy=' . CD_Badges::TAXONOMY . '&post_type=' . CD_Directory_Types::default_post_type() ) )
+							);
+							?>
+						</p>
+					<?php else : ?>
+						<?php foreach ( $all_badges as $badge ) : ?>
+							<label>
+								<input type="checkbox" name="badges[]" value="<?php echo esc_attr( $badge->term_id ); ?>" <?php checked( in_array( (int) $badge->term_id, $selected_badge_ids, true ) ); ?> />
+								<?php echo esc_html( $badge->name ); ?>
+							</label><br />
+						<?php endforeach; ?>
+						<p class="description"><?php esc_html_e( 'A listing on this package gets exactly these badges (replacing whatever it had before) — manage the badges themselves, including which ones boost a listing to the top of search results, under Listings → Listing Badges.', 'city-directory' ); ?></p>
+					<?php endif; ?>
+				</td>
+			</tr>
+			<tr>
+				<th><?php esc_html_e( 'Limits', 'city-directory' ); ?></th>
+				<td>
 					<label for="cd_pkg_max_categories"><?php esc_html_e( 'Max categories per listing (0 = unlimited)', 'city-directory' ); ?></label><br />
 					<input type="number" id="cd_pkg_max_categories" name="max_categories" min="0" value="<?php echo esc_attr( $p['max_categories'] ); ?>" style="width:80px" />
+					<br /><br />
+					<label for="cd_pkg_max_photos"><?php esc_html_e( 'Max gallery photos per listing (0 = none beyond the featured photo)', 'city-directory' ); ?></label><br />
+					<input type="number" id="cd_pkg_max_photos" name="max_photos" min="0" value="<?php echo esc_attr( $p['max_photos'] ); ?>" style="width:80px" />
 				</td>
 			</tr>
 			<tr>

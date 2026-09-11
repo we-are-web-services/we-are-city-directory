@@ -81,6 +81,40 @@ $geocode_error = get_transient( 'cd_geocode_error_' . $post->ID );
 	</label>
 </p>
 
+<?php
+$gallery_ids    = CD_Gallery::get_ids( $post->ID );
+$gallery_limit  = CD_Gallery::max_photos_for_listing( $post->ID );
+?>
+<h4><?php esc_html_e( 'Gallery Photos', 'city-directory' ); ?></h4>
+<p class="description">
+	<?php
+	echo esc_html(
+		$gallery_limit > 0
+			? sprintf(
+				/* translators: 1: current photo count, 2: package's max photo count */
+				__( '%1$d of %2$d used (based on this listing\'s current package).', 'city-directory' ),
+				count( $gallery_ids ),
+				$gallery_limit
+			)
+			: __( "This listing's current package doesn't include gallery photos beyond the featured image above.", 'city-directory' )
+	);
+	?>
+</p>
+<?php if ( $gallery_ids ) : ?>
+	<div class="cd-gallery-admin-grid" style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
+		<?php foreach ( $gallery_ids as $attachment_id ) : ?>
+			<label style="text-align:center;">
+				<?php echo wp_get_attachment_image( $attachment_id, array( 100, 100 ), true ); ?><br />
+				<input type="checkbox" name="cd_gallery_remove[]" value="<?php echo esc_attr( $attachment_id ); ?>" />
+				<?php esc_html_e( 'Remove', 'city-directory' ); ?>
+			</label>
+		<?php endforeach; ?>
+	</div>
+<?php endif; ?>
+<?php if ( $gallery_limit > 0 ) : ?>
+	<input type="file" name="cd_gallery_images[]" accept="image/*" multiple />
+<?php endif; ?>
+
 <?php if ( $custom_fields ) : ?>
 	<h4><?php esc_html_e( 'Additional Fields', 'city-directory' ); ?></h4>
 	<div class="cd-field-grid">

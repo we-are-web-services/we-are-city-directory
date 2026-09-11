@@ -108,6 +108,32 @@ class CD_DB {
 	}
 
 	/**
+	 * Same reasoning and same pattern as the ensure_*_column() methods above, for the two new
+	 * columns on wp_cd_packages (max_photos, badge_term_ids) added after that table already
+	 * existed. Packages is a single shared table (not one per directory type), so this only
+	 * needs to check it once, not loop every directory type. Safe to call repeatedly.
+	 *
+	 * Also drops the old is_featured column here — the badge system (CD_Badges) fully replaces
+	 * what it did (a package's badge_term_ids now drives which badge(s), if any, a listing gets,
+	 * and any badge can be marked "boost to top" rather than that being hardcoded to one flag).
+	 * Confirmed zero real rows used it before dropping — no data to migrate.
+	 */
+	public static function ensure_package_columns() {
+		global $wpdb;
+		$table            = CD_Packages::table_name();
+		$existing_columns = $wpdb->get_col( "SHOW COLUMNS FROM {$table}", 0 );
+		if ( ! in_array( 'max_photos', $existing_columns, true ) ) {
+			$wpdb->query( "ALTER TABLE {$table} ADD COLUMN `max_photos` SMALLINT UNSIGNED NOT NULL DEFAULT 0" );
+		}
+		if ( in_array( 'is_featured', $existing_columns, true ) ) {
+			$wpdb->query( "ALTER TABLE {$table} DROP COLUMN `is_featured`" );
+		}
+		if ( ! in_array( 'badge_term_ids', $existing_columns, true ) ) {
+			$wpdb->query( "ALTER TABLE {$table} ADD COLUMN `badge_term_ids` LONGTEXT DEFAULT NULL" );
+		}
+	}
+
+	/**
 	 * Creates a brand-new directory type's details table with just the base columns above —
 	 * called by CD_Directory_Types::handle_save() when a new type is added. Any cloned custom
 	 * fields are added as real columns separately, by CD_Custom_Fields::clone_fields().
@@ -157,8 +183,9 @@ class CD_DB {
 			description TEXT DEFAULT NULL,
 			price_cents INT UNSIGNED NOT NULL DEFAULT 0,
 			billing_interval VARCHAR(10) NOT NULL DEFAULT '',
-			is_featured TINYINT(1) NOT NULL DEFAULT 0,
 			max_categories SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+			max_photos SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+			badge_term_ids LONGTEXT DEFAULT NULL,
 			stripe_product_id VARCHAR(191) DEFAULT NULL,
 			stripe_price_id VARCHAR(191) DEFAULT NULL,
 			active TINYINT(1) NOT NULL DEFAULT 1,
@@ -293,6 +320,7 @@ class CD_DB {
 		self::ensure_linking_column();
 		self::ensure_facebook_columns();
 		self::ensure_private_address_column();
+		self::ensure_package_columns();
 
 		update_option( 'cd_db_version', CD_DB_VERSION );
 	}

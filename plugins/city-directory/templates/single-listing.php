@@ -27,6 +27,17 @@ while ( have_posts() ) :
 			<div class="cd-listing-thumbnail"><?php the_post_thumbnail( 'large' ); ?></div>
 		<?php endif; ?>
 
+		<?php $cd_gallery_ids = CD_Gallery::get_ids( get_the_ID() ); ?>
+		<?php if ( $cd_gallery_ids ) : ?>
+			<div class="cd-listing-gallery" data-cd-gallery>
+				<?php foreach ( $cd_gallery_ids as $cd_gallery_attachment_id ) : ?>
+					<a href="<?php echo esc_url( wp_get_attachment_image_url( $cd_gallery_attachment_id, 'large' ) ); ?>" class="cd-gallery-item" data-cd-gallery-link>
+						<?php echo wp_get_attachment_image( $cd_gallery_attachment_id, 'thumbnail' ); ?>
+					</a>
+				<?php endforeach; ?>
+			</div>
+		<?php endif; ?>
+
 		<div class="cd-listing-layout">
 			<div class="cd-listing-content">
 				<?php the_content(); ?>

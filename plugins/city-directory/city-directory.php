@@ -2,7 +2,7 @@
 /**
  * Plugin Name: City Directory
  * Description: A GeoDirectory-style location listing directory — a single-city directory: configurable directory types (custom post types) with per-type custom fields and optional Events behavior (recurring dates + calendar view), geocoded location fields restricted to a configured service area, map + radius search, front-end submission with moderation, admin metabox for structured fields, star ratings & reviews, paid listing packages via Stripe, listing-to-listing linking, and CSV import/export.
- * Version: 0.17.0
+ * Version: 0.19.0
  * Requires PHP: 8.0
  * Requires at least: 6.4
  * Author: We Are City Hubs
@@ -13,8 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'CD_VERSION', '0.17.0' );
-define( 'CD_DB_VERSION', '11' );
+define( 'CD_VERSION', '0.19.0' );
+define( 'CD_DB_VERSION', '12' );
 define( 'CD_PLUGIN_FILE', __FILE__ );
 define( 'CD_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CD_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -26,6 +26,7 @@ require_once CD_PLUGIN_DIR . 'includes/class-cd-geocoding.php';
 require_once CD_PLUGIN_DIR . 'includes/class-cd-locations.php';
 require_once CD_PLUGIN_DIR . 'includes/class-cd-admin-settings.php';
 require_once CD_PLUGIN_DIR . 'includes/class-cd-recaptcha.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-gallery.php';
 require_once CD_PLUGIN_DIR . 'includes/class-cd-metabox.php';
 require_once CD_PLUGIN_DIR . 'includes/class-cd-search.php';
 require_once CD_PLUGIN_DIR . 'includes/class-cd-rest.php';
@@ -35,6 +36,7 @@ require_once CD_PLUGIN_DIR . 'includes/class-cd-template-loader.php';
 require_once CD_PLUGIN_DIR . 'includes/class-cd-assets.php';
 require_once CD_PLUGIN_DIR . 'includes/class-cd-reviews.php';
 require_once CD_PLUGIN_DIR . 'includes/class-cd-stripe.php';
+require_once CD_PLUGIN_DIR . 'includes/class-cd-badges.php';
 require_once CD_PLUGIN_DIR . 'includes/class-cd-packages.php';
 require_once CD_PLUGIN_DIR . 'includes/class-cd-subscriptions.php';
 require_once CD_PLUGIN_DIR . 'includes/class-cd-checkout.php';
@@ -70,6 +72,7 @@ function cd_bootstrap() {
 	CD_Template_Loader::init();
 	CD_Assets::init();
 	CD_Reviews::init();
+	CD_Badges::init();
 	CD_Packages::init();
 	CD_Subscriptions::init();
 	CD_Checkout::init();
