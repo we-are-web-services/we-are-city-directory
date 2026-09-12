@@ -62,6 +62,9 @@ class CD_Admin_Settings {
 		register_setting( self::OPTION_GROUP, 'cd_recaptcha_site_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_recaptcha_secret_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_recaptcha_threshold', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_recaptcha_threshold' ), 'default' => 0.5 ) );
+		register_setting( self::OPTION_GROUP, 'cd_use_ai_descriptions', array( 'sanitize_callback' => 'absint', 'default' => 0 ) );
+		register_setting( self::OPTION_GROUP, 'cd_anthropic_api_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( self::OPTION_GROUP, 'cd_anthropic_model', array( 'sanitize_callback' => 'sanitize_text_field', 'default' => 'claude-sonnet-5' ) );
 		register_setting( self::OPTION_GROUP, 'cd_github_access_token', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_stripe_mode', array( 'sanitize_callback' => 'sanitize_text_field', 'default' => 'test' ) );
 		foreach ( array( 'test', 'live' ) as $mode ) {
@@ -78,6 +81,7 @@ class CD_Admin_Settings {
 		add_settings_section( 'cd_facebook', __( 'Facebook Auto-Post', 'city-directory' ), array( __CLASS__, 'section_facebook' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_recaptcha', __( 'reCAPTCHA', 'city-directory' ), array( __CLASS__, 'section_recaptcha' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_stripe', __( 'Stripe (Paid Packages)', 'city-directory' ), array( __CLASS__, 'section_stripe' ), self::PAGE_SLUG );
+		add_settings_section( 'cd_ai_descriptions', __( 'AI Business Descriptions (Import from Google Places)', 'city-directory' ), array( __CLASS__, 'section_ai_descriptions' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_updates', __( 'Automatic Updates', 'city-directory' ), array( __CLASS__, 'section_updates' ), self::PAGE_SLUG );
 
 		add_settings_field(
@@ -246,6 +250,28 @@ class CD_Admin_Settings {
 				array( 'mode' => $mode )
 			);
 		}
+
+		add_settings_field(
+			'cd_use_ai_descriptions',
+			__( 'Enable', 'city-directory' ),
+			array( __CLASS__, 'field_use_ai_descriptions' ),
+			self::PAGE_SLUG,
+			'cd_ai_descriptions'
+		);
+		add_settings_field(
+			'cd_anthropic_api_key',
+			__( 'Anthropic (Claude) API Key', 'city-directory' ),
+			array( __CLASS__, 'field_anthropic_api_key' ),
+			self::PAGE_SLUG,
+			'cd_ai_descriptions'
+		);
+		add_settings_field(
+			'cd_anthropic_model',
+			__( 'Claude Model', 'city-directory' ),
+			array( __CLASS__, 'field_anthropic_model' ),
+			self::PAGE_SLUG,
+			'cd_ai_descriptions'
+		);
 
 		add_settings_field(
 			'cd_github_access_token',
@@ -547,6 +573,37 @@ class CD_Admin_Settings {
 			'<input type="password" class="regular-text" autocomplete="off" name="%1$s" value="%2$s" placeholder="whsec_..." />',
 			esc_attr( $option ),
 			esc_attr( get_option( $option, '' ) )
+		);
+	}
+
+	public static function section_ai_descriptions() {
+		printf(
+			'<p class="description">%s</p>',
+			esc_html__( 'Optional — used by Directory Types → Import from Google Places when writing each imported business\'s description. When off, or with no API key set, the plain summary Google itself provides is used instead (or a blank description, if Google has none). Get an API key from console.anthropic.com → API Keys.', 'city-directory' )
+		);
+	}
+
+	public static function field_use_ai_descriptions() {
+		printf(
+			'<label><input type="checkbox" name="cd_use_ai_descriptions" value="1" %s /> %s</label>',
+			checked( 1, (int) get_option( 'cd_use_ai_descriptions', 0 ), false ),
+			esc_html__( 'Use Claude AI to write imported listings\' descriptions', 'city-directory' )
+		);
+	}
+
+	public static function field_anthropic_api_key() {
+		printf(
+			'<input type="password" class="regular-text" autocomplete="off" name="cd_anthropic_api_key" value="%s" />',
+			esc_attr( get_option( 'cd_anthropic_api_key', '' ) )
+		);
+	}
+
+	public static function field_anthropic_model() {
+		printf(
+			'<input type="text" class="regular-text" name="cd_anthropic_model" value="%s" placeholder="claude-sonnet-5" />
+			<p class="description">%s</p>',
+			esc_attr( get_option( 'cd_anthropic_model', 'claude-sonnet-5' ) ),
+			esc_html__( 'Current model IDs are listed at docs.anthropic.com/en/docs/about-claude/models — claude-sonnet-5 is a good, inexpensive default for short listing descriptions.', 'city-directory' )
 		);
 	}
 

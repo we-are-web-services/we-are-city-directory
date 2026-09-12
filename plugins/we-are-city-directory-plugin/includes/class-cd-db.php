@@ -312,6 +312,24 @@ class CD_DB {
 			KEY listing_id_b (listing_id_b)
 		) {$charset_collate};";
 
+		// One shared log across every directory type (not per-type like the details tables) —
+		// a Google Place ID is globally unique regardless of which type it was imported into, so
+		// one UNIQUE key here is enough to prevent re-importing the same business twice even if a
+		// second import run targets a different directory type. See CD_Google_Places_Import.
+		$places_import_log_table = CD_Google_Places_Import::table_name();
+		$sql                    .= "CREATE TABLE {$places_import_log_table} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			place_id VARCHAR(255) NOT NULL,
+			business_name VARCHAR(255) NOT NULL DEFAULT '',
+			post_id BIGINT UNSIGNED DEFAULT NULL,
+			post_type VARCHAR(20) NOT NULL DEFAULT '',
+			status VARCHAR(20) NOT NULL DEFAULT 'pending',
+			message TEXT DEFAULT NULL,
+			imported_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY  (id),
+			UNIQUE KEY place_id (place_id)
+		) {$charset_collate};";
+
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta( $sql );
 

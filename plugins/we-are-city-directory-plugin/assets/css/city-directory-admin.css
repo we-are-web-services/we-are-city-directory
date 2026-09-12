@@ -136,6 +136,49 @@
 	color: #b32d2e;
 }
 
+/* Import from Google Places */
+.cd-places-mode-toggle {
+	margin-bottom: 16px;
+}
+.cd-places-mode-toggle .cd-places-mode-active {
+	background: #2271b1;
+	color: #fff;
+	border-color: #2271b1;
+}
+.cd-places-category-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: 6px;
+	max-height: 300px;
+	overflow-y: auto;
+	border: 1px solid #dcdcde;
+	padding: 12px;
+	border-radius: 4px;
+	background: #f6f7f7;
+}
+.cd-places-category-list label {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 13px;
+}
+.cd-places-preview-header {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 12px;
+}
+.cd-places-spinner {
+	font-style: italic;
+	color: #666;
+}
+#cd-places-log li.cd-places-log-error {
+	color: #b32d2e;
+}
+#cd-places-log li.cd-places-log-skip {
+	color: #996800;
+}
+
 /* Service Area — city search (Settings) */
 .cd-additional-cities-list {
 	list-style: none;
