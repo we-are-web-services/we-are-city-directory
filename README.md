@@ -1825,10 +1825,11 @@ single-website directory for locally owned/operated businesses and non-profits, 
 multi-location-brand platform — see "Product scope" at the top of this file. Left here as a
 record of why it's *not* on the roadmap, not as a still-open item.
 
-Still genuinely open from the Events scoping discussion: GeoDirectory's own Events add-on doesn't
-include RSVP/ticketing either (that's typically a separate integration even there) — if RSVP or a
-"who's coming" list is ever wanted, that's its own later feature, not something that phase left
-half-built.
+**Events RSVP/ticketing — explicitly ruled out, not deferred (owner decision, 2026-09-11).** Was
+left as a genuinely open "if ever wanted" item after Phase 9's Events scoping discussion (see that
+phase below); the owner has since confirmed directly this isn't wanted at all. Not on the roadmap
+in any form — a "who's coming" list, ICS/calendar export, or any ticketing integration would all be
+new scope decisions, not something this phase left half-built.
 
 ## Local development
 
