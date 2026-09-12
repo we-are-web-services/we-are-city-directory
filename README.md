@@ -29,6 +29,10 @@ something ships without being fully checked out, remove an item once it's actual
   checkout page markup are all verified — but actual payment confirmation, 3D Secure, and the
   proration math on plan changes need real Stripe test-mode keys in Settings → Stripe (Paid
   Packages), plus the webhook URL shown there added to the Stripe Dashboard.
+- **Phase 24's Google Places import and AI descriptions are unverified against real APIs.** No
+  real Google Maps or Anthropic API key exists in this environment — every request/response shape
+  was traced against real code paths, but an actual search-preview-import round trip, and whether
+  Claude's written descriptions read well, both need real keys in Settings. See Phase 24 below.
 - ~~`max_photos` was dropped from package features before it was ever added — there's no
   photo-gallery feature to cap yet.~~ **Closed, Phase 19.** A real multi-photo gallery
   (`CD_Gallery`) now exists, capped per listing by its package's `max_photos`; see Phase 19 below.
@@ -1814,6 +1818,69 @@ right and the only missing piece is the access token. **First real check once a 
 paste a GitHub personal access token (scoped read-only to just these two repos) into Settings →
 Automatic Updates, then confirm both the Plugins and Themes screens actually show an update
 notification the next time either repo's `Version` is bumped past what's installed.
+
+## Phase 24 — Bulk Import from Google Places, with Optional AI Descriptions (done)
+
+Owner request: bring the feature set of `gd-google-places-importer` (the owner's standalone
+plugin that bulk-imports businesses from the Google Places API into GeoDirectory, optionally
+writing each description via Claude) into this plugin — but this plugin isn't GeoDirectory, so
+the source plugin's approach was read in full first and re-targeted at this plugin's own
+architecture rather than copied as-is. New: `CD_Google_Places_Import`
+(`includes/class-cd-google-places-import.php`), a **Directory Types → Import from Google
+Places** admin page (search by category or business name, preview + edit each result, select
+and import) plus a **Places Import History** page (place-ID-based dedupe, bulk-publish drafts).
+
+- **Reuses `cd_google_maps_api_key`** (Settings → City Directory) for both the Places API (New)
+  and Geocoding calls — no separate Google key, since README's own setup instructions already
+  told the owner to enable Places API alongside Geocoding/Maps JavaScript on that one key.
+- **Maps into this plugin's real schema, not GeoDirectory's**: address fields go through
+  `CD_DB::save_details()` (auto-geocoded exactly like a front-end submission or CSV import would
+  be), phone/website/hours are only written when the *chosen directory type* actually has a
+  custom field with that exact key (via `CD_Custom_Fields::for_type()` /
+  `sanitize_value_from_csv()` — the same sanitization CSV import already uses), and categories are
+  auto-created/assigned in that type's own `{post_type}_category` taxonomy rather than a
+  GeoDirectory-specific one.
+- **More robust address parsing than the source plugin's**: Google's Places API (New) returns
+  structured `addressComponents` (street number, route, locality, administrative area, postal
+  code, country as separate typed parts); this reads those directly instead of splitting the
+  human-readable `formattedAddress` string on commas the way the original plugin did.
+- **A new shared table, `wp_cd_places_import_log`** (`CD_DB_VERSION` bumped 12 → 13), one row per
+  Google Place ID regardless of which directory type it went into — a business is only ever
+  importable once, globally, matching the source plugin's own duplicate-prevention intent but
+  simpler (no secondary title-match heuristic, which risks false positives across two genuinely
+  different businesses that happen to share a name).
+- **AI descriptions are optional** (Settings → new "AI Business Descriptions" section:
+  `cd_use_ai_descriptions`, `cd_anthropic_api_key`, `cd_anthropic_model`) — off by default, falling
+  back to Google's own editorial summary (or a blank description) when off or unconfigured. The
+  source plugin hardcoded an invalid placeholder model ID and a fixed "small Texas community"
+  framing left over from the owner's own test site; this instead defaults to `claude-sonnet-5` (a
+  current, inexpensive model — fits the per-listing cost this feature is meant to stay cheap at)
+  and builds the prompt's community framing from this site's own configured `cd_primary_city`/
+  `cd_primary_state`, so the prompt is actually correct for whichever city a given install serves.
+  A user-edited description in the preview step is always sent through verbatim (AI is never
+  re-run over text a human already wrote), same as the source plugin's own behavior.
+- **REST routes** `POST /city-directory/v1/places-import/preview` and `.../confirm`, following
+  this plugin's existing convention (`CD_Import_Export`'s CSV import) rather than the source
+  plugin's admin-ajax handlers — the confirm step always re-fetches full place details fresh from
+  Google by place ID rather than trusting whatever the browser last saw, so a stale/tampered
+  preview payload can't get saved. History's "clear" and "bulk publish" actions are plain
+  `admin-post.php` handlers with nonces, matching `CD_Directory_Types`/`CD_Custom_Fields`'s own
+  delete-action pattern, rather than another REST route each.
+
+**Verified against the real dev environment, with the same honest limit this project has already
+applied to Stripe/Maps/reCAPTCHA/GitHub updates**: no real Google Maps or Anthropic API key exists
+in this environment, so the actual "search Google, preview real businesses, generate a real AI
+description, save a real listing" round trip is unverified from here. What *was* verified for
+real: `php -l` clean on every changed/new file; `node --check` clean on the new JS; the new
+Settings section and both new admin-menu pages render correctly via direct function calls; the new
+`wp_cd_places_import_log` table is created by `CD_DB::maybe_upgrade()` alongside this plugin's
+other tables; and the request/response shapes for both new REST routes and the two admin-post
+handlers were traced end-to-end against `CD_DB::save_details()`, `CD_Custom_Fields`, and
+`CD_Directory_Types` to confirm every field this importer writes lands on a real column or a real
+custom-field key rather than a hardcoded assumption. **First real check once keys are added**: add
+a Google Maps API key with Places API (New) enabled, run a category search against a real city,
+confirm preview results look right, import a handful, and (optionally) add an Anthropic key and
+confirm the AI-written descriptions read naturally and stay within the requested word count.
 
 ## Not yet built (later phases)
 
