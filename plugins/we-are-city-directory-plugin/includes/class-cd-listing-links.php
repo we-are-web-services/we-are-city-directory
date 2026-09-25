@@ -4,14 +4,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Links listings to each other — same type or different, no request queue. The rule: a user
- * can only link listings they own to each other (a business linking its own events, say). An
- * admin can link any listings. Either side of an existing link can remove it at any time,
- * regardless of who created it.
+ * Links listings to each other — same type or different, no request queue. The rule: only
+ * listings with the same owner can be linked (a business linking its own events, say), for
+ * everyone, admins included (Phase 41.1). A user links from a listing they own; an admin can
+ * manage links on anyone's listing, but still only between that owner's listings. Either side of
+ * an existing link can remove it at any time, regardless of who created it.
  *
- * Until Phase 41 an owner could also tick "allow others to link to me"
- * (`allow_external_links`, still a column on every type's details table but no longer read or
- * shown), letting other users link their listings to it. Links made that way are kept.
+ * A link only shows while both listings still have the same owner (same_owner()), so a link made
+ * earlier across owners — allowed until Phase 41 via the owner's "allow others to link to me"
+ * opt-in (`allow_external_links`, still a column but no longer read or shown), or by an admin
+ * until Phase 41.1 — or one left behind when a listing is claimed by a new owner, is hidden
+ * rather than deleted.
  *
  * One row per link, not two — listing_id_a/b are always stored smaller-id-first (see link())
  * so the same pair can never be stored twice depending on which side initiated it, and a link
@@ -76,16 +79,23 @@ class CD_Listing_Links {
 		return self::is_owner( $listing_id, $user_id ) || user_can( $user_id, 'manage_options' );
 	}
 
+	/** True when both listings exist and have the same owner (the only links allowed). */
+	public static function same_owner( $listing_id, $target_id ) {
+		$a = get_post( $listing_id );
+		$b = get_post( $target_id );
+		return $a && $b && (int) $a->post_author === (int) $b->post_author;
+	}
+
 	/**
-	 * Can $user_id link one of their listings to $target_id? Only if they own the target too, or
-	 * are an admin.
+	 * Can $user_id link $listing_id to $target_id? The target must be a directory listing with the
+	 * same owner as $listing_id, and the user must own it or be an admin.
 	 */
-	public static function can_link_to( $target_id, $user_id ) {
+	public static function can_link_to( $target_id, $user_id, $listing_id ) {
 		$post = get_post( $target_id );
 		if ( ! $post || ! CD_Directory_Types::is_registered( $post->post_type ) ) {
 			return false;
 		}
-		return self::can_manage( $target_id, $user_id );
+		return self::same_owner( $listing_id, $target_id ) && self::can_manage( $target_id, $user_id );
 	}
 
 	protected static function normalize_pair( $a, $b ) {
@@ -102,8 +112,8 @@ class CD_Listing_Links {
 		if ( ! self::can_manage( $listing_id, $user_id ) ) {
 			return new WP_Error( 'cd_link_not_owner', __( 'You can only link listings you own.', 'city-directory' ), array( 'status' => 403 ) );
 		}
-		if ( ! self::can_link_to( $target_id, $user_id ) ) {
-			return new WP_Error( 'cd_link_not_allowed', __( 'That listing isn\'t available to link to.', 'city-directory' ), array( 'status' => 403 ) );
+		if ( ! self::can_link_to( $target_id, $user_id, $listing_id ) ) {
+			return new WP_Error( 'cd_link_not_allowed', __( 'Only listings with the same owner can be linked.', 'city-directory' ), array( 'status' => 403 ) );
 		}
 
 		global $wpdb;
@@ -146,7 +156,7 @@ class CD_Listing_Links {
 	/**
 	 * @return int[] Post IDs linked to this listing, either direction.
 	 */
-	public static function get_linked_ids( $listing_id ) {
+	public static function get_linked_ids( $listing_id, $same_owner_only = true ) {
 		global $wpdb;
 		$listing_id = (int) $listing_id;
 		$rows       = $wpdb->get_results(
@@ -159,7 +169,10 @@ class CD_Listing_Links {
 		);
 		$ids = array();
 		foreach ( $rows as $row ) {
-			$ids[] = (int) $row['listing_id_a'] === $listing_id ? (int) $row['listing_id_b'] : (int) $row['listing_id_a'];
+			$other = (int) $row['listing_id_a'] === $listing_id ? (int) $row['listing_id_b'] : (int) $row['listing_id_a'];
+			if ( ! $same_owner_only || self::same_owner( $listing_id, $other ) ) {
+				$ids[] = $other;
+			}
 		}
 		return $ids;
 	}
@@ -222,12 +235,17 @@ class CD_Listing_Links {
 		$search         = trim( (string) $search );
 		$exclude_id     = (int) $exclude_id;
 		$limit_per_type = min( self::SEARCH_MAX_LIMIT, max( 1, (int) $limit_per_type ) );
-		$already        = self::get_linked_ids( $exclude_id );
+		$already        = self::get_linked_ids( $exclude_id, false );
 		$already[]      = $exclude_id;
 		$placeholders   = implode( ',', array_fill( 0, count( $already ), '%d' ) );
 
-		$is_admin  = user_can( $user_id, 'manage_options' );
+		// Only the owner of the listing being edited can be linked to: the user's own listings, or,
+		// for an admin editing someone else's listing, that owner's listings.
+		$owner     = (int) get_post_field( 'post_author', $exclude_id );
 		$truncated = false;
+		if ( ! $exclude_id || ! self::can_manage( $exclude_id, $user_id ) ) {
+			return array();
+		}
 
 		$results = array();
 		foreach ( CD_Directory_Types::all( true ) as $type ) {
@@ -237,10 +255,8 @@ class CD_Listing_Links {
 				WHERE p.post_type = %s AND p.post_status = 'publish'
 				AND p.ID NOT IN ({$placeholders})";
 			$args  = array_merge( array( $type['post_type'] ), $already );
-			if ( ! $is_admin ) {
-				$sql   .= ' AND p.post_author = %d';
-				$args[] = $user_id;
-			}
+			$sql   .= ' AND p.post_author = %d';
+			$args[] = $owner;
 			if ( '' !== $search ) {
 				$sql   .= ' AND p.post_title LIKE %s';
 				$args[] = '%' . $wpdb->esc_like( $search ) . '%';
