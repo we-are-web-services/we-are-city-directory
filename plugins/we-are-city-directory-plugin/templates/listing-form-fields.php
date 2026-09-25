@@ -144,7 +144,7 @@ $cd_lng_value = isset( $details['lng'] ) && '' !== (string) $details['lng'] ? (s
 		<?php CD_Listing_Form::open_row( '', array( 'class' => 'cd-form-row-checkbox' ) ); ?>
 			<input type="hidden" name="cd_private_address_present" value="1" />
 			<label class="cd-choice"><input type="checkbox" name="cd_private_address" value="1" <?php checked( ! empty( $details['private_address'] ) ); ?> /> <strong><?php esc_html_e( 'Private Address', 'city-directory' ); ?></strong></label>
-		<?php CD_Listing_Form::close_row( __( 'Never plot this listing on a map or show its street address publicly (only city/region shows). It still appears normally everywhere else, including "near me" search. Good for online-only businesses.', 'city-directory' ) ); ?>
+		<?php CD_Listing_Form::close_row( __( 'Hides the street address (only the city and state show) and the map pin everywhere, and leaves the listing out of "near me" / distance searches so its location can\'t be worked out. It still shows in keyword and category searches, category pages and its own page. Good for home-based or online-only businesses.', 'city-directory' ) ); ?>
 
 	<?php endif; ?>
 
