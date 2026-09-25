@@ -19,7 +19,7 @@ something ships without being fully checked out, remove an item once it's actual
 
 - **Very little real browser testing has happened.** Most phases (map/search, reviews, paid
   packages) have only been verified via `curl`/`wp-cli` against the real dev environment — never
-  clicked through in an actual browser. Exceptions so far: Phases 27, 29, 30 and 38 were driven in
+  clicked through in an actual browser. Exceptions so far: Phases 27, 29, 30, 38 and 39 were driven in
   headless Chromium via Playwright (Phase 27 against a stand-in for Google), and the owner confirmed
   the plugin's GitHub auto-update works on a real site in a real browser (see Phase 23). In particular the Google Maps
   integration (map rendering, marker clustering, and every Places Autocomplete search box —
@@ -37,6 +37,11 @@ something ships without being fully checked out, remove an item once it's actual
   oEmbed (`wp_oembed_get()`), which needs outbound access to YouTube/Vimeo; this test environment
   has none, so only the fallback (a plain link when a URL can't be embedded) was seen working. See
   Phase 38 below.
+- **Phase 39's map pin has only run against a stand-in for Google Maps.** "Set Address on Map",
+  the draggable pin and the Latitude/Longitude sync were driven in headless Chromium against a
+  scripted stand-in (no API key here), so the real map tiles, real geocoding of a typed address and
+  real marker dragging still need a real key. The new admin screen and forms were also only seen
+  under a default theme (Twenty Twenty-Five), not under Divi. See Phase 39 below.
 - **Phase 24's Google Places import and AI descriptions are unverified against real APIs.** No
   real Google Maps or Anthropic API key exists in this environment — every request/response shape
   was traced against real code paths, but an actual search-preview-import round trip, and whether
@@ -2696,6 +2701,166 @@ Earlier phases in this log still say "Directory Types" because that was the scre
 **Not verified:**
 - The renamed block and Divi picker labels in a browser, since only their source/build text was
   checked.
+
+## Phase 39 — GeoDirectory-Style Add Listing Forms, Fields per Package, Image Rules and a Map Pin (done)
+
+Owner request, with three screenshots of GeoDirectory's "Add New Business" screen: lay out the add
+listing forms, both the admin screen and the front end, the way GeoDirectory does. Anything tied to
+the chosen package should update as soon as a package is picked. Add a separate Featured Image box
+and Additional Images box, with a note that featured images must be landscape at a recommended
+size. The owner also asked whether images have size limits. Until now they had none, apart from
+the server's upload limit.
+
+The owner's answers:
+- **Admin screen:** the classic editor with one combined box.
+- **Packages:** remove the photo and category limits from the package editor. Each custom field
+  instead gets a "Show for packages" setting, and the photo field gets its own photo limit
+  ("don't think that's needed anywhere else").
+- **Map:** add GeoDirectory's map pin.
+- **Images:** reject portrait featured images, with a size cap chosen with server space in mind.
+  The owner suggested 2 MB or even 1 MB.
+
+**One shared form layout** (`CD_Listing_Form`, `templates/listing-form-fields.php`,
+`assets/css/city-directory-listing-form.css`). Every field is a row, label on the left and input on
+the right with help text underneath, stacking on narrow screens. The same rows, in the same order,
+are used by the front-end submission form, the front-end edit form, and the admin screen:
+- Package, Name, Description, Categories.
+- The type's custom fields, in the Custom Fields editor's order.
+- Event details.
+- **Location:** address search, Address, Address Line 2, City, Region, Zip, Country, "Set Address on
+  Map" with the map, Latitude, Longitude.
+- Linked listings.
+- Featured Image and Additional Images.
+
+All styles are scoped to `.cd-listing-form-fields`, so a theme (Divi included) can't reshape it. The
+event and linked-listing templates were converted to rows too.
+
+**Admin screen** (`CD_Metabox`):
+- Directory types now open in the **classic editor** (`use_block_editor_for_post_type`; pages and
+  posts are untouched), with one **"{Type} Information"** box under the description.
+- The box holds the package as radio buttons with price and description, including "No package"
+  (it replaces Phase 37's sidebar Package box). It also holds a categories checklist (replacing
+  WordPress's category box), every field, the address and map pin, Private Address, and "This
+  {type} can be claimed" (replacing Phase 31's separate Claiming box).
+- The sidebar has **Featured Image** and **Additional Images** boxes, replacing WordPress's own
+  Featured image box. Additional images can be dragged to reorder, and each has Remove.
+- A rejected image on this screen doesn't stop the save. It's skipped and named in a notice at the
+  top of the box.
+
+**Fields per package:**
+- New `package_ids` column on custom fields (`NULL` = every package). In each type's Custom Fields
+  editor, every field has **"Show for packages"** checkboxes, all ticked by default. A restricted
+  field shows its package names in its row header.
+- Picking a package on the submission form or the admin screen shows or hides those rows
+  immediately (`city-directory-listing-form.js`). Hidden rows' inputs are disabled, so they're
+  neither submitted nor required.
+- The server applies the same rule (`CD_Custom_Fields::for_package()`) when reading, requiring and
+  uploading. A hand-built POST can't fill a field its package leaves out.
+- The front-end edit form prints only the listing's package's fields.
+- The listing page and the `[cd_listing_field]`/`[cd_listing_fields]` tags show only the fields the
+  listing's current package includes (`for_listing()`). A listing that moves to a smaller package
+  keeps its stored values hidden, not deleted.
+
+**Photo and category limits moved:**
+- Packages lose "Max categories" and "Max gallery photos" (the columns stay but are unused).
+  Categories are now unlimited.
+- The built-in **Additional Images** field (default label, was "Gallery Photos (optional)"; the
+  photo field is now "Featured Image") gets **Max photos** (default 10) and its own "Show for
+  packages" in the editor. These are stored in a new `form_settings` column on the types table and
+  read by `CD_Directory_Types::gallery_limit()`.
+- A one-time migration (`cd_gallery_limits_moved`) carries over existing limits. Each type gets the
+  largest limit its packages had, and when some of those packages allowed no gallery, Additional
+  Images is shown only for the ones that did.
+- On the forms, the Additional Images input knows how many more fit. Picking too many is refused on
+  the spot, and the server checks again.
+
+**Image rules** (`CD_Images`, Settings → **Listing Images**):
+- **Size cap: 2 MB per image** by default (adjustable from 0.25 to 20 MB, never above the server's
+  own limit).
+- Every image is scaled to at most **1920px** on its longest side twice: in the browser before
+  uploading (canvas, JPEG at 85%), and again on the server as it's stored (a `wp_handle_upload`
+  filter added only around the plugin's own uploads, before WordPress makes its smaller copies).
+- So a 5 MB phone photo uploads at about 300–600 KB and fits easily. The cap then only stops images
+  that are still huge after resizing.
+- **The Featured Image must be landscape** (wider than tall, with EXIF rotation accounted for) and at
+  least 1200 × 675. 1920 × 1080 (16:9) is recommended, and the help under every Featured Image
+  upload says so.
+- Additional Images may be any orientation. Image Upload custom fields get the size cap and resize
+  but no orientation rule, and a PNG there stays PNG so transparent logos survive.
+- On the front end, every image is checked **before** the listing is created
+  (`validate_request()`), so a rejected image never leaves a half-made listing behind.
+
+**Map pin:**
+- "Set Address on Map" geocodes the typed address in the browser and drops a **draggable** pin.
+  Dragging it fills in **Latitude/Longitude**, and typing into those boxes moves the pin.
+- Picking an address from the search box now also passes its coordinates to the pin (the address
+  search fetches `location` as well).
+- With no pin yet, the map starts on the directory's primary city.
+- `CD_DB::save_details()` saves submitted coordinates as `geocode_status = 'manual'`, with no
+  server geocoding call, when they differ from what's stored. Otherwise it geocodes a changed
+  address as before, and emptying both boxes re-geocodes. The admin box shows "Map pin: lat, lng"
+  for a manual pin.
+- Without a Maps API key, the map and address search are hidden, and Latitude/Longitude can still
+  be typed.
+
+Also fixed along the way: `CD_Claims::get_by_listing_and_user()`'s implicitly nullable parameter,
+which printed a deprecation notice on PHP 8.4. `CD_VERSION` 0.35.1 → 0.36.0, `CD_DB_VERSION`
+17 → 18.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install.** The upgrade from 0.35.1 added both
+columns. The migration turned Basic (no gallery) / Premium (10 photos) into Additional Images for
+Premium only, Max photos 10.
+
+A 35-check browser run (Playwright + headless Chromium) passed in full, twice.
+- **Custom Fields editor:** made Facebook Premium-only and set Max photos to 2. Both survived a
+  reload, and the package editor no longer shows the limits.
+- **As a subscriber on `/submit-listing/`, with JavaScript on:**
+  - Basic was pre-selected. Facebook and Additional Images were hidden, with Facebook's input
+    disabled, and both appeared on switching to Premium. Nested categories showed as a checklist.
+  - A 1080 × 1920 featured image was refused as not landscape, and an 800 × 450 one as too small.
+  - A 5.3 MB 4000 × 2250 photo was resized in the browser to a 346 KB 1920 × 1080 JPEG, and a
+    preview appeared.
+  - Three additional images were refused ("2 more"). Two, one of them portrait, were accepted.
+  - The Premium submission saved a 1920 × 1080 featured image, both additional images, Facebook,
+    the child category, and the typed coordinates as a manual pin.
+- **With JavaScript off**, so only the server's checks apply:
+  - A portrait featured image and the 5.3 MB original each got a 400, and neither left a listing
+    behind.
+  - A Basic submission with a 3000 × 1700 image was stored at 1920 × 1088.
+  - Its Facebook value, submitted anyway, wasn't saved.
+- **Listing page:** after writing a Facebook value into that Basic listing directly, the page didn't
+  show it.
+- **Admin edit screen:**
+  - The classic editor, one "Listing Information" box, and the new image boxes, with WordPress's own
+    featured image and category boxes gone.
+  - With Basic chosen, Facebook was hidden and Additional Images showed its "not included" note.
+    Switching to Premium showed both.
+  - A portrait featured image was refused.
+  - Saving with a typed pin, a ticked category and one new additional image stored Premium
+    ("Set by admin"), the manual pin, the category and the image. The box then read "Map pin:
+    28.67…", and the listing page now showed the Facebook value.
+- No JavaScript errors from plugin pages.
+
+A second run used a scripted stand-in for Google Maps. The edit form showed the map with the pin at
+the stored coordinates, draggable. Each of these filled in Latitude/Longitude or moved the pin:
+- "Set Address on Map" (it geocoded "101 Main St, Goliad, TX").
+- A simulated drag.
+- Typing a latitude.
+- Picking an address suggestion.
+
+An address the map couldn't find showed its message. Additional Images read "2 of 2 used" and
+refused a third, then accepted one after Remove was ticked on another. Saving swapped the images and
+kept the suggestion's pin. The admin Add New screen's pin worked too.
+
+`php -l` was clean on every changed PHP file, and `node --check` was clean on every script.
+
+**Not verified:**
+- A real Google map, real browser-side geocoding and real dragging (needs a key; added to Known
+  gaps).
+- The screens under **Divi**, which the owner is testing with. Only the default theme was seen here.
+- Image handling on iPhone HEIC photos. Safari normally converts them to JPEG on upload; other
+  browsers can't read them, so the server's checks and resize are what apply.
+- Stripe checkout after a paid submission. Only the redirect to it was seen, same as before.
 
 ## Not yet built (later phases)
 

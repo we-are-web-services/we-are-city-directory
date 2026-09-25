@@ -314,8 +314,8 @@
 .cd-library-item .dashicons { color: #50575e; font-size: 17px; width: 17px; height: 17px; }
 .cd-library-item-label { flex: 1; }
 .cd-library-item-add { font-weight: 700; color: #2271b1; }
-.cd-form-rows { margin: 0; }
-.cd-form-row {
+.cd-fields-editor .cd-form-rows { margin: 0; }
+.cd-fields-editor .cd-form-row {
 	margin: 0 0 6px;
 	border: 1px solid #dcdcde;
 	border-radius: 4px;
@@ -356,3 +356,11 @@
 	.cd-field-library-layout { grid-template-columns: 1fr; }
 }
 .cd-library-table td .dashicons { color: #50575e; }
+
+/* Phase 39: package visibility and Additional Images settings in the Custom Fields editor. */
+.cd-core-row { flex-wrap: wrap; }
+.cd-core-row-settings { flex-basis: 100%; margin: 6px 0 2px 30px; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+.cd-core-row-settings.description { display: block; }
+.cd-package-boxes { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.cd-package-boxes-label { font-weight: 600; }
+.cd-row-packages { margin-left: 8px; padding: 1px 8px; border-radius: 10px; background: #f0f6fc; color: #135e96; font-size: 12px; }

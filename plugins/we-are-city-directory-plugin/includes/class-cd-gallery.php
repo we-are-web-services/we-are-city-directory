@@ -4,15 +4,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * A real multi-photo gallery per listing, beyond the one featured image every listing already
- * has (WordPress's own _thumbnail_id) — capped by the listing's package (CD_Packages.max_photos,
- * 0 meaning no gallery at all beyond the featured image, unlike max_categories' own "0 =
- * unlimited" convention). Deliberately postmeta (_cd_gallery_ids, an array of attachment IDs),
- * not a new wp_cd_listing_details column — matching the existing precedent that the featured
- * photo itself is already _thumbnail_id postmeta, not a structured/searchable column.
+ * A listing's Additional Images, beyond its one Featured Image (WordPress's own _thumbnail_id).
+ * Stored as postmeta (_cd_gallery_ids, attachment IDs in display order), not a details-table
+ * column, matching the featured image itself.
  *
- * Shared by the front-end submission form, the front-end "edit my listing" form, and the admin
- * metabox — none of them duplicate this upload/storage logic themselves.
+ * How many a listing may have is set on the type's Additional Images field (Custom Fields
+ * editor → Max photos), and that field can be shown for some packages only
+ * (CD_Directory_Types::gallery_limit()). Until Phase 39 the limit lived on each package.
+ *
+ * Shared by the front-end submission form, the front-end edit form and the admin edit screen.
  */
 class CD_Gallery {
 
@@ -27,67 +27,73 @@ class CD_Gallery {
 	}
 
 	/**
-	 * The real gallery limit for an existing listing right now — its current package's
-	 * max_photos, or 0 if it has no package/subscription on file at all. Only meaningful once a
-	 * listing already has a real subscription row (CD_Subscriptions) — the front-end submission
-	 * form, where no subscription exists yet at upload time, passes the just-chosen package's
-	 * max_photos into handle_upload() directly instead of calling this.
+	 * The images a listing's page shows: none when its package doesn't include Additional
+	 * Images, and never more than the current limit (after a move to a smaller one, the rest stay
+	 * stored, just not shown).
+	 *
+	 * @return int[]
 	 */
-	public static function max_photos_for_listing( $listing_id ) {
-		$package = CD_Subscriptions::get_package_for_listing( $listing_id );
-		return $package ? (int) $package['max_photos'] : 0;
+	public static function display_ids( $post_id ) {
+		return array_slice( self::get_ids( $post_id ), 0, self::limit_for_listing( $post_id ) );
+	}
+
+	/**
+	 * The Additional Images limit for an existing listing right now: its type's Max photos, or 0
+	 * when its current package doesn't include Additional Images. Pass $package_id to ask about a
+	 * package being chosen instead of the one on file.
+	 */
+	public static function limit_for_listing( $listing_id, $package_id = null ) {
+		if ( null === $package_id ) {
+			$package_id = CD_Packages::current_id_for_listing( $listing_id );
+		}
+		return CD_Directory_Types::gallery_limit( get_post_type( $listing_id ), (int) $package_id );
 	}
 
 	/**
 	 * Uploads every file in a multi-file $_FILES[$field_name] input, appending each to the
-	 * listing's existing gallery — capped at $max_photos total (existing + newly uploaded),
-	 * silently stopping once the cap is reached rather than erroring, matching this plugin's
-	 * existing best-effort convention for optional extras (e.g. CSV import's featured-image-URL
-	 * column: a limit or a bad file doesn't fail the whole submission). A plain loop, not
-	 * all-or-nothing — one bad file among several shouldn't lose the others.
+	 * listing's gallery, up to $max_photos in total. Forms check the rules and the count first
+	 * (CD_Images::validate_request()), so this only stops early as a backstop; one file that still
+	 * fails doesn't lose the others.
 	 *
-	 * media_handle_upload() only understands the single-file $_FILES[$key] shape, not a
-	 * multi-file input's nested arrays — each iteration temporarily reshapes one file into that
-	 * single-file shape under a scratch key, the standard technique for reusing it in a loop.
+	 * @return string[] Error messages for any file that wasn't stored.
 	 */
 	public static function handle_upload( $post_id, $field_name, $max_photos ) {
-		if ( $max_photos <= 0 || empty( $_FILES[ $field_name ]['name'] ) || ! is_array( $_FILES[ $field_name ]['name'] ) ) {
-			return;
+		$files = CD_Images::files_from_multi( $field_name );
+		if ( $max_photos <= 0 || ! $files ) {
+			return array();
 		}
 
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-
 		$gallery_ids = self::get_ids( $post_id );
-		$files       = $_FILES[ $field_name ];
-		$count       = count( $files['name'] );
 		$single_key  = $field_name . '_single';
+		$errors      = array();
 
-		for ( $i = 0; $i < $count; $i++ ) {
-			if ( empty( $files['name'][ $i ] ) ) {
-				continue;
-			}
+		foreach ( $files as $file ) {
 			if ( count( $gallery_ids ) >= $max_photos ) {
 				break;
 			}
-
-			$_FILES[ $single_key ] = array(
-				'name'     => $files['name'][ $i ],
-				'type'     => $files['type'][ $i ],
-				'tmp_name' => $files['tmp_name'][ $i ],
-				'error'    => $files['error'][ $i ],
-				'size'     => $files['size'][ $i ],
-			);
-
-			$attachment_id = media_handle_upload( $single_key, $post_id );
-			if ( ! is_wp_error( $attachment_id ) ) {
+			$_FILES[ $single_key ] = $file;
+			$attachment_id         = CD_Images::upload( $single_key, $post_id, 'gallery' );
+			if ( is_wp_error( $attachment_id ) ) {
+				$errors[] = $attachment_id->get_error_message();
+			} else {
 				$gallery_ids[] = $attachment_id;
 			}
 		}
 
 		unset( $_FILES[ $single_key ] );
 		update_post_meta( $post_id, self::META_KEY, $gallery_ids );
+		return $errors;
+	}
+
+	/**
+	 * Puts the gallery in the order given (the admin screen's drag-to-reorder). IDs not already in
+	 * the gallery are ignored, and any left out keep their place at the end.
+	 */
+	public static function reorder( $post_id, array $ordered_ids ) {
+		$current = self::get_ids( $post_id );
+		$ordered = array_values( array_intersect( array_map( 'absint', $ordered_ids ), $current ) );
+		$ordered = array_merge( $ordered, array_values( array_diff( $current, $ordered ) ) );
+		update_post_meta( $post_id, self::META_KEY, $ordered );
 	}
 
 	/**

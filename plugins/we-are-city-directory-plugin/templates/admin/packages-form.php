@@ -9,8 +9,6 @@ $p = $editing ?: array(
 	'description'      => '',
 	'price_cents'      => 0,
 	'billing_interval' => 'month',
-	'max_categories'   => 0,
-	'max_photos'       => 0,
 	'badge_term_ids'   => null,
 	'active'           => 1,
 	'sort_order'       => 0,
@@ -81,16 +79,6 @@ $all_badges         = get_terms( array( 'taxonomy' => CD_Badges::TAXONOMY, 'hide
 						<?php endforeach; ?>
 						<p class="description"><?php esc_html_e( 'A listing on this package gets exactly these badges (replacing whatever it had before) — manage the badges themselves, including which ones boost a listing to the top of search results, under Listings → Listing Badges.', 'city-directory' ); ?></p>
 					<?php endif; ?>
-				</td>
-			</tr>
-			<tr>
-				<th><?php esc_html_e( 'Limits', 'city-directory' ); ?></th>
-				<td>
-					<label for="cd_pkg_max_categories"><?php esc_html_e( 'Max categories per listing (0 = unlimited)', 'city-directory' ); ?></label><br />
-					<input type="number" id="cd_pkg_max_categories" name="max_categories" min="0" value="<?php echo esc_attr( $p['max_categories'] ); ?>" style="width:80px" />
-					<br /><br />
-					<label for="cd_pkg_max_photos"><?php esc_html_e( 'Max gallery photos per listing (0 = none beyond the featured photo)', 'city-directory' ); ?></label><br />
-					<input type="number" id="cd_pkg_max_photos" name="max_photos" min="0" value="<?php echo esc_attr( $p['max_photos'] ); ?>" style="width:80px" />
 				</td>
 			</tr>
 			<tr>

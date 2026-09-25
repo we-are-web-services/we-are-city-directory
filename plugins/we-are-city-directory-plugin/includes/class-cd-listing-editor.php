@@ -47,10 +47,6 @@ class CD_Listing_Editor {
 
 		$post_type             = $post->post_type;
 		$type                  = CD_Directory_Types::get( $post_type );
-		$details               = CD_DB::get_details( $post_id, $post_type );
-		$custom_fields         = CD_Custom_Fields::for_type( $post_type );
-		$categories            = get_terms( array( 'taxonomy' => CD_Directory_Types::category_tax( $post_type ), 'hide_empty' => false ) );
-		$selected_category_ids = wp_get_post_terms( $post_id, CD_Directory_Types::category_tax( $post_type ), array( 'fields' => 'ids' ) );
 		$message               = isset( $_GET['cd_updated'] ) ? __( 'Your listing has been updated.', 'city-directory' ) : null;
 
 		ob_start();
@@ -81,7 +77,8 @@ class CD_Listing_Editor {
 			wp_die( esc_html__( 'A listing name is required.', 'city-directory' ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
 
-		$missing = CD_Custom_Fields::missing_required( $post_type, (array) CD_DB::get_details( $post_id, $post_type ) );
+		$package_id = CD_Packages::current_id_for_listing( $post_id );
+		$missing    = CD_Custom_Fields::missing_required( $post_type, (array) CD_DB::get_details( $post_id, $post_type ), $package_id );
 		if ( $missing ) {
 			wp_die(
 				/* translators: %s: comma-separated field labels */
@@ -89,6 +86,12 @@ class CD_Listing_Editor {
 				'',
 				array( 'response' => 400, 'back_link' => true )
 			);
+		}
+
+		$gallery_limit = CD_Directory_Types::gallery_limit( $post_type, $package_id );
+		$images_ok     = CD_Images::validate_request( $post_type, $package_id, $gallery_limit, CD_Listing_Form::gallery_kept_count( $post_id ) );
+		if ( is_wp_error( $images_ok ) ) {
+			wp_die( esc_html( $images_ok->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
 
 		// Admins are trusted to override this — same bypass the admin metabox already gets.
@@ -105,29 +108,12 @@ class CD_Listing_Editor {
 
 		wp_update_post( array( 'ID' => $post_id, 'post_title' => $title, 'post_content' => $body ) );
 
-		if ( isset( $_POST['cd_category'] ) ) {
-			$category_ids = array_map( 'absint', (array) $_POST['cd_category'] );
+		CD_Listing_Form::save_categories( $post_id, $post_type );
 
-			$sub_row = CD_Subscriptions::get_by_listing( $post_id );
-			$package = $sub_row ? CD_Packages::get( $sub_row['package_id'] ) : null;
-			if ( $package && $package['max_categories'] > 0 ) {
-				$category_ids = array_slice( $category_ids, 0, $package['max_categories'] );
-			}
-			wp_set_object_terms( $post_id, $category_ids, CD_Directory_Types::category_tax( $post_type ) );
-		}
-
-		$fields = CD_Metabox::collect_fields_from_request( $post_type );
+		$fields = CD_Metabox::collect_fields_from_request( $post_type, $package_id );
 		CD_DB::save_details( $post_id, $post_type, $fields );
-		CD_Custom_Fields::handle_uploads( $post_id, $post_type );
-
-		if ( ! empty( $_FILES['cd_featured_image']['name'] ) ) {
-			CD_Submission_Form::handle_image_upload( $post_id );
-		}
-
-		foreach ( (array) ( $_POST['cd_gallery_remove'] ?? array() ) as $attachment_id ) {
-			CD_Gallery::remove_id( $post_id, (int) $attachment_id );
-		}
-		CD_Gallery::handle_upload( $post_id, 'cd_gallery_images', CD_Gallery::max_photos_for_listing( $post_id ) );
+		CD_Custom_Fields::handle_uploads( $post_id, $post_type, $package_id );
+		CD_Listing_Form::save_images( $post_id, $gallery_limit );
 
 		wp_safe_redirect( add_query_arg( 'cd_updated', '1', wp_get_referer() ) );
 		exit;

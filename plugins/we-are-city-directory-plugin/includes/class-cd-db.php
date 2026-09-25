@@ -235,6 +235,7 @@ class CD_DB {
 			facebook_autopost TINYINT(1) NOT NULL DEFAULT 0,
 			package_ids LONGTEXT DEFAULT NULL,
 			field_labels LONGTEXT DEFAULT NULL,
+			form_settings LONGTEXT DEFAULT NULL,
 			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
@@ -252,6 +253,7 @@ class CD_DB {
 			is_required TINYINT(1) NOT NULL DEFAULT 0,
 			is_searchable TINYINT(1) NOT NULL DEFAULT 0,
 			help_text TEXT DEFAULT NULL,
+			package_ids LONGTEXT DEFAULT NULL,
 			sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
 			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -364,8 +366,39 @@ class CD_DB {
 		self::ensure_facebook_columns();
 		self::ensure_private_address_column();
 		self::ensure_package_columns();
+		self::maybe_move_photo_limits_to_gallery_field();
 
 		update_option( 'cd_db_version', CD_DB_VERSION );
+	}
+
+	/**
+	 * Phase 39 moved the photo limit off packages (their max_photos column is no longer used)
+	 * onto each type's Additional Images field (CD_Directory_Types::form_settings()), and made
+	 * that field one that can be shown for some packages only. Once per site: a type whose
+	 * packages had limits gets the largest one as its Max photos, and when some of those packages
+	 * allowed no gallery at all, Additional Images is shown only for the ones that did. Types
+	 * without any limits on file keep the defaults (10 photos, every package).
+	 */
+	protected static function maybe_move_photo_limits_to_gallery_field() {
+		if ( get_option( 'cd_gallery_limits_moved' ) ) {
+			return;
+		}
+		foreach ( CD_Directory_Types::all() as $type ) {
+			$packages = CD_Packages::for_type( $type['post_type'], false );
+			$limits   = array_map( static fn( $p ) => (int) ( $p['max_photos'] ?? 0 ), $packages );
+			if ( ! $limits || ! max( $limits ) ) {
+				continue;
+			}
+			$with_gallery = array_values( array_map( static fn( $p ) => (int) $p['id'], array_filter( $packages, static fn( $p ) => (int) ( $p['max_photos'] ?? 0 ) > 0 ) ) );
+			CD_Directory_Types::save_form_settings(
+				$type['post_type'],
+				array(
+					'gallery_max'      => max( $limits ),
+					'gallery_packages' => count( $with_gallery ) === count( $packages ) ? null : $with_gallery,
+				)
+			);
+		}
+		update_option( 'cd_gallery_limits_moved', 1 );
 	}
 
 	/**
@@ -623,6 +656,20 @@ class CD_DB {
 			$data['private_address'] = ! empty( $fields['private_address'] ) ? 1 : 0;
 		}
 
+		// Coordinates from the form's map pin / Latitude & Longitude boxes win when they differ from
+		// what's stored (the pin was placed or dragged, an address suggestion was picked, or they
+		// were typed in): saved as 'manual', with no geocoding call. Emptying both boxes on an
+		// unchanged address re-geocodes it.
+		$manual = self::submitted_coordinates( $fields );
+		if ( $manual && ( abs( $manual['lat'] - (float) $existing['lat'] ) > 0.0000001 || abs( $manual['lng'] - (float) $existing['lng'] ) > 0.0000001 || null === $existing['lat'] ) ) {
+			$data['geocode_status'] = 'manual';
+			$data['lat']            = $manual['lat'];
+			$data['lng']            = $manual['lng'];
+			$address_changed        = false;
+		} elseif ( array_key_exists( 'lat', $fields ) && '' === $fields['lat'] && '' === ( $fields['lng'] ?? '' ) && null !== $existing['lat'] ) {
+			$address_changed = true;
+		}
+
 		if ( $address_changed ) {
 			$geocoded = CD_Geocoding::geocode( self::address_string( $fields ) );
 			if ( is_wp_error( $geocoded ) ) {
@@ -646,6 +693,25 @@ class CD_DB {
 		}
 
 		return is_wp_error( $geocoded ?? null ) ? $geocoded : true;
+	}
+
+	/**
+	 * Valid latitude/longitude from the submitted fields, or null (missing, blank or out of range).
+	 *
+	 * @return array{lat:float,lng:float}|null
+	 */
+	protected static function submitted_coordinates( array $fields ) {
+		$lat = $fields['lat'] ?? '';
+		$lng = $fields['lng'] ?? '';
+		if ( ! is_numeric( $lat ) || ! is_numeric( $lng ) ) {
+			return null;
+		}
+		$lat = round( (float) $lat, 7 );
+		$lng = round( (float) $lng, 7 );
+		if ( $lat < -90 || $lat > 90 || $lng < -180 || $lng > 180 ) {
+			return null;
+		}
+		return array( 'lat' => $lat, 'lng' => $lng );
 	}
 
 	public static function address_string( array $fields ) {

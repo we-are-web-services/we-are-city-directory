@@ -69,8 +69,8 @@ class CD_Directory_Types {
 			'description' => __( 'Description', 'city-directory' ),
 			'categories'  => __( 'Category', 'city-directory' ),
 			'location'    => __( 'Location', 'city-directory' ),
-			'photo'       => __( 'Photo', 'city-directory' ),
-			'gallery'     => __( 'Gallery Photos (optional)', 'city-directory' ),
+			'photo'       => __( 'Featured Image', 'city-directory' ),
+			'gallery'     => __( 'Additional Images', 'city-directory' ),
 		);
 		$saved = $type && ! empty( $type['field_labels'] ) ? (array) json_decode( $type['field_labels'], true ) : array();
 		$out   = array();
@@ -98,6 +98,45 @@ class CD_Directory_Types {
 			}
 		}
 		$wpdb->update( self::table_name(), array( 'field_labels' => $clean ? wp_json_encode( $clean ) : null ), array( 'post_type' => $post_type ) );
+	}
+
+	/**
+	 * Per-type add-listing form settings that aren't labels — currently the Additional Images
+	 * field's Max photos and which packages it shows for (null = every package). Set in the
+	 * type's Custom Fields editor.
+	 *
+	 * @return array{gallery_max:int, gallery_packages:int[]|null}
+	 */
+	public static function form_settings( $post_type ) {
+		$type  = self::get( $post_type );
+		$saved = $type && ! empty( $type['form_settings'] ) ? (array) json_decode( $type['form_settings'], true ) : array();
+		return array(
+			'gallery_max'      => isset( $saved['gallery_max'] ) ? max( 1, (int) $saved['gallery_max'] ) : 10,
+			'gallery_packages' => isset( $saved['gallery_packages'] ) && is_array( $saved['gallery_packages'] ) ? array_map( 'intval', $saved['gallery_packages'] ) : null,
+		);
+	}
+
+	public static function save_form_settings( $post_type, array $settings ) {
+		global $wpdb;
+		$merged = array_merge( self::form_settings( $post_type ), $settings );
+		$clean  = array(
+			'gallery_max'      => max( 1, min( 100, (int) $merged['gallery_max'] ) ),
+			'gallery_packages' => is_array( $merged['gallery_packages'] ) ? array_values( array_unique( array_map( 'intval', $merged['gallery_packages'] ) ) ) : null,
+		);
+		$wpdb->update( self::table_name(), array( 'form_settings' => wp_json_encode( $clean ) ), array( 'post_type' => $post_type ) );
+	}
+
+	/**
+	 * How many Additional Images a listing of this type may have with a given package: the
+	 * field's Max photos, or 0 when the package doesn't include the field. No package (0) means
+	 * "not restricted by a package", so the full limit applies.
+	 */
+	public static function gallery_limit( $post_type, $package_id = 0 ) {
+		$settings = self::form_settings( $post_type );
+		if ( $package_id && null !== $settings['gallery_packages'] && ! in_array( (int) $package_id, $settings['gallery_packages'], true ) ) {
+			return 0;
+		}
+		return $settings['gallery_max'];
 	}
 
 	/**

@@ -10,6 +10,30 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $cd_type_row    = $current_post_type ? CD_Directory_Types::get( $current_post_type ) : null;
 $cd_field_types = CD_Custom_Fields::field_types();
+$cd_packages    = $current_post_type ? CD_Packages::for_type( $current_post_type, false ) : array();
+$cd_settings    = $current_post_type ? CD_Directory_Types::form_settings( $current_post_type ) : array();
+
+/**
+ * "Show for packages" checkboxes: all ticked when the field is on every package (null). The hidden
+ * 0 keeps the list in the POST even with every box unticked.
+ */
+$cd_package_boxes = static function ( $name, $selected ) use ( $cd_packages ) {
+	if ( ! $cd_packages ) {
+		return;
+	}
+	echo '<span class="cd-package-boxes"><span class="cd-package-boxes-label">' . esc_html__( 'Show for packages:', 'city-directory' ) . '</span> ';
+	printf( '<input type="hidden" name="%s[]" value="0" />', esc_attr( $name ) );
+	foreach ( $cd_packages as $package ) {
+		printf(
+			'<label><input type="checkbox" name="%1$s[]" value="%2$d" %3$s /> %4$s</label> ',
+			esc_attr( $name ),
+			(int) $package['id'],
+			checked( null === $selected || in_array( (int) $package['id'], (array) $selected, true ), true, false ),
+			esc_html( $package['name'] )
+		);
+	}
+	echo '</span>';
+};
 $cd_core_icons  = array(
 	'package'     => 'dashicons-money-alt',
 	'title'       => 'dashicons-editor-textcolor',
@@ -115,6 +139,15 @@ $cd_core_icons  = array(
 							<label class="screen-reader-text" for="cd-core-<?php echo esc_attr( $core_key ); ?>"><?php echo esc_html( $core['default'] ); ?></label>
 							<input type="text" id="cd-core-<?php echo esc_attr( $core_key ); ?>" name="core_labels[<?php echo esc_attr( $core_key ); ?>]" value="<?php echo esc_attr( $core['custom'] ); ?>" placeholder="<?php echo esc_attr( $core['default'] ); ?>" class="regular-text" />
 							<span class="cd-row-type"><?php esc_html_e( 'built-in', 'city-directory' ); ?></span>
+							<?php if ( 'gallery' === $core_key ) : ?>
+								<div class="cd-core-row-settings">
+									<label><?php esc_html_e( 'Max photos', 'city-directory' ); ?>
+										<input type="number" name="gallery_max" min="1" max="100" value="<?php echo esc_attr( $cd_settings['gallery_max'] ); ?>" class="small-text" /></label>
+									<?php $cd_package_boxes( 'gallery_packages', $cd_settings['gallery_packages'] ); ?>
+								</div>
+							<?php elseif ( 'photo' === $core_key ) : ?>
+								<div class="cd-core-row-settings description"><?php echo esc_html( CD_Images::featured_help() ); ?></div>
+							<?php endif; ?>
 						</li>
 					<?php endforeach; ?>
 				</ul>
@@ -141,6 +174,14 @@ $cd_core_icons  = array(
 									<strong class="cd-row-label"><?php echo esc_html( $field['label'] ); ?></strong>
 									<?php if ( ! empty( $field['is_required'] ) ) : ?><span class="cd-required">*</span><?php endif; ?>
 									<span class="cd-row-type"><?php echo esc_html( $cd_field_types[ $ftype ] ?? $ftype ); ?></span>
+									<?php if ( isset( $field['package_ids'] ) && null !== $field['package_ids'] ) : ?>
+										<span class="cd-row-packages" title="<?php esc_attr_e( 'Only shown for some packages', 'city-directory' ); ?>">
+											<?php
+											$cd_names = wp_list_pluck( array_filter( $cd_packages, static fn( $p ) => in_array( (int) $p['id'], $field['package_ids'], true ) ), 'name' );
+											echo esc_html( $cd_names ? implode( ', ', $cd_names ) : __( 'no packages', 'city-directory' ) );
+											?>
+										</span>
+									<?php endif; ?>
 								</summary>
 								<div class="cd-row-settings">
 									<p>
@@ -166,6 +207,9 @@ $cd_core_icons  = array(
 										</p>
 									<?php else : ?>
 										<input type="hidden" name="<?php echo esc_attr( $base ); ?>[is_required]" value="" />
+									<?php endif; ?>
+									<?php if ( $cd_packages ) : ?>
+										<p><?php $cd_package_boxes( $base . '[packages]', $field['package_ids'] ?? null ); ?></p>
 									<?php endif; ?>
 									<p class="cd-row-meta">
 										<?php

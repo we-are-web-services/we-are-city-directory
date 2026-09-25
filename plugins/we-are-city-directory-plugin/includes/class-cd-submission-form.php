@@ -163,7 +163,7 @@ class CD_Submission_Form {
 			exit;
 		}
 
-		$missing = CD_Custom_Fields::missing_required( $post_type );
+		$missing = CD_Custom_Fields::missing_required( $post_type, array(), $package_id );
 		if ( $missing ) {
 			wp_die(
 				/* translators: %s: comma-separated field labels */
@@ -171,6 +171,14 @@ class CD_Submission_Form {
 				'',
 				array( 'response' => 400, 'back_link' => true )
 			);
+		}
+
+		// Every image is checked (size, type, landscape featured image, how many) before the listing
+		// is created, so a rejected image never leaves a half-made listing behind.
+		$gallery_limit = CD_Directory_Types::gallery_limit( $post_type, $package_id );
+		$images_ok     = CD_Images::validate_request( $post_type, $package_id, $gallery_limit );
+		if ( is_wp_error( $images_ok ) ) {
+			wp_die( esc_html( $images_ok->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
 
 		// Admins are trusted to override this — same bypass the admin metabox already gets.
@@ -206,26 +214,15 @@ class CD_Submission_Form {
 			exit;
 		}
 
-		if ( ! empty( $_POST['cd_category'] ) ) {
-			$category_ids = array_map( 'absint', (array) $_POST['cd_category'] );
-			if ( $package['max_categories'] > 0 ) {
-				$category_ids = array_slice( $category_ids, 0, $package['max_categories'] );
-			}
-			wp_set_object_terms( $post_id, $category_ids, CD_Directory_Types::category_tax( $post_type ) );
-		}
+		CD_Listing_Form::save_categories( $post_id, $post_type );
 
-		$fields = CD_Metabox::collect_fields_from_request( $post_type );
+		$fields = CD_Metabox::collect_fields_from_request( $post_type, $package_id );
 		CD_DB::save_details( $post_id, $post_type, $fields );
-		CD_Custom_Fields::handle_uploads( $post_id, $post_type );
-
-		if ( ! empty( $_FILES['cd_featured_image']['name'] ) ) {
-			self::handle_image_upload( $post_id );
-		}
+		CD_Custom_Fields::handle_uploads( $post_id, $post_type, $package_id );
 
 		// No subscription row exists yet at this point (created just below), so the just-chosen
-		// package's own max_photos is passed in directly rather than via
-		// CD_Gallery::max_photos_for_listing(), which looks the package up through one.
-		CD_Gallery::handle_upload( $post_id, 'cd_gallery_images', (int) ( $package['max_photos'] ?? 0 ) );
+		// package's limit is passed in directly.
+		CD_Listing_Form::save_images( $post_id, $gallery_limit );
 
 		if ( $is_paid ) {
 			CD_Subscriptions::create_pending_subscription( $post_id, get_current_user_id(), $package_id );
@@ -237,12 +234,9 @@ class CD_Submission_Form {
 		exit;
 	}
 
+	/** Stores the submitted cd_featured_image as the listing's featured image (CD_Images rules apply). */
 	public static function handle_image_upload( $post_id ) {
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-
-		$attachment_id = media_handle_upload( 'cd_featured_image', $post_id );
+		$attachment_id = CD_Images::upload( 'cd_featured_image', $post_id, 'featured' );
 		if ( ! is_wp_error( $attachment_id ) ) {
 			set_post_thumbnail( $post_id, $attachment_id );
 		}

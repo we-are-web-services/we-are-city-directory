@@ -9,7 +9,7 @@ while ( have_posts() ) :
 	the_post();
 	$post_type     = get_post_type();
 	$details       = CD_DB::get_details( get_the_ID(), $post_type );
-	$custom_fields = CD_Custom_Fields::for_type( $post_type );
+	$custom_fields = CD_Custom_Fields::for_listing( get_the_ID() );
 	?>
 	<article <?php post_class( 'cd-single-listing' ); ?>>
 		<header class="cd-listing-header">
@@ -27,7 +27,7 @@ while ( have_posts() ) :
 			<div class="cd-listing-thumbnail"><?php the_post_thumbnail( 'large' ); ?></div>
 		<?php endif; ?>
 
-		<?php $cd_gallery_ids = CD_Gallery::get_ids( get_the_ID() ); ?>
+		<?php $cd_gallery_ids = CD_Gallery::display_ids( get_the_ID() ); ?>
 		<?php if ( $cd_gallery_ids ) : ?>
 			<div class="cd-listing-gallery" data-cd-gallery>
 				<?php foreach ( $cd_gallery_ids as $cd_gallery_attachment_id ) : ?>
