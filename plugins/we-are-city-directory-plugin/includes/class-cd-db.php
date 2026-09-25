@@ -152,17 +152,27 @@ class CD_DB {
 		flush_rewrite_rules();
 	}
 
+	/**
+	 * The built-in default type's key. It was `cd_listing` ("Listing") until Phase 44, when it
+	 * became `cd_business` ("Business"): businesses and events are what a city directory is
+	 * mostly about. maybe_rename_listing_type() moves an older site over.
+	 */
+	const DEFAULT_POST_TYPE = 'cd_business';
+
 	public static function maybe_upgrade() {
 		if ( get_option( 'cd_db_version' ) === CD_DB_VERSION ) {
 			return;
 		}
 
 		global $wpdb;
-		$table_name      = self::table_name( 'cd_listing' );
+		// Before dbDelta() below, which would otherwise create an empty cd_business table first.
+		self::maybe_rename_listing_type();
+
+		$table_name      = self::table_name( self::DEFAULT_POST_TYPE );
 		$charset_collate = $wpdb->get_charset_collate();
 
-		// cd_listing's table keeps its original, non-generic column list (phone/website/email/
-		// price_range/hours baked in directly) rather than only the generic base columns —
+		// The default type's table keeps its original, non-generic column list (phone/website/
+		// email/price_range/hours baked in directly) rather than only the generic base columns —
 		// this table already exists in production shape and dbDelta() only ever adds columns,
 		// never drops them, so nothing here can lose data. Those five columns are then seeded
 		// as ordinary wp_cd_custom_fields rows below, which is what makes them editable/
@@ -357,6 +367,10 @@ class CD_DB {
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta( $sql );
 
+		if ( get_option( 'cd_listing_table_copy_pending' ) ) {
+			self::copy_details_table( self::table_name( 'cd_listing' ), self::table_name( self::DEFAULT_POST_TYPE ) );
+		}
+
 		self::maybe_seed_default_directory_type();
 		self::maybe_seed_events_type();
 		self::maybe_default_facebook_autopost_on();
@@ -404,13 +418,128 @@ class CD_DB {
 	}
 
 	/**
-	 * Seeds cd_listing as the first directory-type row (and its five pre-existing columns as
-	 * ordinary custom-field rows) the first time this runs on a site that predates the
-	 * Directory Types system — a no-op on every later upgrade, and on a fresh install it seeds
-	 * immediately so cd_listing works exactly as it always did with no manual setup step.
+	 * Phase 44, once per site: moves the old default type `cd_listing` to `cd_business`, before
+	 * anything else in the upgrade runs. Everything keyed by the type key moves with it — the
+	 * type's row (its default names Listing/Listings/listings become Business/Businesses/
+	 * businesses; names the owner changed are kept), its fields, its details table, its posts,
+	 * its category and tag taxonomies, Google Places import history, nav-menu items pointing at its
+	 * archive or categories, and the key where a page picked it in a shortcode, block or Divi
+	 * module (`post_type="cd_listing"` and the like — the exact quoted key only). A site that
+	 * never had cd_listing, or already has a cd_business type, is left alone.
+	 */
+	protected static function maybe_rename_listing_type() {
+		if ( get_option( 'cd_listing_renamed_to_business' ) ) {
+			return;
+		}
+		global $wpdb;
+		$types_table = CD_Directory_Types::table_name();
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $types_table ) ) !== $types_table ) {
+			update_option( 'cd_listing_renamed_to_business', 1 ); // Fresh install: nothing to move.
+			return;
+		}
+		$old = 'cd_listing';
+		$new = self::DEFAULT_POST_TYPE;
+		if ( ! CD_Directory_Types::get( $old ) || CD_Directory_Types::get( $new ) ) {
+			update_option( 'cd_listing_renamed_to_business', 1 );
+			return;
+		}
+
+		$old_table = self::table_name( $old );
+		$new_table = self::table_name( $new );
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $old_table ) ) === $old_table
+			&& $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $new_table ) ) !== $new_table ) {
+			$wpdb->query( "ALTER TABLE {$old_table} RENAME TO {$new_table}" ); // phpcs:ignore -- table names built from fixed keys.
+			// Some database layers (WordPress's SQLite integration) accept the statement without
+			// renaming. Then the rows are copied instead, once dbDelta() has created the new table
+			// (copy_details_table(), called from maybe_upgrade()).
+			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $new_table ) ) !== $new_table ) {
+				update_option( 'cd_listing_table_copy_pending', 1 );
+			}
+		}
+
+		$type = CD_Directory_Types::get( $old );
+		$wpdb->update(
+			$types_table,
+			array(
+				'post_type'     => $new,
+				'name_singular' => 'Listing' === $type['name_singular'] ? __( 'Business', 'city-directory' ) : $type['name_singular'],
+				'name_plural'   => 'Listings' === $type['name_plural'] ? __( 'Businesses', 'city-directory' ) : $type['name_plural'],
+				'slug'          => 'listings' === $type['slug'] ? 'businesses' : $type['slug'],
+				'icon'          => 'dashicons-location-alt' === $type['icon'] ? 'dashicons-store' : $type['icon'],
+				'updated_at'    => current_time( 'mysql' ),
+			),
+			array( 'post_type' => $old )
+		);
+		$wpdb->update( CD_Custom_Fields::table_name(), array( 'post_type' => $new ), array( 'post_type' => $old ) );
+		$history = CD_Google_Places_Import::table_name();
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $history ) ) === $history ) {
+			$wpdb->update( $history, array( 'post_type' => $new ), array( 'post_type' => $old ) );
+		}
+
+		$wpdb->update( $wpdb->posts, array( 'post_type' => $new ), array( 'post_type' => $old ) );
+		foreach ( array( '_category', '_tag' ) as $suffix ) {
+			$wpdb->update( $wpdb->term_taxonomy, array( 'taxonomy' => $new . $suffix ), array( 'taxonomy' => $old . $suffix ) );
+			delete_option( $old . $suffix . '_children' );
+			$wpdb->update( $wpdb->postmeta, array( 'meta_value' => $new . $suffix ), array( 'meta_key' => '_menu_item_object', 'meta_value' => $old . $suffix ) );
+		}
+		$wpdb->update( $wpdb->postmeta, array( 'meta_value' => $new ), array( 'meta_key' => '_menu_item_object', 'meta_value' => $old ) );
+
+		// Pages, posts, reusable blocks, templates and Divi layouts that picked the type by key.
+		$content_ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type NOT IN (%s) AND post_content LIKE %s", $new, '%' . $wpdb->esc_like( $old ) . '%' ) );
+		foreach ( $content_ids as $content_id ) {
+			$content = (string) get_post_field( 'post_content', $content_id, 'raw' );
+			$updated = preg_replace( '/(["\'])' . $old . '\1/', '${1}' . $new . '${1}', $content );
+			$updated = str_replace( '\u0022' . $old . '\u0022', '\u0022' . $new . '\u0022', $updated );
+			if ( $updated !== $content ) {
+				$wpdb->update( $wpdb->posts, array( 'post_content' => $updated ), array( 'ID' => (int) $content_id ) );
+				clean_post_cache( (int) $content_id );
+			}
+		}
+
+		wp_cache_flush();
+		update_option( 'cd_flush_rewrite_rules', 1 );
+		update_option( 'cd_listing_renamed_to_business', 1 );
+	}
+
+	/**
+	 * The fallback for maybe_rename_listing_type() when the database couldn't rename the details
+	 * table: adds any column the old table has and the new one lacks (the type's own custom
+	 * fields), copies every row across, and drops the old table once the counts match.
+	 */
+	protected static function copy_details_table( $old_table, $new_table ) {
+		global $wpdb;
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $old_table ) ) !== $old_table ) {
+			delete_option( 'cd_listing_table_copy_pending' );
+			return;
+		}
+		$old_cols = $wpdb->get_results( "DESCRIBE {$old_table}", ARRAY_A ); // phpcs:ignore -- fixed table names.
+		$new_cols = array_map( 'strtolower', (array) $wpdb->get_col( "DESCRIBE {$new_table}" ) ); // phpcs:ignore
+		$copy     = array();
+		foreach ( $old_cols as $col ) {
+			$name = $col['Field'];
+			if ( ! in_array( strtolower( $name ), $new_cols, true ) ) {
+				$wpdb->query( "ALTER TABLE {$new_table} ADD COLUMN `{$name}` {$col['Type']} NULL" ); // phpcs:ignore -- names/types read from the table itself.
+			}
+			$copy[] = '`' . $name . '`';
+		}
+		$list = implode( ', ', $copy );
+		$wpdb->query( "DELETE FROM {$new_table}" ); // phpcs:ignore -- new table is empty or a partial earlier copy.
+		$wpdb->query( "INSERT INTO {$new_table} ({$list}) SELECT {$list} FROM {$old_table}" ); // phpcs:ignore
+		if ( (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$new_table}" ) === (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$old_table}" ) ) { // phpcs:ignore
+			$wpdb->query( "DROP TABLE {$old_table}" ); // phpcs:ignore
+			delete_option( 'cd_listing_table_copy_pending' );
+		}
+	}
+
+	/**
+	 * Seeds the default Business type (`cd_business`) as the first directory-type row (and its
+	 * five pre-existing columns as ordinary custom-field rows) — on a fresh install it seeds
+	 * immediately so the directory works with no manual setup step, and on every later upgrade
+	 * it's a no-op. Before Phase 44 this was "Listing" (`cd_listing`); an older site's type is
+	 * renamed by maybe_rename_listing_type() instead.
 	 */
 	protected static function maybe_seed_default_directory_type() {
-		if ( CD_Directory_Types::get( 'cd_listing' ) ) {
+		if ( CD_Directory_Types::get( self::DEFAULT_POST_TYPE ) || CD_Directory_Types::get( 'cd_listing' ) ) {
 			return;
 		}
 
@@ -418,11 +547,11 @@ class CD_DB {
 		$wpdb->insert(
 			CD_Directory_Types::table_name(),
 			array(
-				'post_type'     => 'cd_listing',
-				'name_singular' => __( 'Listing', 'city-directory' ),
-				'name_plural'   => __( 'Listings', 'city-directory' ),
-				'slug'          => 'listings',
-				'icon'          => 'dashicons-location-alt',
+				'post_type'     => self::DEFAULT_POST_TYPE,
+				'name_singular' => __( 'Business', 'city-directory' ),
+				'name_plural'   => __( 'Businesses', 'city-directory' ),
+				'slug'          => 'businesses',
+				'icon'          => 'dashicons-store',
 				'is_default'    => 1,
 				'facebook_autopost' => 1,
 				'active'        => 1,
@@ -443,7 +572,7 @@ class CD_DB {
 			$wpdb->insert(
 				CD_Custom_Fields::table_name(),
 				array(
-					'post_type'  => 'cd_listing',
+					'post_type'  => self::DEFAULT_POST_TYPE,
 					'field_key'  => $field['field_key'],
 					'label'      => $field['label'],
 					'field_type' => $field['field_type'],
