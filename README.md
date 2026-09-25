@@ -33,15 +33,11 @@ something ships without being fully checked out, remove an item once it's actual
   real Google Maps or Anthropic API key exists in this environment — every request/response shape
   was traced against real code paths, but an actual search-preview-import round trip, and whether
   Claude's written descriptions read well, both need real keys in Settings. See Phase 24 below.
-- **Sites installed before the move to `we-are-web-services` (2026-09-25) still check the old
-  `tigred24/…` URLs until they install one update.** Plugin 0.22.0 and theme 1.0.2 point their
-  update checkers at the new org. An older install only finds that update if GitHub redirects the
-  old `tigred24` repo URLs to the new org, which it does for a *transferred* repo but not for one
-  that was deleted and re-created. Not checkable from this session (the `tigred24` account is
-  outside its GitHub access). Separately, a fine-grained token created under a personal account
-  can't read organization repos, so each site's Settings → Automatic Updates token needs to be one
-  whose Resource owner is `we-are-web-services`. If a site shows no update after that, install that
-  one update by hand (upload the zip); every update after it comes from the new org. See Phase 25.1.
+- ~~Sites installed before the move to `we-are-web-services` still check the old `tigred24/…`
+  update URLs.~~ **Not applicable (owner, 2026-09-25): there are no live sites yet**, so every
+  install will start from plugin 0.22.0+ / theme 1.0.2+, which already point at the new org. Still
+  true for every future site: the Settings → Automatic Updates token must be a fine-grained token
+  whose Resource owner is `we-are-web-services` (a personal-account token can't read org repos).
 - ~~`max_photos` was dropped from package features before it was ever added — there's no
   photo-gallery feature to cap yet.~~ **Closed, Phase 19.** A real multi-photo gallery
   (`CD_Gallery`) now exists, capped per listing by its package's `max_photos`; see Phase 19 below.
@@ -1980,9 +1976,9 @@ emails); it's now at 0.22.0. The theme mirror is at 1.0.2. CLAUDE.md now spells 
 mirror identical to its monorepo subfolder (apart from each mirror's own README/.gitignore);
 `php -l` is clean on every changed PHP file; and the synced plugin + theme were activated together
 in a throwaway WordPress 6.8.3 (SQLite) install with no errors, reporting 0.22.0 / 1.0.2. **Not
-verified:** a real site actually being offered the update from the new org (needs a site plus a
-real org-owned token), and whether GitHub redirects the old `tigred24` URLs for already-installed
-sites. See the matching Known gaps bullet above.
+verified:** a real site actually being offered an update from the new org (needs a site plus a
+real org-owned token). The owner confirmed there are no live sites yet, so no existing install
+depends on the old `tigred24` URLs.
 
 ## Not yet built (later phases)
 
