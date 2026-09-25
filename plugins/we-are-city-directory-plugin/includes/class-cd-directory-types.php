@@ -118,8 +118,13 @@ class CD_Directory_Types {
 				'public'       => true,
 				'has_archive'  => $type['slug'],
 				'show_in_rest' => true,
-				'menu_icon'    => $type['icon'] ?: 'dashicons-location-alt',
-				'show_in_menu' => self::MENU_SLUG,
+				'menu_icon'    => self::valid_icon( $type['icon'] ),
+				// Each type is its own top-level admin menu (with its own icon, and its Categories/
+				// Tags underneath) rather than a sub-item of "City Directory", where WordPress never
+				// draws icons. 26 = just after City Directory's own 25; WordPress bumps each later
+				// type to the next free slot, so they appear in the types' own sort order.
+				'show_in_menu'  => true,
+				'menu_position' => 26,
 				'rewrite'      => array( 'slug' => $type['slug'], 'with_front' => false ),
 				'supports'     => array( 'title', 'editor', 'thumbnail', 'excerpt', 'comments', 'author' ),
 			)
@@ -196,6 +201,16 @@ class CD_Directory_Types {
 	}
 
 	/**
+	 * A Dashicons class name, or the default location pin. WordPress treats any menu_icon that
+	 * isn't "dashicons-…", "none" or a data URI as an image URL, so a typo in the Menu Icon field
+	 * would otherwise show a broken image in the admin sidebar.
+	 */
+	public static function valid_icon( $icon ) {
+		$icon = trim( (string) $icon );
+		return preg_match( '/^dashicons-[a-z0-9-]+$/', $icon ) ? $icon : 'dashicons-location-alt';
+	}
+
+	/**
 	 * Every Dashicon this WordPress install actually ships, read from core's own dashicons.css
 	 * (each icon is one `.dashicons-{name}:before` rule) rather than a hardcoded list that would
 	 * drift as WordPress adds icons. Cached per request.
@@ -253,7 +268,7 @@ class CD_Directory_Types {
 		$name_singular  = sanitize_text_field( wp_unslash( $_POST['name_singular'] ?? '' ) );
 		$name_plural    = sanitize_text_field( wp_unslash( $_POST['name_plural'] ?? '' ) );
 		$slug           = sanitize_title( wp_unslash( $_POST['slug'] ?? '' ) ) ?: sanitize_title( $name_plural );
-		$icon           = sanitize_text_field( wp_unslash( $_POST['icon'] ?? '' ) ) ?: 'dashicons-location-alt';
+		$icon           = self::valid_icon( sanitize_text_field( wp_unslash( $_POST['icon'] ?? '' ) ) );
 		$active         = ! empty( $_POST['active'] ) ? 1 : 0;
 		$archive_page_id = (int) ( $_POST['archive_page_id'] ?? 0 ) ?: null;
 		$single_page_id  = (int) ( $_POST['single_page_id'] ?? 0 ) ?: null;
