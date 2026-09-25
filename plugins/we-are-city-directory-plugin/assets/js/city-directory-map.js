@@ -107,49 +107,258 @@
 		});
 	}
 
-	function bindLocationAutocomplete() {
-		var input = document.querySelector('.cd-location-input');
-		if (!input || input.dataset.cdBound || !window.google || !google.maps.places) {
-			return;
-		}
-		input.dataset.cdBound = '1';
-
-		var autocomplete = new google.maps.places.Autocomplete(input);
-		autocomplete.addListener('place_changed', function () {
-			var place = autocomplete.getPlace();
-			if (!place.geometry) {
-				return;
-			}
-			var form = input.closest('form');
-			form.querySelector('.cd-lat-input').value = place.geometry.location.lat();
-			form.querySelector('.cd-lng-input').value = place.geometry.location.lng();
-		});
+	/**
+	 * True once the Maps script has loaded with the Places library — specifically the Places API
+	 * (New) pieces this file uses (AutocompleteSuggestion / Place.fetchFields), not the legacy
+	 * google.maps.places.Autocomplete widget, which Google closed to new projects in 2025.
+	 */
+	function placesAvailable() {
+		return !!(window.google && google.maps && google.maps.places && google.maps.places.AutocompleteSuggestion);
 	}
 
 	/**
-	 * Pulls the handful of address components every other autocomplete binding below actually
-	 * needs out of a Places result — the same shape whether the result came from a full-address
-	 * search or a cities-only one (the latter just never has street_number/route/postal_code).
+	 * One shared suggestion dropdown for every Places search box in this plugin, built on the
+	 * programmatic Places API (New) — AutocompleteSuggestion.fetchAutocompleteSuggestions() for the
+	 * suggestions, then placePrediction.toPlace().fetchFields() for the chosen one — rather than
+	 * Google's drop-in PlaceAutocompleteElement, which replaces the <input> with its own widget.
+	 * Keeping the plugin's own <input> means every form keeps its existing markup, field names,
+	 * placeholder and theme styling unchanged; only the dropdown under it is new.
+	 *
+	 * A session token is reused across every keystroke of one search and renewed after each
+	 * selection, which is how Google bills a whole type-and-pick as one session.
+	 *
+	 * @param {HTMLInputElement} input
+	 * @param {Object}           request Extra fetchAutocompleteSuggestions() options
+	 *                                   (includedPrimaryTypes, includedRegionCodes).
+	 * @param {string[]}         fields  Place fields to fetch for the chosen suggestion.
+	 * @param {Function}         onPlace Called with the fetched google.maps.places.Place.
+	 */
+	function attachPlacesAutocomplete(input, request, fields, onPlace) {
+		if (!input || input.dataset.cdBound || !placesAvailable()) {
+			return false;
+		}
+		input.dataset.cdBound = '1';
+		injectAutocompleteStyles();
+
+		var places = google.maps.places;
+		var listId = 'cd-ac-list-' + Math.random().toString(36).slice(2, 9);
+		var sessionToken = new places.AutocompleteSessionToken();
+		var suggestions = [];
+		var activeIndex = -1;
+		var requestSeq = 0;
+		var debounceTimer = null;
+
+		// A sibling right after the input, absolutely positioned under it at render time (see
+		// position()), rather than wrapping the input in a new element — wrapping would change how
+		// a full-width or flex-laid-out search box sizes itself under some themes.
+		var list = document.createElement('ul');
+		list.className = 'cd-ac-list';
+		list.id = listId;
+		list.setAttribute('role', 'listbox');
+		list.hidden = true;
+		input.parentNode.insertBefore(list, input.nextSibling);
+
+		input.setAttribute('autocomplete', 'off');
+		input.setAttribute('role', 'combobox');
+		input.setAttribute('aria-autocomplete', 'list');
+		input.setAttribute('aria-controls', listId);
+		input.setAttribute('aria-expanded', 'false');
+
+		function close() {
+			list.hidden = true;
+			list.innerHTML = '';
+			suggestions = [];
+			activeIndex = -1;
+			input.setAttribute('aria-expanded', 'false');
+			input.removeAttribute('aria-activedescendant');
+		}
+
+		function highlight(index) {
+			var items = list.querySelectorAll('.cd-ac-item');
+			activeIndex = index;
+			for (var i = 0; i < items.length; i++) {
+				var on = i === index;
+				items[i].classList.toggle('cd-ac-active', on);
+				items[i].setAttribute('aria-selected', on ? 'true' : 'false');
+			}
+			if (index >= 0 && items[index]) {
+				input.setAttribute('aria-activedescendant', items[index].id);
+			} else {
+				input.removeAttribute('aria-activedescendant');
+			}
+		}
+
+		// The list and the input share the same offsetParent (the list is the input's sibling), so
+		// the input's offset* values place the list directly beneath it.
+		function position() {
+			list.style.left = input.offsetLeft + 'px';
+			list.style.top = (input.offsetTop + input.offsetHeight + 2) + 'px';
+			list.style.width = input.offsetWidth + 'px';
+		}
+
+		function render() {
+			list.innerHTML = '';
+			if (!suggestions.length) {
+				close();
+				return;
+			}
+			suggestions.forEach(function (prediction, index) {
+				var item = document.createElement('li');
+				item.className = 'cd-ac-item';
+				item.id = listId + '-' + index;
+				item.setAttribute('role', 'option');
+				item.textContent = prediction.text ? prediction.text.toString() : '';
+				// mousedown, not click — fires before the input's blur closes the list.
+				item.addEventListener('mousedown', function (e) {
+					e.preventDefault();
+					choose(index);
+				});
+				list.appendChild(item);
+			});
+			// Google's terms require attribution wherever Places suggestions are shown without a map.
+			var credit = document.createElement('li');
+			credit.className = 'cd-ac-credit';
+			credit.setAttribute('aria-hidden', 'true');
+			credit.textContent = 'Google Maps';
+			list.appendChild(credit);
+
+			position();
+			list.hidden = false;
+			input.setAttribute('aria-expanded', 'true');
+			highlight(-1);
+		}
+
+		function fetchSuggestions() {
+			var text = input.value.trim();
+			if (text.length < 2) {
+				close();
+				return;
+			}
+			var seq = ++requestSeq;
+			var options = { input: text, sessionToken: sessionToken };
+			Object.keys(request || {}).forEach(function (key) {
+				options[key] = request[key];
+			});
+			places.AutocompleteSuggestion.fetchAutocompleteSuggestions(options).then(function (response) {
+				if (seq !== requestSeq) {
+					return; // A newer keystroke's request already superseded this one.
+				}
+				suggestions = (response.suggestions || [])
+					.map(function (suggestion) { return suggestion.placePrediction; })
+					.filter(Boolean);
+				render();
+			}).catch(function () {
+				close();
+			});
+		}
+
+		function choose(index) {
+			var prediction = suggestions[index];
+			if (!prediction) {
+				return;
+			}
+			input.value = prediction.text ? prediction.text.toString() : input.value;
+			close();
+			var place = prediction.toPlace();
+			sessionToken = new places.AutocompleteSessionToken();
+			place.fetchFields({ fields: fields }).then(function () {
+				onPlace(place);
+			}).catch(function () {
+				// Leave whatever was typed in place; the forms still work without the lookup.
+			});
+		}
+
+		input.addEventListener('input', function () {
+			window.clearTimeout(debounceTimer);
+			debounceTimer = window.setTimeout(fetchSuggestions, 200);
+		});
+
+		input.addEventListener('keydown', function (e) {
+			if (list.hidden) {
+				return;
+			}
+			var count = suggestions.length;
+			if (e.key === 'ArrowDown') {
+				e.preventDefault();
+				highlight((activeIndex + 1) % count);
+			} else if (e.key === 'ArrowUp') {
+				e.preventDefault();
+				highlight(activeIndex <= 0 ? count - 1 : activeIndex - 1);
+			} else if (e.key === 'Enter' && activeIndex >= 0) {
+				// Only swallow Enter when a suggestion is highlighted — otherwise it still
+				// submits the form, same as before this dropdown existed.
+				e.preventDefault();
+				choose(activeIndex);
+			} else if (e.key === 'Escape') {
+				close();
+			}
+		});
+
+		input.addEventListener('blur', function () {
+			window.setTimeout(close, 150);
+		});
+
+		return true;
+	}
+
+	/**
+	 * Self-contained so the dropdown looks right on the Settings page too, which loads neither of
+	 * this plugin's stylesheets, and under any theme. Uses the plugin's brand color variable.
+	 */
+	function injectAutocompleteStyles() {
+		if (document.getElementById('cd-ac-styles')) {
+			return;
+		}
+		var style = document.createElement('style');
+		style.id = 'cd-ac-styles';
+		style.textContent =
+			'.cd-ac-list{position:absolute;z-index:100000;box-sizing:border-box;margin:0;padding:4px 0;list-style:none;' +
+			'background:#fff;color:#1d2327;border:1px solid #c3c4c7;border-radius:4px;box-shadow:0 4px 12px rgba(0,0,0,.15);min-width:240px;text-align:left;}' +
+			'.cd-ac-item{margin:0;padding:8px 12px;cursor:pointer;font-size:14px;line-height:1.35;}' +
+			'.cd-ac-item.cd-ac-active,.cd-ac-item:hover{background:var(--cd-primary-color,#185fa5);color:#fff;}' +
+			'.cd-ac-credit{margin:0;padding:4px 12px 2px;font-size:11px;color:#646970;text-align:right;}';
+		document.head.appendChild(style);
+	}
+
+	/**
+	 * Places API (New) returns address parts as {longText, shortText, types}; pulls out the handful
+	 * every binding below needs — the same shape whether the result came from a full-address
+	 * search or a cities-only one (the latter just never has street number/route/postal code).
 	 */
 	function parseAddressComponents(place) {
 		var out = { streetNumber: '', route: '', city: '', state: '', postalCode: '', country: '' };
-		(place.address_components || []).forEach(function (component) {
-			var types = component.types;
+		(place.addressComponents || []).forEach(function (component) {
+			var types = component.types || [];
 			if (types.indexOf('street_number') !== -1) {
-				out.streetNumber = component.long_name;
+				out.streetNumber = component.longText;
 			} else if (types.indexOf('route') !== -1) {
-				out.route = component.long_name;
+				out.route = component.longText;
 			} else if (types.indexOf('locality') !== -1) {
-				out.city = component.long_name;
+				out.city = component.longText;
 			} else if (types.indexOf('administrative_area_level_1') !== -1) {
-				out.state = component.short_name;
+				out.state = component.shortText;
 			} else if (types.indexOf('postal_code') !== -1) {
-				out.postalCode = component.long_name;
+				out.postalCode = component.longText;
 			} else if (types.indexOf('country') !== -1) {
-				out.country = component.short_name;
+				out.country = component.shortText;
 			}
 		});
 		return out;
+	}
+
+	/**
+	 * The search-by-location form: any place (city, address, ZIP), just to fill in lat/lng.
+	 */
+	function bindLocationAutocomplete() {
+		var input = document.querySelector('.cd-location-input');
+		attachPlacesAutocomplete(input, {}, ['location'], function (place) {
+			if (!place.location) {
+				return;
+			}
+			var form = input.closest('form');
+			form.querySelector('.cd-lat-input').value = place.location.lat();
+			form.querySelector('.cd-lng-input').value = place.location.lng();
+		});
 	}
 
 	/**
@@ -163,48 +372,40 @@
 	 */
 	function bindAddressAutocomplete() {
 		var input = document.querySelector('.cd-address-autocomplete-input');
-		if (!input || input.dataset.cdBound || !window.google || !google.maps.places) {
-			return;
-		}
-		input.dataset.cdBound = '1';
+		attachPlacesAutocomplete(
+			input,
+			{ includedPrimaryTypes: ['street_address', 'premise', 'subpremise', 'route'], includedRegionCodes: ['us'] },
+			['addressComponents'],
+			function (place) {
+				var parsed = parseAddressComponents(place);
+				var form = input.closest('form');
+				if (!form) {
+					return;
+				}
 
-		var autocomplete = new google.maps.places.Autocomplete(input, {
-			types: ['address'],
-			componentRestrictions: { country: 'us' },
-		});
-		autocomplete.addListener('place_changed', function () {
-			var place = autocomplete.getPlace();
-			if (!place.address_components) {
-				return;
-			}
-			var parsed = parseAddressComponents(place);
-			var form = input.closest('form');
-			if (!form) {
-				return;
-			}
+				var line1Field = form.querySelector('.cd-address-line1-input');
+				var cityField = form.querySelector('.cd-city-input');
+				var regionField = form.querySelector('.cd-region-input');
+				var postalField = form.querySelector('.cd-postal-input');
+				var countryField = form.querySelector('.cd-country-input');
 
-			var line1Field = form.querySelector('.cd-address-line1-input');
-			var cityField = form.querySelector('.cd-city-input');
-			var regionField = form.querySelector('.cd-region-input');
-			var postalField = form.querySelector('.cd-postal-input');
-			var countryField = form.querySelector('.cd-country-input');
-
-			if (line1Field) {
-				line1Field.value = (parsed.streetNumber + ' ' + parsed.route).trim();
+				if (line1Field) {
+					line1Field.value = (parsed.streetNumber + ' ' + parsed.route).trim();
+				}
+				if (cityField) {
+					cityField.value = parsed.city;
+				}
+				if (regionField) {
+					regionField.value = parsed.state;
+				}
+				if (postalField) {
+					postalField.value = parsed.postalCode;
+				}
+				if (countryField) {
+					countryField.value = parsed.country;
+				}
 			}
-			if (cityField) {
-				cityField.value = parsed.city;
-			}
-			if (regionField) {
-				regionField.value = parsed.state;
-			}
-			if (postalField) {
-				postalField.value = parsed.postalCode;
-			}
-			if (countryField) {
-				countryField.value = parsed.country;
-			}
-		});
+		);
 	}
 
 	/**
@@ -213,27 +414,19 @@
 	 * selection up to the caller.
 	 */
 	function bindCityOnlyAutocomplete(input, onSelect) {
-		if (!input || input.dataset.cdBound || !window.google || !google.maps.places) {
-			return;
-		}
-		input.dataset.cdBound = '1';
-
-		var autocomplete = new google.maps.places.Autocomplete(input, {
-			types: ['(cities)'],
-			componentRestrictions: { country: 'us' },
-		});
-		autocomplete.addListener('place_changed', function () {
-			var place = autocomplete.getPlace();
-			if (!place.address_components) {
-				return;
+		return attachPlacesAutocomplete(
+			input,
+			{ includedPrimaryTypes: ['(cities)'], includedRegionCodes: ['us'] },
+			['addressComponents'],
+			function (place) {
+				var parsed = parseAddressComponents(place);
+				if (!parsed.city || !parsed.state) {
+					return;
+				}
+				onSelect(parsed.city, parsed.state);
+				input.value = '';
 			}
-			var parsed = parseAddressComponents(place);
-			if (!parsed.city || !parsed.state) {
-				return;
-			}
-			onSelect(parsed.city, parsed.state);
-			input.value = '';
-		});
+		);
 	}
 
 	function bindPrimaryCitySearch() {
@@ -266,11 +459,9 @@
 		var input  = document.getElementById('cd_additional_cities_search');
 		var list   = document.getElementById('cd_additional_cities_list');
 		var hidden = document.getElementById('cd_additional_cities');
-		if (!input || !list || !hidden || input.dataset.cdBound || !window.google || !google.maps.places) {
+		if (!input || !list || !hidden || input.dataset.cdBound || !placesAvailable()) {
 			return;
 		}
-
-		hidden.hidden = true;
 
 		function currentEntries() {
 			return hidden.value.split('\n').map(function (line) { return line.trim(); }).filter(Boolean);
@@ -301,6 +492,8 @@
 				list.appendChild(row);
 			});
 		}
+
+		hidden.hidden = true;
 
 		bindCityOnlyAutocomplete(input, function (city, state) {
 			var entry = city + ', ' + state;

@@ -89,7 +89,7 @@ npm run destroy   # wipe the environment entirely
 ```
 After first boot: `npm run cli -- plugin activate we-are-city-directory-plugin` and `npm run cli -- theme
 activate we-are-city-directory-theme`, then in **Listings → Settings**, add a Google Maps API key
-(Geocoding API + Maps JavaScript API + Places API).
+(Maps JavaScript API + Geocoding API + Places API (New) — not the legacy Places API; see Phase 27).
 
 Block editor source, from `plugins/we-are-city-directory-plugin/`:
 ```bash

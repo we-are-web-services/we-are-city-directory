@@ -390,7 +390,7 @@ class CD_Admin_Settings {
 			'<input type="text" class="regular-text" name="cd_google_maps_api_key" value="%s" placeholder="AIza..." />
 			<p class="description">%s</p>',
 			esc_attr( $value ),
-			esc_html__( 'Needs the Geocoding API and Maps JavaScript API enabled in Google Cloud.', 'city-directory' )
+			esc_html__( 'Enable three APIs on this key\'s Google Cloud project: Maps JavaScript API, Geocoding API, and Places API (New). The older "Places API" isn\'t needed. Restricting the key to just those APIs is fine, but don\'t add a website (HTTP referrer) restriction: geocoding and the Google Places import run from this server, not the browser, and would be blocked.', 'city-directory' )
 		);
 	}
 

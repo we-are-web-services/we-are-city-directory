@@ -24,7 +24,9 @@ something ships without being fully checked out, remove an item once it's actual
   the original search-form location field, plus Phase 14's Settings city-search and submission/
   edit address-search) has never been exercised with real predictions at all, since no Google
   Maps API key has been added to Settings yet. Phase 14's, Phase 16's, and Phase 17's own writeups
-  cover exactly what could and couldn't be verified without one.
+  cover exactly what could and couldn't be verified without one. Phase 27 moved every search box
+  onto Places API (New) and tested its own dropdown in real headless Chromium, but against a
+  stand-in for Google's library, so real suggestions still need a real key.
 - **Stripe's real hosted side is unverified.** The webhook activation logic, package CRUD, and
   checkout page markup are all verified — but actual payment confirmation, 3D Secure, and the
   proration math on plan changes need real Stripe test-mode keys in Settings → Stripe (Paid
@@ -2016,6 +2018,58 @@ saved value, and the new Settings section renders its color field. `php -l` clea
 file. **Not verified**: no real browser, so the color picker UI and the on-screen result were
 checked via markup only.
 
+## Phase 27 — Search Boxes Moved to Places API (New) (done)
+
+Owner decision: use Google's newest Places API only, so nothing depends on something Google is
+phasing out. Every address/city search box (the search form's location field, the submission and
+edit forms' address search, and Settings' Primary City / Additional Cities searches) used Google's
+legacy `google.maps.places.Autocomplete` widget, which needs the legacy **Places API**. Google
+closed the legacy Places API and that widget to new projects in 2025, so on a fresh Google Cloud
+project those boxes would likely have shown no suggestions at all. The map, geocoding and the
+Phase 24 Google Places import were already on current APIs and are unchanged.
+
+- **One shared dropdown, `attachPlacesAutocomplete()`** (`assets/js/city-directory-map.js`), built on
+  the programmatic Places API (New): `AutocompleteSuggestion.fetchAutocompleteSuggestions()` for
+  suggestions, then `placePrediction.toPlace().fetchFields()` for the chosen one. All four search
+  boxes now go through it.
+- **Keeps the plugin's own `<input>`** instead of Google's drop-in `PlaceAutocompleteElement`, which
+  replaces the input with Google's own widget. Every form keeps its markup, field names, placeholder
+  and theme styling; only the dropdown under it is new. The dropdown is a sibling placed under the
+  input at render time (not a wrapper), so full-width or flex-laid-out search boxes size exactly as
+  before. Its small built-in stylesheet makes it look the same on the Settings page (which loads
+  neither plugin stylesheet) and under any theme; the highlight uses `--cd-primary-color`.
+- **Behaves like the old widget**: arrow keys, Enter to choose, Escape to close, click to choose;
+  Enter with nothing highlighted still submits the form. Screen-reader combobox/listbox roles and
+  `aria-activedescendant`. A 200ms typing debounce, out-of-order responses ignored, and one session
+  token per type-and-pick (renewed after each choice), which is how Google bills a search as one
+  session. A "Google Maps" attribution line is shown under the suggestions, as Google's terms
+  require when suggestions appear without a map.
+- **Same filters as before**: address search = street addresses in the US
+  (`street_address`/`premise`/`subpremise`/`route`, region `us`); city searches = `(cities)` in the
+  US; the search-form location box is unfiltered, as it was. Only the fields each box needs are
+  fetched (`location`, or `addressComponents`), and address parsing now reads Places (New)'s
+  `longText`/`shortText` parts.
+- **No Google key → no change in behavior**: the boxes stay plain text inputs and the Additional
+  Cities textarea stays visible and editable, exactly as before.
+- Settings' API-key help text, the README setup steps and CLAUDE.md now list the three APIs to enable
+  (Maps JavaScript API, Geocoding API, Places API (New)) and warn against a website restriction.
+  `CD_VERSION` 0.23.0 → 0.24.0. No schema change.
+
+**Verified in a real browser, against a stand-in for Google.** No Google key exists here, so a
+Playwright script drove headless Chromium through real pages of a throwaway WordPress 6.8.3
+(SQLite) install, with `google.maps.places` replaced by a stub that returns canned suggestions and
+records each request. 23 checks, all passing: the search form's dropdown appears under the input
+(at least as wide, input width unchanged), shows the attribution, sends a session token and no type
+filter, ArrowDown+Enter picks a suggestion without submitting the form and fills lat/lng, Escape
+closes it, and Enter with nothing highlighted submits the search as normal; the submission form's
+address search sends the address types + US filter and clicking a suggestion fills street, city,
+state, ZIP and country; Settings' Primary City search sends `(cities)` + US and fills city/state,
+and Additional Cities adds "Berclair, TX" to both the hidden textarea and the visible list; no
+JavaScript errors on any page. A second run with no Google library at all confirmed the plain-input
+fallback (no dropdown, textarea visible, no errors). `node --check` and `php -l` clean. **Not
+verified**: real suggestions from Google, and Google's current exact rules for the attribution line.
+Both need a real key; the Known gaps bullet above covers this.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on
@@ -2060,9 +2114,10 @@ npm run cli -- theme activate we-are-city-directory-theme
 
 Default wp-env admin login: `admin` / `password` at `http://localhost:8888/wp-admin`.
 
-Then go to **Listings → Settings** and add a Google Maps API key (needs the **Geocoding API** and
-**Maps JavaScript API** enabled on the Google Cloud project, plus **Places API** for the search
-form's location autocomplete).
+Then go to **Listings → Settings** and add a Google Maps API key. It needs three APIs enabled on
+its Google Cloud project: **Maps JavaScript API**, **Geocoding API**, and **Places API (New)**. The
+legacy "Places API" is not needed (Phase 27). Don't give the key a website (HTTP referrer)
+restriction: geocoding and the Google Places import call Google from the server.
 
 ```bash
 npm stop          # stop the containers, keep data
