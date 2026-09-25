@@ -101,6 +101,7 @@ class CD_Claims {
 				array( 'status' => 'rejected', 'resolved_at' => current_time( 'mysql' ), 'updated_at' => current_time( 'mysql' ) ),
 				array( 'id' => $claim_id )
 			);
+			CD_Notifications::claim_rejected( $claim, true );
 			return;
 		}
 
@@ -112,6 +113,7 @@ class CD_Claims {
 
 		if ( get_option( 'cd_claims_require_admin_review', 1 ) ) {
 			$wpdb->update( self::table_name(), array( 'status' => 'pending', 'updated_at' => current_time( 'mysql' ) ), array( 'id' => $claim_id ) );
+			CD_Notifications::claim_awaiting_review( self::get( $claim_id ) );
 		} else {
 			self::approve( $claim_id, null, true );
 		}
@@ -149,6 +151,16 @@ class CD_Claims {
 		);
 
 		// Any other still-open claim on the same listing is moot now — only one owner makes sense.
+		// Only claimants who already confirmed ('pending') are told — a 'pending_confirmation'
+		// claim was never really submitted, and its claimant may never have read that email.
+		$moot_claims = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT * FROM ' . self::table_name() . " WHERE listing_id = %d AND id != %d AND status = 'pending'",
+				$claim['listing_id'],
+				$claim_id
+			),
+			ARRAY_A
+		);
 		$wpdb->query(
 			$wpdb->prepare(
 				'UPDATE ' . self::table_name() . " SET status = 'rejected', resolved_at = %s, updated_at = %s
@@ -160,16 +172,25 @@ class CD_Claims {
 			)
 		);
 
+		CD_Notifications::claim_approved( $claim, $auto );
+		foreach ( $moot_claims as $moot_claim ) {
+			CD_Notifications::claim_rejected( $moot_claim, true );
+		}
+
 		return true;
 	}
 
 	public static function reject( $claim_id, $resolved_by ) {
 		global $wpdb;
+		$claim = self::get( $claim_id );
 		$wpdb->update(
 			self::table_name(),
 			array( 'status' => 'rejected', 'resolved_at' => current_time( 'mysql' ), 'resolved_by' => $resolved_by, 'updated_at' => current_time( 'mysql' ) ),
 			array( 'id' => $claim_id )
 		);
+		if ( $claim && 'rejected' !== $claim['status'] ) {
+			CD_Notifications::claim_rejected( $claim );
+		}
 		return true;
 	}
 

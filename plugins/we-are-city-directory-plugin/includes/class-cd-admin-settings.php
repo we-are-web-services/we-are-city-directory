@@ -57,6 +57,9 @@ class CD_Admin_Settings {
 		register_setting( self::OPTION_GROUP, 'cd_reviews_enabled', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
 		register_setting( self::OPTION_GROUP, 'cd_claims_require_admin_review', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
 		register_setting( self::OPTION_GROUP, 'cd_terms_page_id', array( 'sanitize_callback' => 'absint', 'default' => 0 ) );
+		register_setting( self::OPTION_GROUP, 'cd_notify_admin', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
+		register_setting( self::OPTION_GROUP, 'cd_notify_admin_email', array( 'sanitize_callback' => 'sanitize_email' ) );
+		register_setting( self::OPTION_GROUP, 'cd_notify_owners', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
 		register_setting( self::OPTION_GROUP, 'cd_facebook_page_id', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_facebook_page_access_token', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_recaptcha_site_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
@@ -78,6 +81,7 @@ class CD_Admin_Settings {
 		add_settings_section( 'cd_clustering', __( 'Map Marker Clustering', 'city-directory' ), array( __CLASS__, 'section_clustering' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_reviews', __( 'Reviews & Ratings', 'city-directory' ), '__return_false', self::PAGE_SLUG );
 		add_settings_section( 'cd_claims', __( 'Listing Claims', 'city-directory' ), '__return_false', self::PAGE_SLUG );
+		add_settings_section( 'cd_notifications', __( 'Email Notifications', 'city-directory' ), array( __CLASS__, 'section_notifications' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_facebook', __( 'Facebook Auto-Post', 'city-directory' ), array( __CLASS__, 'section_facebook' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_recaptcha', __( 'reCAPTCHA', 'city-directory' ), array( __CLASS__, 'section_recaptcha' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_stripe', __( 'Stripe (Paid Packages)', 'city-directory' ), array( __CLASS__, 'section_stripe' ), self::PAGE_SLUG );
@@ -153,6 +157,27 @@ class CD_Admin_Settings {
 			array( __CLASS__, 'field_terms_page' ),
 			self::PAGE_SLUG,
 			'cd_claims'
+		);
+		add_settings_field(
+			'cd_notify_admin',
+			__( 'Admin Notifications', 'city-directory' ),
+			array( __CLASS__, 'field_notify_admin' ),
+			self::PAGE_SLUG,
+			'cd_notifications'
+		);
+		add_settings_field(
+			'cd_notify_admin_email',
+			__( 'Send Admin Notifications To', 'city-directory' ),
+			array( __CLASS__, 'field_notify_admin_email' ),
+			self::PAGE_SLUG,
+			'cd_notifications'
+		);
+		add_settings_field(
+			'cd_notify_owners',
+			__( 'Listing Owner Notifications', 'city-directory' ),
+			array( __CLASS__, 'field_notify_owners' ),
+			self::PAGE_SLUG,
+			'cd_notifications'
 		);
 		add_settings_field(
 			'cd_cluster_color_small',
@@ -399,6 +424,43 @@ class CD_Admin_Settings {
 			checked( 1, (int) get_option( 'cd_claims_require_admin_review', 1 ), false ),
 			esc_html__( 'Require manual admin approval for listing claims', 'city-directory' ),
 			esc_html__( 'When off, a claim is approved automatically the moment the claimant confirms it by email — no admin action needed. When on (default), confirming a claim only moves it into the Claims review queue.', 'city-directory' )
+		);
+	}
+
+	public static function section_notifications() {
+		printf(
+			'<p class="description">%s</p>',
+			esc_html__( 'Plain-text emails sent through WordPress\'s normal wp_mail(), so they go out through whatever mail plugin this site uses (e.g. Postmark) — that plugin also decides the "From" address. Account and claim confirmation emails are always sent and aren\'t affected by these settings.', 'city-directory' )
+		);
+	}
+
+	public static function field_notify_admin() {
+		printf(
+			'<label><input type="checkbox" name="cd_notify_admin" value="1" %s /> %s</label>
+			<p class="description">%s</p>',
+			checked( 1, (int) get_option( 'cd_notify_admin', 1 ), false ),
+			esc_html__( 'Email the admin about new activity', 'city-directory' ),
+			esc_html__( 'A listing is waiting for review (or went live without needing one), a claim is waiting for review (or was auto-approved), or a new review is posted. Changes you make yourself while logged in as an admin — including CSV and Google Places imports — never send these.', 'city-directory' )
+		);
+	}
+
+	public static function field_notify_admin_email() {
+		printf(
+			'<input type="email" class="regular-text" name="cd_notify_admin_email" value="%s" placeholder="%s" />
+			<p class="description">%s</p>',
+			esc_attr( get_option( 'cd_notify_admin_email', '' ) ),
+			esc_attr( get_option( 'admin_email' ) ),
+			esc_html__( 'Leave blank to use the site\'s Administration Email Address (Settings → General).', 'city-directory' )
+		);
+	}
+
+	public static function field_notify_owners() {
+		printf(
+			'<label><input type="checkbox" name="cd_notify_owners" value="1" %s /> %s</label>
+			<p class="description">%s</p>',
+			checked( 1, (int) get_option( 'cd_notify_owners', 1 ), false ),
+			esc_html__( 'Email listing owners about their listings', 'city-directory' ),
+			esc_html__( 'Their listing is approved and live, their claim is approved or rejected, or a new review on their listing is published. Replaces WordPress\'s own generic "new comment" emails for listing reviews.', 'city-directory' )
 		);
 	}
 
