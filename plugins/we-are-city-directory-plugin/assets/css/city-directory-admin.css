@@ -195,3 +195,68 @@
 	border-radius: 4px;
 	margin-bottom: 4px;
 }
+
+/* Directory Types → Menu Icon picker */
+.cd-icon-picker {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	max-width: 640px;
+}
+.cd-icon-preview.dashicons {
+	width: 32px;
+	height: 32px;
+	font-size: 32px;
+	color: #1d2327;
+}
+.cd-icon-panel {
+	flex-basis: 100%;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	background: #fff;
+	padding: 10px;
+}
+.cd-icon-panel[hidden],
+.cd-icon-option[hidden],
+.cd-icon-empty[hidden] {
+	display: none;
+}
+.cd-icon-search {
+	width: 100%;
+	margin-bottom: 10px;
+}
+.cd-icon-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+	gap: 4px;
+	max-height: 260px;
+	overflow-y: auto;
+}
+.cd-icon-option {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 40px;
+	padding: 0;
+	border: 1px solid transparent;
+	border-radius: 4px;
+	background: none;
+	color: #50575e;
+	cursor: pointer;
+}
+.cd-icon-option:hover,
+.cd-icon-option:focus {
+	border-color: #2271b1;
+	color: #2271b1;
+	outline: none;
+}
+.cd-icon-option.is-selected {
+	background: #2271b1;
+	border-color: #2271b1;
+	color: #fff;
+}
+.cd-icon-empty {
+	margin: 4px 0 0;
+	color: #646970;
+}

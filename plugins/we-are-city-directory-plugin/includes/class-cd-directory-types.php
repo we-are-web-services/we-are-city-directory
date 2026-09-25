@@ -23,6 +23,7 @@ class CD_Directory_Types {
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'register_all' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ), 5 );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_admin' ) );
 		add_action( 'admin_post_cd_save_directory_type', array( __CLASS__, 'handle_save' ) );
 		add_action( 'admin_post_cd_delete_directory_type', array( __CLASS__, 'handle_delete' ) );
 		add_action( 'admin_post_cd_set_default_directory_type', array( __CLASS__, 'handle_set_default' ) );
@@ -180,6 +181,40 @@ class CD_Directory_Types {
 			$i++;
 		}
 		return $slug;
+	}
+
+	/**
+	 * The Menu Icon picker (templates/admin/directory-types-list.php) — only on the Directory
+	 * Types page itself.
+	 */
+	public static function enqueue_admin() {
+		if ( ! isset( $_GET['page'] ) || self::MENU_SLUG !== $_GET['page'] ) {
+			return;
+		}
+		wp_enqueue_style( 'cd-admin', CD_PLUGIN_URL . 'assets/css/city-directory-admin.css', array( 'dashicons' ), CD_VERSION );
+		wp_enqueue_script( 'cd-icon-picker', CD_PLUGIN_URL . 'assets/js/city-directory-icon-picker.js', array(), CD_VERSION, true );
+	}
+
+	/**
+	 * Every Dashicon this WordPress install actually ships, read from core's own dashicons.css
+	 * (each icon is one `.dashicons-{name}:before` rule) rather than a hardcoded list that would
+	 * drift as WordPress adds icons. Cached per request.
+	 *
+	 * @return string[] Full class names, e.g. "dashicons-store", sorted.
+	 */
+	public static function dashicon_names() {
+		static $names = null;
+		if ( null !== $names ) {
+			return $names;
+		}
+		$names = array();
+		$css   = ABSPATH . WPINC . '/css/dashicons.css';
+		if ( is_readable( $css ) && preg_match_all( '/\.(dashicons-[a-z0-9-]+):before/', (string) file_get_contents( $css ), $matches ) ) {
+			// dashicons-before is the helper class for icon-before-text markup, not an icon.
+			$names = array_values( array_diff( array_unique( $matches[1] ), array( 'dashicons-before' ) ) );
+			sort( $names );
+		}
+		return $names;
 	}
 
 	public static function add_menu() {
