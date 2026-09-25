@@ -4,12 +4,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 /** @var WP_Post $post */
 /** @var array|null $existing_claim */
+$cd_type_name  = CD_Directory_Types::singular_name( $post );        // "Event"
+$cd_type_lower = CD_Directory_Types::singular_name( $post, true );  // "event"
 ?>
 <div class="cd-claim-box">
 	<?php if ( isset( $_GET['cd_claim_submitted'] ) ) : ?>
 		<p class="cd-claim-message cd-claim-success"><?php esc_html_e( 'Thanks — check your email for a confirmation link to complete your claim.', 'city-directory' ); ?></p>
 	<?php elseif ( isset( $_GET['cd_claim_exists'] ) ) : ?>
-		<p class="cd-claim-message"><?php esc_html_e( 'You already have a claim in progress for this listing.', 'city-directory' ); ?></p>
+		<p class="cd-claim-message"><?php /* translators: %s: type name, lowercase, e.g. "event" */ echo esc_html( sprintf( __( 'You already have a claim in progress for this %s.', 'city-directory' ), $cd_type_lower ) ); ?></p>
 	<?php elseif ( isset( $_GET['cd_claim_confirmed'] ) ) : ?>
 		<p class="cd-claim-message cd-claim-success"><?php esc_html_e( 'Your email is confirmed and your claim has been submitted.', 'city-directory' ); ?></p>
 	<?php elseif ( isset( $_GET['cd_claim_confirmation_resent'] ) ) : ?>
@@ -25,14 +27,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php elseif ( $existing_claim && 'pending' === $existing_claim['status'] ) : ?>
 
 		<h3><?php esc_html_e( 'Claim Submitted', 'city-directory' ); ?></h3>
-		<p><?php esc_html_e( 'Your claim is awaiting review. We\'ll update this listing once it\'s been processed.', 'city-directory' ); ?></p>
+		<p><?php /* translators: %s: type name, lowercase */ echo esc_html( sprintf( __( 'Your claim is awaiting review. We\'ll update this %s once it\'s been processed.', 'city-directory' ), $cd_type_lower ) ); ?></p>
 
 	<?php else : ?>
 
-		<h3><?php esc_html_e( 'Is This Your Business?', 'city-directory' ); ?></h3>
+		<h3><?php /* translators: %s: type name, e.g. "Event" */ echo esc_html( sprintf( __( 'Is This Your %s?', 'city-directory' ), $cd_type_name ) ); ?></h3>
 
 		<?php if ( $existing_claim && 'rejected' === $existing_claim['status'] ) : ?>
-			<p class="description"><?php esc_html_e( 'Your previous claim on this listing wasn\'t approved. You can submit a new one below.', 'city-directory' ); ?></p>
+			<p class="description"><?php /* translators: %s: type name, lowercase */ echo esc_html( sprintf( __( 'Your previous claim on this %s wasn\'t approved. You can submit a new one below.', 'city-directory' ), $cd_type_lower ) ); ?></p>
 		<?php endif; ?>
 
 		<?php if ( is_user_logged_in() ) : ?>
@@ -54,7 +56,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<label for="cd_claim_note"><?php esc_html_e( 'Anything else we should know? (optional)', 'city-directory' ); ?></label>
 				<textarea id="cd_claim_note" name="cd_claim_note" rows="3"></textarea>
 
-				<button type="submit"><?php esc_html_e( 'Claim This Listing', 'city-directory' ); ?></button>
+				<button type="submit"><?php /* translators: %s: type name, e.g. "Event" */ echo esc_html( sprintf( __( 'Claim This %s', 'city-directory' ), $cd_type_name ) ); ?></button>
 			</form>
 
 		<?php else : ?>
@@ -88,7 +90,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<label for="cd_claim_note"><?php esc_html_e( 'Anything else we should know? (optional)', 'city-directory' ); ?></label>
 				<textarea id="cd_claim_note" name="cd_claim_note" rows="3"></textarea>
 
-				<button type="submit"><?php esc_html_e( 'Create Account & Claim This Listing', 'city-directory' ); ?></button>
+				<button type="submit"><?php /* translators: %s: type name, e.g. "Event" */ echo esc_html( sprintf( __( 'Create Account & Claim This %s', 'city-directory' ), $cd_type_name ) ); ?></button>
 			</form>
 
 		<?php endif; ?>

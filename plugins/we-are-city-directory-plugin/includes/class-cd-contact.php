@@ -57,8 +57,7 @@ class CD_Contact {
 			return '';
 		}
 
-		$type     = CD_Directory_Types::get( $post->post_type );
-		$singular = $type ? $type['name_singular'] : __( 'Listing', 'city-directory' );
+		$singular = CD_Directory_Types::singular_name( $post );
 		$current  = wp_get_current_user();
 
 		ob_start();
@@ -77,7 +76,8 @@ class CD_Contact {
 		$post  = get_post( (int) ( $_POST['cd_listing_id'] ?? 0 ) );
 		$owner = self::recipient( $post );
 		if ( ! $owner ) {
-			wp_die( esc_html__( 'This listing can\'t be contacted through the site.', 'city-directory' ), '', array( 'response' => 404, 'back_link' => true ) );
+			/* translators: %s: type name, lowercase */
+			wp_die( esc_html( sprintf( __( 'This %s can\'t be contacted through the site.', 'city-directory' ), $post ? CD_Directory_Types::singular_name( $post, true ) : strtolower( __( 'Listing', 'city-directory' ) ) ) ), '', array( 'response' => 404, 'back_link' => true ) );
 		}
 		$back = get_permalink( $post );
 
@@ -147,7 +147,8 @@ class CD_Contact {
 		$lines[] = '—';
 		$lines[] = __( 'Reply to this email to answer them directly.', 'city-directory' );
 		/* translators: %s: listing URL */
-		$lines[] = sprintf( __( 'Your listing: %s', 'city-directory' ), get_permalink( $post ) );
+		/* translators: 1: type name, lowercase, 2: listing URL */
+		$lines[] = sprintf( __( 'Your %1$s: %2$s', 'city-directory' ), CD_Directory_Types::singular_name( $post, true ), get_permalink( $post ) );
 
 		// Strip anything that could break out of the header line before it goes into Reply-To.
 		$reply_name = trim( str_replace( array( "\r", "\n", '"', '<', '>' ), '', $name ) );

@@ -53,6 +53,27 @@ class CD_Directory_Types {
 		return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table_name() . ' WHERE id = %d', $id ), ARRAY_A );
 	}
 
+	/**
+	 * The directory type's own singular name ("Listing", "Event", "Business"…) for a post, a post
+	 * ID or a post type key — so user-facing text says "Claim This Event" rather than a generic
+	 * "listing". Falls back to "Listing" for anything that isn't a directory type.
+	 *
+	 * @param WP_Post|int|string $post_or_type
+	 * @param bool               $lowercase For mid-sentence use ("this event").
+	 */
+	public static function singular_name( $post_or_type, $lowercase = false ) {
+		if ( $post_or_type instanceof WP_Post ) {
+			$post_type = $post_or_type->post_type;
+		} elseif ( is_numeric( $post_or_type ) ) {
+			$post_type = get_post_type( (int) $post_or_type );
+		} else {
+			$post_type = (string) $post_or_type;
+		}
+		$type = $post_type ? self::get( $post_type ) : null;
+		$name = $type && '' !== $type['name_singular'] ? $type['name_singular'] : __( 'Listing', 'city-directory' );
+		return $lowercase ? strtolower( $name ) : $name;
+	}
+
 	public static function is_registered( $post_type ) {
 		return (bool) self::get( $post_type );
 	}

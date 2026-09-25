@@ -194,6 +194,15 @@ class CD_Email_Verification {
 			return;
 		}
 
+		$claim   = CD_Claims::get( $claim_id );
+		$listing = $claim ? get_post( $claim['listing_id'] ) : null;
+		$type    = $listing ? CD_Directory_Types::singular_name( $listing, true ) : strtolower( __( 'Listing', 'city-directory' ) );
+		$what    = $listing
+			/* translators: 1: type name, lowercase, 2: listing title */
+			? sprintf( __( 'this %1$s ("%2$s")', 'city-directory' ), $type, html_entity_decode( $listing->post_title, ENT_QUOTES, 'UTF-8' ) )
+			/* translators: %s: type name, lowercase */
+			: sprintf( __( 'this %s', 'city-directory' ), $type );
+
 		$token = self::generate_token( $user_id, 'claim', $claim_id );
 		$link  = add_query_arg( 'cd_verify', $token, home_url( '/' ) );
 
@@ -204,13 +213,15 @@ class CD_Email_Verification {
 
 		wp_mail(
 			$user->user_email,
-			__( 'Confirm your listing claim', 'city-directory' ),
+			/* translators: %s: type name, lowercase, e.g. "event" */
+			sprintf( __( 'Confirm your %s claim', 'city-directory' ), $type ),
 			sprintf(
-				/* translators: 1: display name, 2: confirmation link, 3: optional terms clause */
-				__( "Hi %1\$s,\n\nBy clicking the link below, you confirm that you are the rightful owner of this listing%3\$s.\n\n%2\$s\n\nThis link expires in 48 hours. If you didn't request this, you can safely ignore this email.", 'city-directory' ),
+				/* translators: 1: display name, 2: confirmation link, 3: optional terms clause, 4: e.g. 'this event ("Farmers Market")' */
+				__( "Hi %1\$s,\n\nBy clicking the link below, you confirm that you are the rightful owner of %4\$s%3\$s.\n\n%2\$s\n\nThis link expires in 48 hours. If you didn't request this, you can safely ignore this email.", 'city-directory' ),
 				$user->display_name,
 				$link,
-				$terms_line
+				$terms_line,
+				$what
 			)
 		);
 	}
