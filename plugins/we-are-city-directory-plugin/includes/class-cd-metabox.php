@@ -12,6 +12,17 @@ class CD_Metabox {
 		add_action( 'add_meta_boxes', array( __CLASS__, 'add_metabox' ) );
 		add_action( 'save_post', array( __CLASS__, 'save' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
+		add_action( 'post_edit_form_tag', array( __CLASS__, 'multipart_form_tag' ) );
+	}
+
+	/**
+	 * The classic post-edit form isn't multipart by default, so File/Image custom fields (and the
+	 * gallery upload) in this box wouldn't reach $_FILES without it.
+	 */
+	public static function multipart_form_tag( $post ) {
+		if ( $post instanceof WP_Post && CD_Directory_Types::is_registered( $post->post_type ) ) {
+			echo ' enctype="multipart/form-data"';
+		}
 	}
 
 	public static function enqueue( $hook ) {
@@ -77,6 +88,7 @@ class CD_Metabox {
 		$post_type = get_post_type( $post_id );
 		$fields    = self::collect_fields_from_request( $post_type );
 		$result    = CD_DB::save_details( $post_id, $post_type, $fields );
+		CD_Custom_Fields::handle_uploads( $post_id, $post_type );
 
 		if ( is_wp_error( $result ) ) {
 			set_transient( 'cd_geocode_error_' . $post_id, $result->get_error_message(), 45 );

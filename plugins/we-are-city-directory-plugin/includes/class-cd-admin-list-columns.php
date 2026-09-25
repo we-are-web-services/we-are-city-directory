@@ -33,7 +33,7 @@ class CD_Admin_List_Columns {
 		return array_values(
 			array_filter(
 				CD_Custom_Fields::for_type( $screen->post_type ),
-				static fn( $f ) => 'hours' !== $f['field_type']
+				static fn( $f ) => in_array( $f['field_type'], CD_Custom_Fields::ADMIN_COLUMN_TYPES, true )
 			)
 		);
 	}

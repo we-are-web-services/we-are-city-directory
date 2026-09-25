@@ -234,6 +234,7 @@ class CD_DB {
 			supports_events TINYINT(1) NOT NULL DEFAULT 0,
 			facebook_autopost TINYINT(1) NOT NULL DEFAULT 0,
 			package_ids LONGTEXT DEFAULT NULL,
+			field_labels LONGTEXT DEFAULT NULL,
 			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
@@ -250,11 +251,31 @@ class CD_DB {
 			options LONGTEXT DEFAULT NULL,
 			is_required TINYINT(1) NOT NULL DEFAULT 0,
 			is_searchable TINYINT(1) NOT NULL DEFAULT 0,
+			help_text TEXT DEFAULT NULL,
 			sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
 			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
 			UNIQUE KEY post_type_field_key (post_type, field_key)
+		) {$charset_collate};";
+
+		// The Field Master List (CD_Field_Library): reusable field definitions that get *copied*
+		// onto a directory type's form. Not tied to any details table — no columns of its own.
+		$field_library_table = CD_Field_Library::table_name();
+		$sql                .= "CREATE TABLE {$field_library_table} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			section VARCHAR(20) NOT NULL DEFAULT 'custom',
+			field_key VARCHAR(64) NOT NULL,
+			label VARCHAR(150) NOT NULL,
+			field_type VARCHAR(20) NOT NULL,
+			options LONGTEXT DEFAULT NULL,
+			help_text TEXT DEFAULT NULL,
+			icon VARCHAR(50) NOT NULL DEFAULT '',
+			sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY  (id),
+			UNIQUE KEY field_key (field_key)
 		) {$charset_collate};";
 
 		$claims_table = CD_Claims::table_name();
@@ -337,6 +358,7 @@ class CD_DB {
 		self::maybe_seed_default_directory_type();
 		self::maybe_seed_events_type();
 		self::maybe_default_facebook_autopost_on();
+		CD_Field_Library::maybe_seed();
 		self::maybe_grandfather_existing_users_as_verified();
 		self::ensure_linking_column();
 		self::ensure_facebook_columns();

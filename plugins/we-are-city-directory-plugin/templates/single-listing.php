@@ -61,18 +61,8 @@ while ( have_posts() ) :
 					<?php elseif ( $details['address_line1'] ) : ?>
 						<p class="cd-meta-address"><?php echo esc_html( trim( "{$details['address_line1']} {$details['address_line2']}, {$details['city']} {$details['region']} {$details['postal_code']}" ) ); ?></p>
 					<?php endif; ?>
-					<?php foreach ( $custom_fields as $field ) : ?>
-						<?php
-						if ( 'hours' === $field['field_type'] ) {
-							continue; // rendered separately below, as a table rather than a single <p>.
-						}
-						$display = CD_Custom_Fields::display_value( $field, $details[ $field['field_key'] ] ?? '' );
-						if ( '' === $display ) {
-							continue;
-						}
-						?>
-						<p class="cd-meta-field cd-meta-field-<?php echo esc_attr( $field['field_key'] ); ?>"><?php echo wp_kses_post( $display ); ?></p>
-					<?php endforeach; ?>
+					<?php // Weekly Hours are rendered separately below, as a table. ?>
+					<?php echo CD_Custom_Fields::render_values( $custom_fields, $details, false, array(), true ); // phpcs:ignore -- escaped inside render_values(). ?>
 				</div>
 
 				<?php

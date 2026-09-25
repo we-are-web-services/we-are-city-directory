@@ -81,6 +81,16 @@ class CD_Listing_Editor {
 			wp_die( esc_html__( 'A listing name is required.', 'city-directory' ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
 
+		$missing = CD_Custom_Fields::missing_required( $post_type, (array) CD_DB::get_details( $post_id, $post_type ) );
+		if ( $missing ) {
+			wp_die(
+				/* translators: %s: comma-separated field labels */
+				esc_html( sprintf( __( 'Please fill in the required fields: %s.', 'city-directory' ), implode( ', ', $missing ) ) ),
+				'',
+				array( 'response' => 400, 'back_link' => true )
+			);
+		}
+
 		// Admins are trusted to override this — same bypass the admin metabox already gets.
 		if ( ! current_user_can( 'manage_options' ) ) {
 			$location = CD_Locations::submitted_city_state();
@@ -108,6 +118,7 @@ class CD_Listing_Editor {
 
 		$fields = CD_Metabox::collect_fields_from_request( $post_type );
 		CD_DB::save_details( $post_id, $post_type, $fields );
+		CD_Custom_Fields::handle_uploads( $post_id, $post_type );
 
 		if ( ! empty( $_FILES['cd_featured_image']['name'] ) ) {
 			CD_Submission_Form::handle_image_upload( $post_id );

@@ -720,3 +720,52 @@
 	font-size: 12px;
 	color: #646970;
 }
+
+/* Custom field types (Phase 38): choice groups, help text, section headings, media. */
+.cd-choice-group {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 16px;
+	margin: 4px 0 8px;
+}
+.cd-choice {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-weight: normal;
+}
+.cd-field-help {
+	margin: 2px 0 10px;
+	font-size: 0.9em;
+	color: #646970;
+}
+.cd-form-section-heading,
+.cd-meta-section {
+	margin: 18px 0 6px;
+	padding-bottom: 4px;
+	border-bottom: 1px solid #e2e2e2;
+}
+.cd-required {
+	color: #b32d2e;
+}
+.cd-upload-current img {
+	vertical-align: middle;
+	border-radius: 4px;
+}
+.cd-meta-type-image img.cd-field-image {
+	max-width: 100%;
+	height: auto;
+	border-radius: 6px;
+}
+.cd-field-video {
+	position: relative;
+	padding-top: 56.25%;
+	margin: 6px 0;
+}
+.cd-field-video iframe {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	border: 0;
+}

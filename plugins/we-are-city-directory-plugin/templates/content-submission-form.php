@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<input type="hidden" name="cd_post_type" value="<?php echo esc_attr( $post_type ); ?>" />
 
 	<fieldset class="cd-package-picker">
-		<legend><?php esc_html_e( 'Choose a Package', 'city-directory' ); ?></legend>
+		<legend><?php echo esc_html( CD_Directory_Types::core_label( $post_type, 'package' ) ); ?></legend>
 		<?php foreach ( $packages as $package ) : ?>
 			<label class="cd-package-option">
 				<input type="radio" name="cd_package" value="<?php echo esc_attr( $package['id'] ); ?>" required />
@@ -41,13 +41,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</fieldset>
 
 	<?php /* translators: %s: directory type singular name, e.g. "Business" */ ?>
-	<label for="cd_title"><?php echo esc_html( sprintf( __( '%s Name', 'city-directory' ), $type['name_singular'] ) ); ?></label>
+	<label for="cd_title"><?php echo esc_html( CD_Directory_Types::core_label( $post_type, 'title' ) ); ?></label>
 	<input type="text" id="cd_title" name="cd_title" required />
 
-	<label for="cd_description"><?php esc_html_e( 'Description', 'city-directory' ); ?></label>
+	<label for="cd_description"><?php echo esc_html( CD_Directory_Types::core_label( $post_type, 'description' ) ); ?></label>
 	<textarea id="cd_description" name="cd_description" rows="5"></textarea>
 
-	<label for="cd_category"><?php esc_html_e( 'Category', 'city-directory' ); ?></label>
+	<label for="cd_category"><?php echo esc_html( CD_Directory_Types::core_label( $post_type, 'categories' ) ); ?></label>
 	<select id="cd_category" name="cd_category[]" multiple>
 		<?php foreach ( $categories as $term ) : ?>
 			<option value="<?php echo esc_attr( $term->term_id ); ?>"><?php echo esc_html( $term->name ); ?></option>
@@ -55,7 +55,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</select>
 
 	<fieldset>
-		<legend><?php esc_html_e( 'Location', 'city-directory' ); ?></legend>
+		<legend><?php echo esc_html( CD_Directory_Types::core_label( $post_type, 'location' ) ); ?></legend>
 		<?php if ( CD_Locations::is_configured() ) : ?>
 			<p class="description">
 				<?php
@@ -93,10 +93,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<fieldset>
 			<legend><?php esc_html_e( 'Additional Details', 'city-directory' ); ?></legend>
 			<?php foreach ( $custom_fields as $field ) : ?>
-				<label for="cd_field_<?php echo esc_attr( $field['field_key'] ); ?>">
-					<?php echo esc_html( $field['label'] ); ?><?php echo $field['is_required'] ? ' *' : ''; ?>
-				</label>
-				<?php CD_Custom_Fields::render_field_input( $field, '' ); ?>
+				<?php CD_Custom_Fields::render_form_row( $field, '' ); ?>
 			<?php endforeach; ?>
 		</fieldset>
 	<?php endif; ?>
@@ -105,10 +102,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<?php $event_details = array(); include CD_PLUGIN_DIR . 'templates/event-fields.php'; ?>
 	<?php endif; ?>
 
-	<label for="cd_featured_image"><?php esc_html_e( 'Photo', 'city-directory' ); ?></label>
+	<label for="cd_featured_image"><?php echo esc_html( CD_Directory_Types::core_label( $post_type, 'photo' ) ); ?></label>
 	<input type="file" id="cd_featured_image" name="cd_featured_image" accept="image/*" />
 
-	<label for="cd_gallery_images"><?php esc_html_e( 'Gallery Photos (optional)', 'city-directory' ); ?></label>
+	<label for="cd_gallery_images"><?php echo esc_html( CD_Directory_Types::core_label( $post_type, 'gallery' ) ); ?></label>
 	<input type="file" id="cd_gallery_images" name="cd_gallery_images[]" accept="image/*" multiple />
 	<p class="description"><?php esc_html_e( 'Additional photos shown on your listing page, beyond the one above. How many you can add depends on your chosen package.', 'city-directory' ); ?></p>
 

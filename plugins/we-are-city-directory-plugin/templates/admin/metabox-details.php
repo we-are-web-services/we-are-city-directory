@@ -121,9 +121,8 @@ $gallery_limit  = CD_Gallery::max_photos_for_listing( $post->ID );
 	<h4><?php esc_html_e( 'Additional Fields', 'city-directory' ); ?></h4>
 	<div class="cd-field-grid">
 		<?php foreach ( $custom_fields as $field ) : ?>
-			<div>
-				<label for="cd_field_<?php echo esc_attr( $field['field_key'] ); ?>"><?php echo esc_html( $field['label'] ); ?></label>
-				<?php CD_Custom_Fields::render_field_input( $field, $details[ $field['field_key'] ] ?? '' ); ?>
+			<div<?php echo 'fieldset' === $field['field_type'] ? ' style="grid-column:1/-1"' : ''; ?>>
+				<?php CD_Custom_Fields::render_form_row( $field, $details[ $field['field_key'] ] ?? '', false ); ?>
 			</div>
 		<?php endforeach; ?>
 	</div>

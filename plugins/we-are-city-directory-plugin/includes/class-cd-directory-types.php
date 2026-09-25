@@ -54,6 +54,53 @@ class CD_Directory_Types {
 	}
 
 	/**
+	 * The built-in parts of the add/edit listing forms whose front-facing label can be renamed
+	 * per type in the Custom Fields editor (they stay in their fixed places on the form).
+	 *
+	 * @return array<string, array{default:string, label:string}> key => default and current label.
+	 */
+	public static function core_field_labels( $post_type ) {
+		$type     = self::get( $post_type );
+		$singular = $type ? $type['name_singular'] : __( 'Listing', 'city-directory' );
+		$defaults = array(
+			'package'     => __( 'Choose a Package', 'city-directory' ),
+			/* translators: %s: type singular name, e.g. "Business" */
+			'title'       => sprintf( __( '%s Name', 'city-directory' ), $singular ),
+			'description' => __( 'Description', 'city-directory' ),
+			'categories'  => __( 'Category', 'city-directory' ),
+			'location'    => __( 'Location', 'city-directory' ),
+			'photo'       => __( 'Photo', 'city-directory' ),
+			'gallery'     => __( 'Gallery Photos (optional)', 'city-directory' ),
+		);
+		$saved = $type && ! empty( $type['field_labels'] ) ? (array) json_decode( $type['field_labels'], true ) : array();
+		$out   = array();
+		foreach ( $defaults as $key => $default ) {
+			$custom      = isset( $saved[ $key ] ) ? trim( (string) $saved[ $key ] ) : '';
+			$out[ $key ] = array( 'default' => $default, 'label' => '' !== $custom ? $custom : $default, 'custom' => $custom );
+		}
+		return $out;
+	}
+
+	/** The current front-facing label for one core form field. */
+	public static function core_label( $post_type, $key ) {
+		$labels = self::core_field_labels( $post_type );
+		return $labels[ $key ]['label'] ?? '';
+	}
+
+	/** Blank = back to the default label. */
+	public static function save_core_field_labels( $post_type, array $posted ) {
+		global $wpdb;
+		$clean = array();
+		foreach ( array_keys( self::core_field_labels( $post_type ) ) as $key ) {
+			$value = trim( sanitize_text_field( (string) ( $posted[ $key ] ?? '' ) ) );
+			if ( '' !== $value ) {
+				$clean[ $key ] = $value;
+			}
+		}
+		$wpdb->update( self::table_name(), array( 'field_labels' => $clean ? wp_json_encode( $clean ) : null ), array( 'post_type' => $post_type ) );
+	}
+
+	/**
 	 * The directory type's own singular name ("Listing", "Event", "Business"…) for a post, a post
 	 * ID or a post type key — so user-facing text says "Claim This Event" rather than a generic
 	 * "listing". Falls back to "Listing" for anything that isn't a directory type.
