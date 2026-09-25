@@ -8,6 +8,94 @@ class CD_Admin_Settings {
 	const OPTION_GROUP = 'cd_settings';
 	const PAGE_SLUG    = 'city-directory-settings';
 
+	/**
+	 * Every API key / ID / token field on this page, with the label shown in warnings. A browser's
+	 * password manager sees a text box followed by a password box (Facebook Page ID + Page Access
+	 * Token, reCAPTCHA site key + secret key, Stripe keys) as a login form and fills in the admin's
+	 * saved WordPress username and password — which would then be saved as "credentials" and sent
+	 * to Facebook, Google or Stripe. credential_attrs() stops the autofill; guard_credential()
+	 * refuses to save the admin's own login in any of them; clear_saved_logins() removes one that
+	 * was already saved before these guards existed.
+	 */
+	protected static function credential_fields() {
+		return array(
+			'cd_google_maps_api_key'         => __( 'Google Maps API Key', 'city-directory' ),
+			'cd_facebook_page_id'            => __( 'Facebook Page ID', 'city-directory' ),
+			'cd_facebook_page_access_token'  => __( 'Facebook Page Access Token', 'city-directory' ),
+			'cd_recaptcha_site_key'          => __( 'reCAPTCHA Site Key', 'city-directory' ),
+			'cd_recaptcha_secret_key'        => __( 'reCAPTCHA Secret Key', 'city-directory' ),
+			'cd_anthropic_api_key'           => __( 'Anthropic API Key', 'city-directory' ),
+			'cd_github_access_token'         => __( 'GitHub Access Token', 'city-directory' ),
+			'cd_stripe_secret_key_test'      => __( 'Stripe Secret Key (Test)', 'city-directory' ),
+			'cd_stripe_publishable_key_test' => __( 'Stripe Publishable Key (Test)', 'city-directory' ),
+			'cd_stripe_webhook_secret_test'  => __( 'Stripe Webhook Secret (Test)', 'city-directory' ),
+			'cd_stripe_secret_key_live'      => __( 'Stripe Secret Key (Live)', 'city-directory' ),
+			'cd_stripe_publishable_key_live' => __( 'Stripe Publishable Key (Live)', 'city-directory' ),
+			'cd_stripe_webhook_secret_live'  => __( 'Stripe Webhook Secret (Live)', 'city-directory' ),
+		);
+	}
+
+	/**
+	 * Attributes that keep browsers and password managers from filling a key/token field.
+	 * Browsers ignore autocomplete="off" on password inputs, but honor "new-password" (a field for
+	 * a new secret, never the saved login); the data-* flags are LastPass, 1Password, Bitwarden
+	 * and Dashlane's own "don't touch this field" markers.
+	 */
+	protected static function credential_attrs( $secret ) {
+		return sprintf(
+			' autocomplete="%s" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"',
+			$secret ? 'new-password' : 'off'
+		);
+	}
+
+	/**
+	 * True when $value is the current admin's own WordPress password, username or email.
+	 */
+	protected static function is_own_login( $value ) {
+		$value = trim( (string) $value );
+		$user  = wp_get_current_user();
+		if ( '' === $value || ! $user->exists() ) {
+			return false;
+		}
+		return 0 === strcasecmp( $value, $user->user_login )
+			|| 0 === strcasecmp( $value, $user->user_email )
+			|| wp_check_password( $value, $user->user_pass, $user->ID );
+	}
+
+	/**
+	 * sanitize_option_{$option} filter (after the field's own sanitizer) for every credential field.
+	 */
+	public static function guard_credential( $value, $option ) {
+		if ( self::is_own_login( $value ) ) {
+			$fields = self::credential_fields();
+			add_settings_error(
+				self::OPTION_GROUP,
+				$option,
+				/* translators: %s: field label, e.g. "Facebook Page Access Token" */
+				sprintf( __( '%s was not saved: it matched your WordPress login, probably filled in by your browser\'s password manager. Paste the real value from the service instead.', 'city-directory' ), $fields[ $option ] ?? $option )
+			);
+			return '';
+		}
+		return $value;
+	}
+
+	/**
+	 * Runs when the Settings page opens: clears any credential field that already holds the
+	 * current admin's login (saved before guard_credential() existed) and says which ones.
+	 *
+	 * @return string[] Labels of the fields that were cleared.
+	 */
+	protected static function clear_saved_logins() {
+		$cleared = array();
+		foreach ( self::credential_fields() as $option => $label ) {
+			if ( self::is_own_login( get_option( $option, '' ) ) ) {
+				update_option( $option, '' );
+				$cleared[] = $label;
+			}
+		}
+		return $cleared;
+	}
+
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ) );
 		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
@@ -43,6 +131,9 @@ class CD_Admin_Settings {
 	}
 
 	public static function register_settings() {
+		foreach ( array_keys( self::credential_fields() ) as $credential_option ) {
+			add_filter( "sanitize_option_{$credential_option}", array( __CLASS__, 'guard_credential' ), 20, 2 );
+		}
 		register_setting( self::OPTION_GROUP, 'cd_primary_city', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_primary_state', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_state' ) ) );
 		register_setting( self::OPTION_GROUP, 'cd_additional_cities', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_additional_cities' ) ) );
@@ -395,7 +486,7 @@ class CD_Admin_Settings {
 	public static function field_api_key() {
 		$value = get_option( 'cd_google_maps_api_key', '' );
 		printf(
-			'<input type="text" class="regular-text" name="cd_google_maps_api_key" value="%s" placeholder="AIza..." />
+			'<input type="text" class="regular-text" name="cd_google_maps_api_key" value="%s" placeholder="AIza…"' . self::credential_attrs( false ) . ' />
 			<p class="description">%s</p>',
 			esc_attr( $value ),
 			esc_html__( 'Enable three APIs on this key\'s Google Cloud project: Maps JavaScript API, Geocoding API, and Places API (New). The older "Places API" isn\'t needed. Restricting the key to just those APIs is fine, but don\'t add a website (HTTP referrer) restriction: geocoding and the Google Places import run from this server, not the browser, and would be blocked.', 'city-directory' )
@@ -573,15 +664,17 @@ class CD_Admin_Settings {
 
 	public static function field_facebook_page_id() {
 		printf(
-			'<input type="text" class="regular-text" name="cd_facebook_page_id" value="%s" placeholder="123456789012345" />',
-			esc_attr( get_option( 'cd_facebook_page_id', '' ) )
+			'<input type="text" class="regular-text" name="cd_facebook_page_id" value="%s" placeholder="%s"' . self::credential_attrs( false ) . ' />',
+			esc_attr( get_option( 'cd_facebook_page_id', '' ) ),
+			esc_attr__( 'Numbers only, e.g. 123456789012345', 'city-directory' )
 		);
 	}
 
 	public static function field_facebook_page_access_token() {
 		printf(
-			'<input type="password" class="regular-text" autocomplete="off" name="cd_facebook_page_access_token" value="%s" />',
-			esc_attr( get_option( 'cd_facebook_page_access_token', '' ) )
+			'<input type="password" class="regular-text" name="cd_facebook_page_access_token" value="%s" placeholder="%s"' . self::credential_attrs( true ) . ' />',
+			esc_attr( get_option( 'cd_facebook_page_access_token', '' ) ),
+			esc_attr__( 'Paste your Page Access Token (starts with EAA…)', 'city-directory' )
 		);
 	}
 
@@ -599,15 +692,17 @@ class CD_Admin_Settings {
 
 	public static function field_recaptcha_site_key() {
 		printf(
-			'<input type="text" class="regular-text" name="cd_recaptcha_site_key" value="%s" />',
-			esc_attr( get_option( 'cd_recaptcha_site_key', '' ) )
+			'<input type="text" class="regular-text" name="cd_recaptcha_site_key" value="%s" placeholder="%s"' . self::credential_attrs( false ) . ' />',
+			esc_attr( get_option( 'cd_recaptcha_site_key', '' ) ),
+			esc_attr__( 'Paste your site key (starts with 6L…)', 'city-directory' )
 		);
 	}
 
 	public static function field_recaptcha_secret_key() {
 		printf(
-			'<input type="password" class="regular-text" autocomplete="off" name="cd_recaptcha_secret_key" value="%s" />',
-			esc_attr( get_option( 'cd_recaptcha_secret_key', '' ) )
+			'<input type="password" class="regular-text" name="cd_recaptcha_secret_key" value="%s" placeholder="%s"' . self::credential_attrs( true ) . ' />',
+			esc_attr( get_option( 'cd_recaptcha_secret_key', '' ) ),
+			esc_attr__( 'Paste your secret key (starts with 6L…)', 'city-directory' )
 		);
 	}
 
@@ -648,7 +743,7 @@ class CD_Admin_Settings {
 	public static function field_stripe_secret_key( $args ) {
 		$option = "cd_stripe_secret_key_{$args['mode']}";
 		printf(
-			'<input type="password" class="regular-text" autocomplete="off" name="%1$s" value="%2$s" placeholder="sk_%3$s_..." />',
+			'<input type="password" class="regular-text" name="%1$s" value="%2$s" placeholder="sk_%3$s_…"' . self::credential_attrs( true ) . ' />',
 			esc_attr( $option ),
 			esc_attr( get_option( $option, '' ) ),
 			esc_attr( $args['mode'] )
@@ -658,7 +753,7 @@ class CD_Admin_Settings {
 	public static function field_stripe_publishable_key( $args ) {
 		$option = "cd_stripe_publishable_key_{$args['mode']}";
 		printf(
-			'<input type="text" class="regular-text" name="%1$s" value="%2$s" placeholder="pk_%3$s_..." />',
+			'<input type="text" class="regular-text" name="%1$s" value="%2$s" placeholder="pk_%3$s_…"' . self::credential_attrs( false ) . ' />',
 			esc_attr( $option ),
 			esc_attr( get_option( $option, '' ) ),
 			esc_attr( $args['mode'] )
@@ -668,7 +763,7 @@ class CD_Admin_Settings {
 	public static function field_stripe_webhook_secret( $args ) {
 		$option = "cd_stripe_webhook_secret_{$args['mode']}";
 		printf(
-			'<input type="password" class="regular-text" autocomplete="off" name="%1$s" value="%2$s" placeholder="whsec_..." />',
+			'<input type="password" class="regular-text" name="%1$s" value="%2$s" placeholder="whsec_…"' . self::credential_attrs( true ) . ' />',
 			esc_attr( $option ),
 			esc_attr( get_option( $option, '' ) )
 		);
@@ -691,7 +786,7 @@ class CD_Admin_Settings {
 
 	public static function field_anthropic_api_key() {
 		printf(
-			'<input type="password" class="regular-text" autocomplete="off" name="cd_anthropic_api_key" value="%s" />',
+			'<input type="password" class="regular-text" name="cd_anthropic_api_key" value="%s" placeholder="sk-ant-…"' . self::credential_attrs( true ) . ' />',
 			esc_attr( get_option( 'cd_anthropic_api_key', '' ) )
 		);
 	}
@@ -720,16 +815,35 @@ class CD_Admin_Settings {
 
 	public static function field_github_access_token() {
 		printf(
-			'<input type="password" class="regular-text" autocomplete="off" name="cd_github_access_token" value="%s" />',
+			'<input type="password" class="regular-text" name="cd_github_access_token" value="%s" placeholder="github_pat_…"' . self::credential_attrs( true ) . ' />',
 			esc_attr( get_option( 'cd_github_access_token', '' ) )
 		);
 	}
 
 	public static function render_page() {
+		$cleared = self::clear_saved_logins();
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'City Directory Settings', 'city-directory' ); ?></h1>
-			<form method="post" action="options.php">
+			<?php
+			// This page isn't under WordPress's own Settings menu, which is the only place core
+			// prints settings errors/"Settings saved" on its own.
+			settings_errors( self::OPTION_GROUP );
+			?>
+			<?php if ( $cleared ) : ?>
+				<div class="notice notice-warning">
+					<p>
+						<?php
+						printf(
+							/* translators: %s: comma-separated field labels */
+							esc_html__( 'Cleared: %s. They held your WordPress login, most likely filled in by your browser\'s password manager. Paste the real values from each service and save. If any of these were saved while holding your password, consider changing your WordPress password.', 'city-directory' ),
+							esc_html( implode( ', ', $cleared ) )
+						);
+						?>
+					</p>
+				</div>
+			<?php endif; ?>
+			<form method="post" action="options.php" autocomplete="off">
 				<?php
 				settings_fields( self::OPTION_GROUP );
 				do_settings_sections( self::PAGE_SLUG );
