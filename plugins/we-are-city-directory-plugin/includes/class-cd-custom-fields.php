@@ -233,7 +233,10 @@ class CD_Custom_Fields {
 
 	public static function render_page() {
 		$types = CD_Directory_Types::all( false );
-		$current_post_type = sanitize_key( $_GET['post_type'] ?? '' );
+		// ?cd_type=, not ?post_type=: since each directory type became its own top-level admin
+		// menu (Phase 30), WordPress treats a post_type in an admin.php?page= URL as "this page
+		// lives under that type's menu", can't find it there, and stops with "Cannot load …".
+		$current_post_type = sanitize_key( $_GET['cd_type'] ?? '' );
 		if ( '' === $current_post_type || ! CD_Directory_Types::get( $current_post_type ) ) {
 			$current_post_type = $types ? $types[0]['post_type'] : '';
 		}
@@ -271,7 +274,7 @@ class CD_Custom_Fields {
 			wp_die( esc_html( $result->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
 
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE_SLUG . '&post_type=' . $post_type . '&saved=1' ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE_SLUG . '&cd_type=' . $post_type . '&saved=1' ) );
 		exit;
 	}
 
@@ -292,7 +295,7 @@ class CD_Custom_Fields {
 		$wpdb->query( "ALTER TABLE {$table} DROP COLUMN `{$field['field_key']}`" );
 		$wpdb->delete( self::table_name(), array( 'id' => $id ) );
 
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE_SLUG . '&post_type=' . $field['post_type'] . '&deleted=1' ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE_SLUG . '&cd_type=' . $field['post_type'] . '&deleted=1' ) );
 		exit;
 	}
 

@@ -47,7 +47,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<td>
 						<a href="<?php echo esc_url( add_query_arg( array( 'page' => CD_Directory_Types::MENU_SLUG, 'edit' => $type['id'] ) ) ); ?>"><?php esc_html_e( 'Edit', 'city-directory' ); ?></a>
 						|
-						<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . CD_Custom_Fields::PAGE_SLUG . '&post_type=' . $type['post_type'] ) ); ?>"><?php esc_html_e( 'Custom Fields', 'city-directory' ); ?></a>
+						<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . CD_Custom_Fields::PAGE_SLUG . '&cd_type=' . $type['post_type'] ) ); ?>"><?php esc_html_e( 'Custom Fields', 'city-directory' ); ?></a>
 						<?php if ( ! $type['is_default'] ) : ?>
 							|
 							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline;">

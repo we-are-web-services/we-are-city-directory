@@ -17,8 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	<form method="get">
 		<input type="hidden" name="page" value="<?php echo esc_attr( CD_Custom_Fields::PAGE_SLUG ); ?>" />
-		<label for="post_type"><?php esc_html_e( 'Directory Type:', 'city-directory' ); ?></label>
-		<select id="post_type" name="post_type" onchange="this.form.submit()">
+		<label for="cd_type"><?php esc_html_e( 'Directory Type:', 'city-directory' ); ?></label>
+		<select id="cd_type" name="cd_type" onchange="this.form.submit()">
 			<?php foreach ( $types as $type ) : ?>
 				<option value="<?php echo esc_attr( $type['post_type'] ); ?>" <?php selected( $current_post_type, $type['post_type'] ); ?>><?php echo esc_html( $type['name_plural'] ); ?></option>
 			<?php endforeach; ?>
