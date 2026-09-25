@@ -2117,6 +2117,46 @@ Listing form has none. Deleting the Events type and forcing another schema upgra
 `php -l` clean on every changed file. **Not verified**: no real browser; pages were checked via
 `curl` markup only.
 
+## Phase 29 — Visual Menu Icon Picker for Directory Types (done)
+
+Owner request: see the actual Dashicons when choosing a directory type's Menu Icon, instead of
+typing a class name blind.
+
+- **Picker on the Directory Types form** (`templates/admin/directory-types-list.php`, new
+  `assets/js/city-directory-icon-picker.js`, styles in `city-directory-admin.css`): a live preview of
+  the chosen icon beside the Menu Icon field, and a **Choose Icon** button that opens a searchable
+  grid of every Dashicon. Clicking an icon fills the field and updates the preview; the search box
+  filters by name ("store", "calendar", "food"), Enter picks the first match without submitting the
+  form, Escape closes the panel, and the current icon is highlighted. Each option has the class name
+  as its tooltip and a readable name for screen readers.
+- **The icon list comes from WordPress itself** — `CD_Directory_Types::dashicon_names()` reads core's
+  own `wp-includes/css/dashicons.css` and collects every `.dashicons-{name}:before` rule (349 on
+  WordPress 6.8.3), so the picker always matches the icons the installed WordPress actually has,
+  with no hardcoded list to go stale.
+- **The text field is still the real submitted value**, so typing a class name by hand still works
+  (the preview follows it live), and the form works exactly as before if the script doesn't load.
+  The picker's script and the admin stylesheet load only on the Directory Types page.
+- **Each type's icon now also shows next to its name** in the Directory Types list.
+- **A pre-existing limitation, found while testing this:** every directory type is registered with
+  `show_in_menu => 'cd-directory'`, so it appears as a sub-item under "City Directory" in the admin
+  sidebar, and WordPress doesn't draw icons on sub-items. The Menu Icon setting therefore had no
+  visible effect anywhere before this phase (confirmed: the saved icon is passed to
+  `register_post_type()` correctly as `menu_icon`, it's just never rendered). The Directory Types
+  list is now the one place it shows. Making types their own top-level sidebar menus, where the icon
+  would appear, is left as an open decision for the owner.
+
+`CD_VERSION` 0.25.0 → 0.26.0. No schema change.
+
+**Verified in a real browser.** Playwright drove headless Chromium through the real Directory Types
+edit screen of a fresh WordPress 6.8.3 (SQLite) install, 13 checks passing: the preview shows the
+saved icon; the panel stays hidden until Choose Icon is clicked, then opens with the search box
+focused; the grid lists all 349 core Dashicons with the current one highlighted; "store" narrows it
+to `dashicons-store`; a nonsense search shows the no-match message; Enter in the search picks the
+first match (`dashicons-food`) without submitting; clicking an icon fills the field, updates the
+preview and closes the panel; typing a class name updates the preview live; saving the form stores
+the new icon, which then shows beside the type on the list page; no JavaScript errors. A screenshot
+of the open picker confirmed the icons actually render. `php -l` and `node --check` clean.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on
