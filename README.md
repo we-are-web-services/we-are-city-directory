@@ -17,9 +17,11 @@ breadth toward running many directories or multi-location brands from one instal
 A running list of things deliberately deferred or still unverified — add to this whenever
 something ships without being fully checked out, remove an item once it's actually resolved.
 
-- **No real browser testing has happened yet, for anything.** Every phase so far (map/search,
-  reviews, paid packages) has only been verified via `curl`/`wp-cli` against the real dev
-  environment — never clicked through in an actual browser. In particular the Google Maps
+- **Very little real browser testing has happened.** Most phases (map/search, reviews, paid
+  packages) have only been verified via `curl`/`wp-cli` against the real dev environment — never
+  clicked through in an actual browser. Exceptions so far: Phases 27, 29 and 30 were driven in
+  headless Chromium via Playwright (Phase 27 against a stand-in for Google), and the owner confirmed
+  the plugin's GitHub auto-update works on a real site in a real browser (see Phase 23). In particular the Google Maps
   integration (map rendering, marker clustering, and every Places Autocomplete search box —
   the original search-form location field, plus Phase 14's Settings city-search and submission/
   edit address-search) has never been exercised with real predictions at all, since no Google
@@ -1828,6 +1830,14 @@ right and the only missing piece is the access token. **First real check once a 
 paste a GitHub personal access token (scoped read-only to just these two repos) into Settings →
 Automatic Updates, then confirm both the Plugins and Themes screens actually show an update
 notification the next time either repo's `Version` is bumped past what's installed.
+
+**Plugin half confirmed by the owner on a real site, in a real browser (2026-09-25).** With a
+fine-grained token owned by `we-are-web-services` saved in Settings → Automatic Updates, the site
+was offered a newer plugin version from the private `we-are-city-directory-plugin` repo and updated
+through WordPress's normal Update button. That exercises the whole chain: authenticated update check,
+authenticated download, and the folder staying `we-are-city-directory-plugin`-named across the update.
+The theme half uses the identical mechanism and token but hasn't been exercised yet, because no newer
+theme version has been published since that site installed 1.0.3.
 
 ## Phase 24 — Bulk Import from Google Places, with Optional AI Descriptions (done)
 
