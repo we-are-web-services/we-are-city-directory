@@ -9,7 +9,7 @@
 
 if ( ! defined( 'WE_ARE_CITY_DIRECTORY_THEME_VERSION' ) ) {
 	// Replace the version number of the theme on each release.
-	define( 'WE_ARE_CITY_DIRECTORY_THEME_VERSION', '1.0.1' );
+	define( 'WE_ARE_CITY_DIRECTORY_THEME_VERSION', '1.0.2' );
 }
 
 /**
@@ -25,7 +25,7 @@ if ( ! defined( 'WE_ARE_CITY_DIRECTORY_THEME_VERSION' ) ) {
  */
 require_once get_template_directory() . '/vendor/plugin-update-checker/load-v5p7.php';
 $cd_theme_update_checker = YahnisElsts\PluginUpdateChecker\v5\PucFactory::buildUpdateChecker(
-	'https://github.com/tigred24/we-are-city-directory-theme/',
+	'https://github.com/we-are-web-services/we-are-city-directory-theme/',
 	__FILE__,
 	'we-are-city-directory-theme'
 );

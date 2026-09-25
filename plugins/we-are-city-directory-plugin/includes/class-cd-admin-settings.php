@@ -678,7 +678,7 @@ class CD_Admin_Settings {
 	public static function section_updates() {
 		printf(
 			'<p class="description">%s</p>',
-			esc_html__( 'This plugin and the companion theme each check their own GitHub repository for updates (tigred24/we-are-city-directory-plugin and tigred24/we-are-city-directory-theme — lean mirrors kept in sync with the real development repo) and let you install them the same way as any WordPress.org plugin, right from the Plugins/Themes screen. Both repos are private, so a GitHub personal access token is required here for the check itself to work — generate a fine-grained token scoped to read-only access on just those two repositories (GitHub → Settings → Developer settings → Personal access tokens). The same token is used by both the plugin and the theme.', 'city-directory' )
+			esc_html__( 'This plugin and the companion theme each check their own GitHub repository for updates (we-are-web-services/we-are-city-directory-plugin and we-are-web-services/we-are-city-directory-theme — lean mirrors kept in sync with the real development repo) and let you install them the same way as any WordPress.org plugin, right from the Plugins/Themes screen. Both repos are private, so a GitHub personal access token is required here for the check itself to work — generate a fine-grained token with "we-are-web-services" as its Resource owner (a token owned by a personal account can\'t see organization repos) and read-only Contents access on just those two repositories (GitHub → Settings → Developer settings → Personal access tokens). The same token is used by both the plugin and the theme.', 'city-directory' )
 		);
 	}
 

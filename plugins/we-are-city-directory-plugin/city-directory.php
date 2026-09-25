@@ -35,7 +35,7 @@ define( 'CD_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 // credentials-gate-the-feature convention as Stripe/reCAPTCHA/Facebook/Google Maps above.
 require_once CD_PLUGIN_DIR . 'vendor/plugin-update-checker/load-v5p7.php';
 $cd_update_checker = YahnisElsts\PluginUpdateChecker\v5\PucFactory::buildUpdateChecker(
-	'https://github.com/tigred24/we-are-city-directory-plugin/',
+	'https://github.com/we-are-web-services/we-are-city-directory-plugin/',
 	__FILE__,
 	'we-are-city-directory-plugin'
 );
