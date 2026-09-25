@@ -368,6 +368,7 @@ class CD_DB {
 		self::ensure_package_columns();
 		self::maybe_move_photo_limits_to_gallery_field();
 		CD_Packages::maybe_seed_default();
+		CD_Field_Library::maybe_add_claim_field();
 
 		update_option( 'cd_db_version', CD_DB_VERSION );
 	}

@@ -122,6 +122,8 @@ class CD_Custom_Fields {
 			'image'       => __( 'Image Upload', 'city-directory' ),
 			'video'       => __( 'Embedded Video', 'city-directory' ),
 			'fieldset'    => __( 'Section Heading (Fieldset)', 'city-directory' ),
+			// Only as the predefined "Claim Listing" field (not offered as a type for new entries).
+			'claimable'   => __( 'Claim Listing', 'city-directory' ),
 			'hours'       => __( 'Weekly Hours', 'city-directory' ),
 			'price_range' => __( 'Price Range ($ - $$$$)', 'city-directory' ),
 		);
@@ -137,7 +139,15 @@ class CD_Custom_Fields {
 	 * Types that hold no value at all — a Section Heading just groups the fields after it on
 	 * the form and the listing page, so it has no details-table column.
 	 */
-	const NO_VALUE_TYPES = array( 'fieldset' );
+	const NO_VALUE_TYPES = array( 'fieldset', 'claimable' );
+
+	/**
+	 * Types that only exist as one predefined Master List entry, never offered in the Master
+	 * List's own "Field Type" choice. "Claim Listing" turns claiming on for a type: with it on the
+	 * type's form, the admin screen shows "This {type} can be claimed" and unowned listings show a
+	 * Claim button (CD_Claims::is_claimable()); without it, the type never has either.
+	 */
+	const PREDEFINED_ONLY_TYPES = array( 'claimable' );
 
 	/** Types that make sense as a search-form filter (Searchable). */
 	const SEARCHABLE_TYPES = array( 'text', 'textarea', 'number', 'radio', 'select', 'url', 'email', 'phone', 'date', 'time', 'price_range' );
@@ -165,6 +175,7 @@ class CD_Custom_Fields {
 			'image'       => 'dashicons-format-image',
 			'video'       => 'dashicons-video-alt3',
 			'fieldset'    => 'dashicons-minus',
+			'claimable'   => 'dashicons-flag',
 			'hours'       => 'dashicons-clock',
 			'price_range' => 'dashicons-money-alt',
 		);
@@ -263,6 +274,16 @@ class CD_Custom_Fields {
 		return in_array( (int) $package_id, $field['package_ids'], true );
 	}
 
+	/** Whether a type has the "Claim Listing" field, i.e. its unowned listings can be claimed. */
+	public static function type_allows_claims( $post_type ) {
+		foreach ( self::for_type( $post_type ) as $field ) {
+			if ( 'claimable' === $field['field_type'] ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** A type's fields that are on the form for a package (see in_package()). */
 	public static function for_package( $post_type, $package_id ) {
 		return array_values( array_filter( self::for_type( $post_type ), static fn( $f ) => self::in_package( $f, $package_id ) ) );
@@ -287,9 +308,11 @@ class CD_Custom_Fields {
 	public static function fields_by_type() {
 		$out = array();
 		foreach ( CD_Directory_Types::all( true ) as $type ) {
-			$out[ $type['post_type'] ] = array_map(
-				static fn( $f ) => array( 'key' => $f['field_key'], 'label' => $f['label'] ),
-				self::for_type( $type['post_type'] )
+			$out[ $type['post_type'] ] = array_values(
+				array_map(
+					static fn( $f ) => array( 'key' => $f['field_key'], 'label' => $f['label'] ),
+					array_filter( self::for_type( $type['post_type'] ), static fn( $f ) => 'claimable' !== $f['field_type'] )
+				)
 			);
 		}
 		return $out;
@@ -971,6 +994,7 @@ class CD_Custom_Fields {
 
 		switch ( $field['field_type'] ) {
 			case 'fieldset':
+			case 'claimable':
 				return '';
 			case 'checkbox':
 				return $value ? __( 'Yes', 'city-directory' ) : '';
@@ -1021,6 +1045,9 @@ class CD_Custom_Fields {
 		$pending = '';
 		foreach ( $fields as $field ) {
 			if ( in_array( $field['field_key'], $exclude, true ) || ( $skip_hours && 'hours' === $field['field_type'] ) ) {
+				continue;
+			}
+			if ( 'claimable' === $field['field_type'] ) {
 				continue;
 			}
 			if ( 'fieldset' === $field['field_type'] ) {

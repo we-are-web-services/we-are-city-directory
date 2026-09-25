@@ -188,10 +188,14 @@ $cd_core_icons  = array(
 										<label><?php esc_html_e( 'Label (shown to visitors)', 'city-directory' ); ?><br />
 										<input type="text" name="<?php echo esc_attr( $base ); ?>[label]" value="<?php echo esc_attr( $field['label'] ); ?>" class="regular-text" required /></label>
 									</p>
+									<?php if ( 'claimable' === $ftype ) : ?>
+										<p class="description"><?php esc_html_e( 'Turns claiming on for this type: the admin screen shows "This listing can be claimed" (ticked by default) on listings nobody owns yet, and those listings show a Claim button. Remove it for a type whose listings are only ever yours.', 'city-directory' ); ?></p>
+									<?php else : ?>
 									<p>
 										<label><?php esc_html_e( 'Help text (optional)', 'city-directory' ); ?><br />
 										<input type="text" name="<?php echo esc_attr( $base ); ?>[help_text]" value="<?php echo esc_attr( $field['help_text'] ?? '' ); ?>" class="regular-text" /></label>
 									</p>
+									<?php endif; ?>
 									<?php if ( in_array( $ftype, CD_Custom_Fields::OPTION_TYPES, true ) ) : ?>
 										<p>
 											<label><?php esc_html_e( 'Options (one per line)', 'city-directory' ); ?><br />
@@ -208,7 +212,7 @@ $cd_core_icons  = array(
 									<?php else : ?>
 										<input type="hidden" name="<?php echo esc_attr( $base ); ?>[is_required]" value="" />
 									<?php endif; ?>
-									<?php if ( $cd_packages ) : ?>
+									<?php if ( $cd_packages && 'claimable' !== $ftype ) : ?>
 										<p><?php $cd_package_boxes( $base . '[packages]', $field['package_ids'] ?? null ); ?></p>
 									<?php endif; ?>
 									<p class="cd-row-meta">
@@ -216,7 +220,7 @@ $cd_core_icons  = array(
 										/* translators: %s: internal field key */
 										printf( esc_html__( 'Field key: %s', 'city-directory' ), '<code>' . esc_html( $field['field_key'] ) . '</code>' );
 										?>
-										<button type="submit" name="delete_field" value="<?php echo esc_attr( $fid ); ?>" class="button-link cd-remove-field" formnovalidate data-confirm="<?php echo esc_attr( $has_value ? __( 'Remove this field? Anything already entered in it on existing listings is deleted and cannot be recovered.', 'city-directory' ) : __( 'Remove this section heading?', 'city-directory' ) ); ?>"><?php esc_html_e( 'Remove', 'city-directory' ); ?></button>
+										<button type="submit" name="delete_field" value="<?php echo esc_attr( $fid ); ?>" class="button-link cd-remove-field" formnovalidate data-confirm="<?php echo esc_attr( $has_value ? __( 'Remove this field? Anything already entered in it on existing listings is deleted and cannot be recovered.', 'city-directory' ) : ( 'claimable' === $ftype ? __( 'Remove claiming from this type? Its listings will no longer show a Claim button.', 'city-directory' ) : __( 'Remove this section heading?', 'city-directory' ) ) ); ?>"><?php esc_html_e( 'Remove', 'city-directory' ); ?></button>
 									</p>
 								</div>
 							</details>
