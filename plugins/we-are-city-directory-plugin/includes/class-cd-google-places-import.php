@@ -113,7 +113,7 @@ class CD_Google_Places_Import {
 
 		$post_type = sanitize_key( $_POST['post_type'] ?? '' );
 		if ( ! CD_Directory_Types::get( $post_type ) ) {
-			wp_die( esc_html__( 'Unknown directory type.', 'city-directory' ), '', array( 'response' => 400 ) );
+			wp_die( esc_html__( 'Unknown custom post type.', 'city-directory' ), '', array( 'response' => 400 ) );
 		}
 
 		global $wpdb;
@@ -171,7 +171,7 @@ class CD_Google_Places_Import {
 	public static function route_preview( WP_REST_Request $request ) {
 		$post_type = sanitize_key( $request->get_param( 'post_type' ) );
 		if ( ! CD_Directory_Types::get( $post_type ) ) {
-			return new WP_Error( 'cd_invalid_type', __( 'Unknown directory type.', 'city-directory' ), array( 'status' => 400 ) );
+			return new WP_Error( 'cd_invalid_type', __( 'Unknown custom post type.', 'city-directory' ), array( 'status' => 400 ) );
 		}
 		if ( '' === CD_Geocoding::api_key() ) {
 			return new WP_Error( 'cd_no_api_key', __( 'Add a Google Maps API key in Settings → City Directory first (needs Places API (New) enabled).', 'city-directory' ), array( 'status' => 400 ) );
@@ -204,7 +204,7 @@ class CD_Google_Places_Import {
 	public static function route_confirm( WP_REST_Request $request ) {
 		$post_type = sanitize_key( $request->get_param( 'post_type' ) );
 		if ( ! CD_Directory_Types::get( $post_type ) ) {
-			return new WP_Error( 'cd_invalid_type', __( 'Unknown directory type.', 'city-directory' ), array( 'status' => 400 ) );
+			return new WP_Error( 'cd_invalid_type', __( 'Unknown custom post type.', 'city-directory' ), array( 'status' => 400 ) );
 		}
 
 		@set_time_limit( 300 ); // phpcs:ignore -- long-running: a Google + optional Claude call, and a photo sideload, per selected listing.

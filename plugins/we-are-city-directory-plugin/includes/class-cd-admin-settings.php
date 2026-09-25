@@ -659,7 +659,7 @@ class CD_Admin_Settings {
 	public static function section_facebook() {
 		printf(
 			'<p class="description">%s</p>',
-			esc_html__( 'Every listing of a directory type with "Auto-post new listings to Facebook" enabled (Directory Types → edit a type) posts to this one Facebook Page the moment it\'s first published — one Page per site, matching this plugin\'s single-city-per-install scope. Generate a long-lived Page Access Token via Facebook\'s Graph API Explorer, using a Facebook App you create once in Meta for Developers (no App Review needed for a Page you personally admin) — it needs the pages_manage_posts and pages_read_engagement permissions.', 'city-directory' )
+			esc_html__( 'Every listing of a custom post type with "Auto-post new listings to Facebook" enabled (Custom Post Types → edit a type) posts to this one Facebook Page the moment it\'s first published — one Page per site, matching this plugin\'s single-city-per-install scope. Generate a long-lived Page Access Token via Facebook\'s Graph API Explorer, using a Facebook App you create once in Meta for Developers (no App Review needed for a Page you personally admin) — it needs the pages_manage_posts and pages_read_engagement permissions.', 'city-directory' )
 		);
 	}
 
@@ -773,7 +773,7 @@ class CD_Admin_Settings {
 	public static function section_ai_descriptions() {
 		printf(
 			'<p class="description">%s</p>',
-			esc_html__( 'Optional — used by Directory Types → Import from Google Places when writing each imported business\'s description. When off, or with no API key set, the plain summary Google itself provides is used instead (or a blank description, if Google has none). Get an API key from console.anthropic.com → API Keys.', 'city-directory' )
+			esc_html__( 'Optional — used by Custom Post Types → Import from Google Places when writing each imported business\'s description. When off, or with no API key set, the plain summary Google itself provides is used instead (or a blank description, if Google has none). Get an API key from console.anthropic.com → API Keys.', 'city-directory' )
 		);
 	}
 

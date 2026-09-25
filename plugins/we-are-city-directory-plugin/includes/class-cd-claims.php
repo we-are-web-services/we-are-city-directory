@@ -73,10 +73,10 @@ class CD_Claims {
 		printf(
 			'<label><input type="checkbox" name="cd_claimable" value="1" %1$s /> %2$s</label><p class="description">%3$s</p>',
 			checked( '0' !== get_post_meta( $post->ID, self::CLAIMABLE_META, true ), true, false ),
-			/* translators: %s: directory type singular name, e.g. "Listing", "Event" */
+			/* translators: %s: custom post type singular name, e.g. "Listing", "Event" */
 			esc_html( sprintf( __( 'This %s can be claimed', 'city-directory' ), $singular ) ),
 			esc_html( sprintf(
-				/* translators: %s: directory type singular name, lowercased */
+				/* translators: %s: custom post type singular name, lowercased */
 				__( 'Shows a "Claim" button so the business can take over this %s. Uncheck it for one you own yourself.', 'city-directory' ),
 				strtolower( $singular )
 			) )

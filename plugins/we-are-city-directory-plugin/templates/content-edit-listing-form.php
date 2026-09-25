@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php wp_nonce_field( CD_Listing_Editor::NONCE_ACTION, CD_Listing_Editor::NONCE_FIELD ); ?>
 	<input type="hidden" name="cd_listing_id" value="<?php echo esc_attr( $post->ID ); ?>" />
 
-	<?php /* translators: %s: directory type singular name, e.g. "Business" */ ?>
+	<?php /* translators: %s: custom post type singular name, e.g. "Business" */ ?>
 	<label for="cd_title"><?php echo esc_html( CD_Directory_Types::core_label( $post_type, 'title' ) ); ?></label>
 	<input type="text" id="cd_title" name="cd_title" value="<?php echo esc_attr( $post->post_title ); ?>" required />
 

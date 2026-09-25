@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** @var WP_User $current */
 ?>
 <div class="cd-contact-box" id="cd-contact">
-	<?php /* translators: %s: directory type singular name, e.g. "Listing" */ ?>
+	<?php /* translators: %s: custom post type singular name, e.g. "Listing" */ ?>
 	<h3><?php echo esc_html( sprintf( __( 'Contact This %s', 'city-directory' ), $singular ) ); ?></h3>
 
 	<?php if ( isset( $_GET['cd_contact_sent'] ) ) : ?>

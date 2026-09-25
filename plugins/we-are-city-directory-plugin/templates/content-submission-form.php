@@ -40,7 +40,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<?php endforeach; ?>
 	</fieldset>
 
-	<?php /* translators: %s: directory type singular name, e.g. "Business" */ ?>
+	<?php /* translators: %s: custom post type singular name, e.g. "Business" */ ?>
 	<label for="cd_title"><?php echo esc_html( CD_Directory_Types::core_label( $post_type, 'title' ) ); ?></label>
 	<input type="text" id="cd_title" name="cd_title" required />
 

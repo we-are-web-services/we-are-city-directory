@@ -87,7 +87,7 @@ class CD_Custom_Fields {
 			$post_type = $type['post_type'];
 			add_submenu_page(
 				'edit.php?post_type=' . $post_type,
-				/* translators: %s: directory type plural name */
+				/* translators: %s: custom post type plural name */
 				sprintf( __( '%s Custom Fields', 'city-directory' ), $type['name_plural'] ),
 				__( 'Custom Fields', 'city-directory' ),
 				'manage_options',
@@ -324,7 +324,7 @@ class CD_Custom_Fields {
 			)
 		);
 		if ( $exists ) {
-			return new WP_Error( 'cd_field_key_taken', __( 'A field with that name already exists on this directory type.', 'city-directory' ) );
+			return new WP_Error( 'cd_field_key_taken', __( 'A field with that name already exists on this custom post type.', 'city-directory' ) );
 		}
 
 		if ( self::has_value( $field_type ) ) {
@@ -462,7 +462,7 @@ class CD_Custom_Fields {
 
 		$post_type = sanitize_key( $_POST['post_type'] ?? '' );
 		if ( ! CD_Directory_Types::get( $post_type ) ) {
-			wp_die( esc_html__( 'Unknown directory type.', 'city-directory' ), '', array( 'response' => 400 ) );
+			wp_die( esc_html__( 'Unknown custom post type.', 'city-directory' ), '', array( 'response' => 400 ) );
 		}
 
 		$delete_id = (int) ( $_POST['delete_field'] ?? 0 );

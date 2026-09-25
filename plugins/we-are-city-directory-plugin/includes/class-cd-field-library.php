@@ -258,7 +258,7 @@ class CD_Field_Library {
 		$post_type = sanitize_key( $_POST['post_type'] ?? '' );
 		$entry     = self::get( (int) ( $_POST['library_id'] ?? 0 ) );
 		if ( ! CD_Directory_Types::get( $post_type ) || ! $entry ) {
-			wp_die( esc_html__( 'Unknown directory type or field.', 'city-directory' ), '', array( 'response' => 400, 'back_link' => true ) );
+			wp_die( esc_html__( 'Unknown custom post type or field.', 'city-directory' ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
 		if ( self::is_on_type( $entry, $post_type ) ) {
 			wp_safe_redirect( CD_Custom_Fields::editor_url( $post_type, array( 'exists' => 1 ) ) );

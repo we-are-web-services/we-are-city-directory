@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			</p>
 		</div>
 	<?php elseif ( empty( $types ) ) : ?>
-		<p><?php esc_html_e( 'No directory types exist yet.', 'city-directory' ); ?></p>
+		<p><?php esc_html_e( 'No custom post types exist yet.', 'city-directory' ); ?></p>
 	<?php else : ?>
 		<p class="description"><?php esc_html_e( 'Search Google Places for real businesses, review and edit each one, then import your picks as new listings. Every import is re-fetched fresh from Google at the moment you confirm it, and a business already imported before is automatically skipped.', 'city-directory' ); ?></p>
 
@@ -35,7 +35,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		<table class="form-table">
 			<tr>
-				<th><label for="cd-places-post-type"><?php esc_html_e( 'Directory Type', 'city-directory' ); ?></label></th>
+				<th><label for="cd-places-post-type"><?php esc_html_e( 'Custom Post Type', 'city-directory' ); ?></label></th>
 				<td>
 					<select id="cd-places-post-type">
 						<?php foreach ( $types as $type ) : ?>

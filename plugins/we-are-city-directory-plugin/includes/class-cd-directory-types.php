@@ -312,8 +312,8 @@ class CD_Directory_Types {
 		);
 		add_submenu_page(
 			self::MENU_SLUG,
-			__( 'Directory Types', 'city-directory' ),
-			__( 'Directory Types', 'city-directory' ),
+			__( 'Custom Post Types', 'city-directory' ),
+			__( 'Custom Post Types', 'city-directory' ),
 			'manage_options',
 			self::MENU_SLUG,
 			array( __CLASS__, 'render_list_page' )
@@ -439,18 +439,18 @@ class CD_Directory_Types {
 		$id   = (int) ( $_POST['id'] ?? 0 );
 		$type = self::get_by_id( $id );
 		if ( ! $type ) {
-			wp_die( esc_html__( 'Directory type not found.', 'city-directory' ), '', array( 'response' => 404 ) );
+			wp_die( esc_html__( 'Custom post type not found.', 'city-directory' ), '', array( 'response' => 404 ) );
 		}
 
 		if ( count( self::all( true ) ) <= 1 ) {
-			wp_die( esc_html__( 'You can\'t delete the only remaining directory type.', 'city-directory' ), '', array( 'response' => 400, 'back_link' => true ) );
+			wp_die( esc_html__( 'You can\'t delete the only remaining custom post type.', 'city-directory' ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
 
 		$counts     = (array) wp_count_posts( $type['post_type'] );
 		$post_count = array_sum( $counts );
 		if ( $post_count > 0 ) {
 			wp_die(
-				esc_html__( 'This directory type still has listings assigned to it and cannot be deleted. Deactivate it instead, or move/delete its listings first.', 'city-directory' ),
+				esc_html__( 'This custom post type still has listings assigned to it and cannot be deleted. Deactivate it instead, or move/delete its listings first.', 'city-directory' ),
 				'',
 				array( 'response' => 400, 'back_link' => true )
 			);

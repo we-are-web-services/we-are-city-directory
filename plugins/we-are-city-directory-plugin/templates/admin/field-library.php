@@ -10,7 +10,7 @@ $cd_field_types = CD_Custom_Fields::field_types();
 <div class="wrap cd-field-library-wrap">
 	<h1><?php esc_html_e( 'Field Master List', 'city-directory' ); ?></h1>
 	<p class="description" style="max-width:760px">
-		<?php esc_html_e( 'The fields every directory type can pick from. Open a type\'s Custom Fields (in its own sidebar menu, e.g. Listings → Custom Fields) and click one of these to add it to that type\'s form, where you can rename it. Adding copies the field, so changes here don\'t affect types that already added it.', 'city-directory' ); ?>
+		<?php esc_html_e( 'The fields every custom post type can pick from. Open a type\'s Custom Fields (in its own sidebar menu, e.g. Listings → Custom Fields) and click one of these to add it to that type\'s form, where you can rename it. Adding copies the field, so changes here don\'t affect types that already added it.', 'city-directory' ); ?>
 	</p>
 
 	<?php if ( isset( $_GET['saved'] ) ) : ?>

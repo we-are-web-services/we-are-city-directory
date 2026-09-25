@@ -62,7 +62,7 @@ registerBlockType( metadata.name, {
 						{ 'field' === tag && (
 							<>
 								<SelectControl
-									label="Directory Type (to pick a field from)"
+									label="Custom Post Type (to pick a field from)"
 									value={ helperPostType }
 									options={ postTypeOptions }
 									onChange={ ( value ) => setAttributes( { helperPostType: value, fieldKey: '' } ) }
@@ -84,7 +84,7 @@ registerBlockType( metadata.name, {
 						) }
 						{ 'linked' === tag && (
 							<SelectControl
-								label="Only Show This Directory Type"
+								label="Only Show This Custom Post Type"
 								value={ linkedPostType }
 								options={ postTypeOptions }
 								onChange={ ( value ) => setAttributes( { linkedPostType: value } ) }

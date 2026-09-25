@@ -2669,6 +2669,34 @@ Separately:
 - CSV import of upload URLs, which downloads from the URL (code-traced only, for the same reason).
 - The classic editor's metabox upload. Only the block editor was driven.
 
+## Phase 38.1 — "Directory Types" Renamed to "Custom Post Types" (done)
+
+Owner request: "Directory Types" isn't the most exact description, since each one is a real WordPress
+custom post type. Every piece of text people see now says **Custom Post Types** / **custom post type**
+instead:
+- the City Directory → Custom Post Types menu item and page (heading, add/edit form, buttons, notices,
+  delete confirmation)
+- the Custom Fields and Field Master List pages, Import/Export, and Import from Google Places
+- Settings help text, error messages, and the "Custom Post Type" picker in the Shortcode Builder,
+  every block, and every Divi module
+
+Blocks were rebuilt (`npm run build`). Only wording changed. Code names, the `cd-directory` page
+slug, database tables and option names are unchanged, so existing links and settings keep working.
+Earlier phases in this log still say "Directory Types" because that was the screen's name then.
+`CD_VERSION` 0.35.0 → 0.35.1.
+
+**Verified:**
+- `php -l` was clean on every changed PHP file, and `node --check` was clean on the Shortcode
+  Builder script.
+- The block build compiled cleanly, and none of its output contains "directory type" any more.
+- Logged in as admin on the WordPress 6.8.3 test install, the page at `admin.php?page=cd-directory`
+  returned 200. It showed the "Custom Post Types" heading and menu item, "Add New Custom Post Type",
+  and the "Add Custom Post Type" button, with no remaining "Directory Type" text.
+
+**Not verified:**
+- The renamed block and Divi picker labels in a browser, since only their source/build text was
+  checked.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on

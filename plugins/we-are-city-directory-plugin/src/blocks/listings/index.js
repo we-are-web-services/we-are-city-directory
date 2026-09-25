@@ -30,7 +30,7 @@ registerBlockType( metadata.name, {
 				<InspectorControls>
 					<PanelBody title="Settings">
 						<SelectControl
-							label="Directory Type"
+							label="Custom Post Type"
 							value={ postType }
 							options={ postTypeOptions }
 							onChange={ ( value ) => setAttributes( { postType: value } ) }

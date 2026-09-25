@@ -5,7 +5,7 @@
 	"title": "CD: Events Calendar",
 	"category": "widgets",
 	"icon": "calendar-alt",
-	"description": "A month-view calendar of events for a directory type — same as the [cd_events_calendar] shortcode.",
+	"description": "A month-view calendar of events for a custom post type — same as the [cd_events_calendar] shortcode.",
 	"attributes": {
 		"postType": { "type": "string", "default": "" }
 	},
