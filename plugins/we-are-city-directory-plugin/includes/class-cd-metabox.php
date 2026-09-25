@@ -173,7 +173,6 @@ class CD_Metabox {
 			'region'                => wp_unslash( $_POST['cd_region'] ?? '' ),
 			'postal_code'           => wp_unslash( $_POST['cd_postal_code'] ?? '' ),
 			'country'               => wp_unslash( $_POST['cd_country'] ?? '' ),
-			'allow_external_links'  => ! empty( $_POST['cd_allow_external_links'] ) ? 1 : 0,
 		);
 
 		// The map pin / Latitude & Longitude boxes. CD_DB::save_details() only uses them when they
