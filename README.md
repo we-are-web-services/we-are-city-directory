@@ -41,7 +41,8 @@ something ships without being fully checked out, remove an item once it's actual
   update URLs.~~ **Not applicable (owner, 2026-09-25): there are no live sites yet**, so every
   install will start from plugin 0.22.0+ / theme 1.0.2+, which already point at the new org. Still
   true for every future site: the Settings → Automatic Updates token must be a fine-grained token
-  whose Resource owner is `we-are-web-services` (a personal-account token can't read org repos).
+  created while signed in as `we-are-web-services`, the account that owns the repos (a token made
+  under a different account, like `tigred24`, can't read them).
 - ~~`max_photos` was dropped from package features before it was ever added — there's no
   photo-gallery feature to cap yet.~~ **Closed, Phase 19.** A real multi-photo gallery
   (`CD_Gallery`) now exists, capped per listing by its package's `max_photos`; see Phase 19 below.
@@ -1972,7 +1973,11 @@ real inbox — see the email bullet in Known gaps above.
 ## Phase 25.1 — Everything Pointed at the `we-are-web-services` GitHub Organization (done)
 
 All three repos (`we-are-city-directory`, `-plugin`, `-theme`) now live under the
-`we-are-web-services` organization instead of the owner's personal `tigred24` account. Every
+`we-are-web-services` organization instead of the owner's personal `tigred24` account. (**Correction, Phase 31:** `we-are-web-services` is a personal
+GitHub account, not an organization — confirmed via the GitHub API. The Settings help text this
+phase wrote, which said a personal-account token couldn't see "organization repos", was wrong and
+has been reworded; the real rule is just that the token must come from the account that owns the
+repos.) Every
 remaining `tigred24` reference was updated: the plugin's update-checker URL (`city-directory.php`),
 the theme's (`functions.php`), the Settings → Automatic Updates help text (which now also says the
 token's Resource owner must be `we-are-web-services`), the theme's `Theme URI` in `style.css`/
@@ -2199,6 +2204,90 @@ lists the types; the Events list screen and the Event Categories screen both loa
 menu highlighted; typing an invalid icon ("tickets alt oops") and saving gave the default pin rather
 than a broken image; no JavaScript errors. A screenshot of the sidebar confirmed the icons render.
 `php -l` clean.
+
+## Phase 31 — "Can Be Claimed" Checkbox, a Built-In Contact Form, and a Help-Text Correction (done)
+
+Owner question: GeoDirectory relies on Ninja Forms for claims and contact — how does this plugin do
+it? Claims were already built in (Phase 6); contact wasn't built at all. Looking into it found a
+real gap in claims first.
+
+**The gap: imported listings couldn't be claimed.** `CD_Claims::is_claimable()` only allowed a
+listing with no owner (`post_author = 0`), but the Google Places import, the CSV import (by
+default) and WordPress itself (for anything added in wp-admin) all make the admin the owner. So
+every imported business showed no Claim button and could never be taken over by its owner, which
+breaks the core "import a city, let businesses claim" flow.
+
+**Fix (owner's design): a per-listing "This {type} can be claimed" checkbox.**
+- A **Claiming** box on the edit screen of any listing owned by an admin or by nobody, labeled with
+  the type's own singular name ("This Listing can be claimed", "This Event can be claimed").
+  **Checked by default** (owner decision), so admin-added and imported listings are claimable out
+  of the box; uncheck it for a listing the admin owns themselves. Hidden on listings a business
+  already owns. Stored as `_cd_claimable` post meta, written only when unchecked/checked through
+  that box (absent = claimable), nonce- and `manage_options`-checked.
+- `is_claimable()` is now: no business owner (no owner, or an admin owner —
+  `CD_Claims::has_no_business_owner()`) **and** the box isn't unchecked. Once a claim is approved
+  the listing belongs to the business, so it stops being claimable exactly as before. No importer
+  changes were needed, since an absent flag already means claimable.
+- A review on a still-claimable listing no longer sends the owner copy of the review email, since
+  that "owner" is the admin standing in for the business, who already gets the admin copy.
+
+**New: "Contact This {type}" form** (`CD_Contact`, `includes/class-cd-contact.php`,
+`templates/contact-box.php`), GeoDirectory's Ninja Forms contact form done natively.
+- Shown on the listing page (under the Claim box's spot) **only when the listing has a real owner
+  to send to**, meaning never on a listing that's still claimable (owner decision: "for unclaimed
+  listing there should be no button"). A business-owned listing's messages go to that owner's
+  account email; an admin-owned listing with claiming turned off is the admin's own, so its messages
+  go to the admin. Hidden from the owner viewing their own listing, and on unpublished listings.
+- Name, email, optional phone, message (max 5,000 characters). Emailed via plain `wp_mail()` (so
+  Postmark delivers it) with **Reply-To set to the visitor**, so the owner just hits Reply. The
+  owner's email address never appears on the page. The Reply-To display name is stripped of line
+  breaks, quotes and angle brackets, so it can't be used to inject extra mail headers.
+- Spam protection: the site's reCAPTCHA v3 when configured (action `contact`; the reCAPTCHA
+  script now also loads on single listing pages), a hidden honeypot field (a filled one shows the
+  normal success message but sends nothing), and a limit of 5 messages per visitor IP per hour
+  (the 6th gets a 429). Validation failures use `wp_die()` with 400 and a back link, matching the
+  rest of the plugin; an unknown or uncontactable listing is 404.
+- Also available as a `[cd_listing_contact]` dynamic tag, a "Contact Form" option on the "Listing
+  Data" block, and in the Shortcode Builder, same as the claim box. The block option was added to
+  both `src/` and the compiled `build/blocks/listing-tag/` files by hand (one exact line each, plus
+  the matching `render.php` allow-list), so a future `npm run build` produces the same result.
+  Not added to Divi, which has no claim-box module either.
+- **Settings → Listing Claims → Contact Form** switch (`cd_contact_enabled`, on by default).
+
+**Help-text correction.** Settings → Automatic Updates told the owner to make the GitHub token with
+"we-are-web-services" as its Resource owner because "a token owned by a personal account can't
+see organization repos". `we-are-web-services` is actually a personal account (confirmed via the
+GitHub API), and the real rule is just that the token must be created by the account that owns
+the repos. The text now says that. CLAUDE.md and the Known gaps bullet were corrected the same
+way, and Phase 25.1 got a correction note.
+
+`CD_VERSION` 0.27.0 → 0.28.0. No schema change.
+
+**Verified against a real WordPress 6.8.3 (SQLite) install, in a real browser.** A test-only
+must-use plugin on the throwaway site logged every `wp_mail()` instead of sending it. Four listings
+covered every case: imported/admin-owned (claimable), no owner (claimable), admin-owned with
+claiming off, and business-owned. Playwright + headless Chromium, 21 checks:
+- The first two show the Claim box and no contact form; the last two show the contact form and no
+  Claim box. The heading reads "Contact This Listing" and the owner's email isn't in the page.
+- Sending a message from Betty's Bakery showed the success message and sent exactly one email, to
+  the business owner, with the right subject, sender, phone and message. A name containing quotes,
+  `<x>` and a newline + `Bcc:` produced a single-line `Reply-To: "Sam Sneaky Bcc: evil@example.com"
+  <sam@example.com>`, so there was no header injection. (The one "failed" check was the test
+  expecting a slightly different stripped name; the header itself is safe.)
+- A filled honeypot showed success and sent nothing. An invalid email got a 400. After one real
+  message, four more went through and the sixth in the hour got a 429. The owner viewing their own
+  listing saw no form.
+- In wp-admin, the admin-owned listing's edit screen showed "This Listing can be claimed", checked;
+  the business-owned one had no Claiming box; a new Event showed "This Event can be claimed",
+  checked by default. No JavaScript errors.
+- Via `wp eval`: unchecking and saving made the listing unclaimable, with messages to the admin;
+  re-checking restored it; a bad nonce was ignored. The `[cd_listing_contact]` tag and the block's
+  Contact Form option both render the form, and the Settings switch hides it. A review on the
+  claimable admin-owned listing sent only the admin email, no duplicate owner copy.
+
+`php -l` and `node --check` are clean on every changed file. **Not verified**: a real email through
+Postmark, and reCAPTCHA with real keys on the contact form (the same shared code path as the
+already-built login/submission forms, but not exercised here).
 
 ## Not yet built (later phases)
 

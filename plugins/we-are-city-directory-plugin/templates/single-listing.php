@@ -84,6 +84,7 @@ while ( have_posts() ) :
 				?>
 
 				<?php echo CD_Claims::render_claim_box( get_post() ); // phpcs:ignore -- already escaped internally. ?>
+				<?php echo CD_Contact::render_box( get_post() ); // phpcs:ignore -- already escaped internally. ?>
 			</aside>
 		</div>
 

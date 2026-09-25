@@ -122,6 +122,7 @@ class CD_Shortcode_Builder {
 			'cd_listing_rating'     => array( 'label' => __( 'Listing: Rating', 'city-directory' ), 'fields' => array() ),
 			'cd_listing_reviews'    => array( 'label' => __( 'Listing: Reviews', 'city-directory' ), 'fields' => array() ),
 			'cd_listing_claim'      => array( 'label' => __( 'Listing: Claim This Listing', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_contact'    => array( 'label' => __( 'Listing: Contact Form', 'city-directory' ), 'fields' => array() ),
 			'cd_listing_event_details' => array( 'label' => __( 'Listing: Event Details', 'city-directory' ), 'fields' => array() ),
 			'cd_listing_linked'     => array(
 				'label'  => __( 'Listing: Linked Listings', 'city-directory' ),

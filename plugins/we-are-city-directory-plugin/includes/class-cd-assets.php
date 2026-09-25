@@ -105,9 +105,12 @@ class CD_Assets {
 
 		// cd_submit_listing covers both the submission form itself and the registration form
 		// it shows in place of ("Log In or Create an Account to Submit a Listing") — both share
-		// this one script. Only loaded when reCAPTCHA is actually configured, matching this
+		// this one script. Listing pages need it too, for the "Contact This Listing" form
+		// (CD_Contact). Only loaded when reCAPTCHA is actually configured, matching this
 		// plugin's no-op-until-configured convention for Maps/Stripe/Facebook above.
-		if ( CD_Recaptcha::is_configured() && ( self::has_shortcode( 'cd_submit_listing' ) || self::has_shortcode( 'cd_login' ) ) ) {
+		$needs_recaptcha = self::has_shortcode( 'cd_submit_listing' ) || self::has_shortcode( 'cd_login' )
+			|| ( CD_Contact::enabled() && is_singular( wp_list_pluck( CD_Directory_Types::all( true ), 'post_type' ) ) );
+		if ( CD_Recaptcha::is_configured() && $needs_recaptcha ) {
 			wp_enqueue_script(
 				'cd-recaptcha-api',
 				add_query_arg( 'render', CD_Recaptcha::site_key(), 'https://www.google.com/recaptcha/api.js' ),

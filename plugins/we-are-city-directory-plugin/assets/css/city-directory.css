@@ -668,3 +668,55 @@
 	top: 50%;
 	transform: translateY(-50%);
 }
+
+/* Contact This Listing box (CD_Contact) — matches the claim box above. */
+.cd-contact-box {
+	margin-top: 20px;
+	padding: 16px;
+	border: 1px solid #e2e2e2;
+	border-radius: 8px;
+	background: #f9f9f9;
+}
+.cd-contact-box h3 {
+	margin-top: 0;
+}
+.cd-contact-form label {
+	display: block;
+	margin: 10px 0 4px;
+	font-weight: 600;
+}
+.cd-contact-form input,
+.cd-contact-form textarea {
+	width: 100%;
+	box-sizing: border-box;
+}
+.cd-contact-form button {
+	margin-top: 12px;
+	padding: 8px 16px;
+	border: none;
+	border-radius: 4px;
+	background: var(--cd-primary-color, #185fa5);
+	color: #fff;
+	cursor: pointer;
+}
+.cd-contact-hp {
+	position: absolute;
+	left: -10000px;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+}
+.cd-contact-message {
+	padding: 8px 12px;
+	border-radius: 4px;
+	background: #f0f0f1;
+}
+.cd-contact-message.cd-contact-success {
+	background: #edfaef;
+	color: #1a7f37;
+}
+.cd-contact-privacy {
+	margin: 8px 0 0;
+	font-size: 12px;
+	color: #646970;
+}

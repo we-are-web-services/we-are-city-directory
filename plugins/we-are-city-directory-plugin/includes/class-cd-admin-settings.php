@@ -58,6 +58,7 @@ class CD_Admin_Settings {
 		register_setting( self::OPTION_GROUP, 'cd_reviews_enabled', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
 		register_setting( self::OPTION_GROUP, 'cd_claims_require_admin_review', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
 		register_setting( self::OPTION_GROUP, 'cd_terms_page_id', array( 'sanitize_callback' => 'absint', 'default' => 0 ) );
+		register_setting( self::OPTION_GROUP, 'cd_contact_enabled', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
 		register_setting( self::OPTION_GROUP, 'cd_notify_admin', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
 		register_setting( self::OPTION_GROUP, 'cd_notify_admin_email', array( 'sanitize_callback' => 'sanitize_email' ) );
 		register_setting( self::OPTION_GROUP, 'cd_notify_owners', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
@@ -157,6 +158,13 @@ class CD_Admin_Settings {
 			'cd_claims_require_admin_review',
 			__( 'Approval', 'city-directory' ),
 			array( __CLASS__, 'field_claims_require_admin_review' ),
+			self::PAGE_SLUG,
+			'cd_claims'
+		);
+		add_settings_field(
+			'cd_contact_enabled',
+			__( 'Contact Form', 'city-directory' ),
+			array( __CLASS__, 'field_contact_enabled' ),
 			self::PAGE_SLUG,
 			'cd_claims'
 		);
@@ -473,6 +481,16 @@ class CD_Admin_Settings {
 		);
 	}
 
+	public static function field_contact_enabled() {
+		printf(
+			'<label><input type="checkbox" name="cd_contact_enabled" value="1" %s /> %s</label>
+			<p class="description">%s</p>',
+			checked( 1, (int) get_option( 'cd_contact_enabled', 1 ), false ),
+			esc_html__( 'Show a "Contact" form on claimed listings', 'city-directory' ),
+			esc_html__( 'Visitors can message the business from its listing page; it\'s emailed to the listing owner\'s account email, which is never shown on the page. Not shown on listings that are still claimable (they show the Claim box instead). Protected by reCAPTCHA when configured, a hidden spam trap, and a limit of 5 messages per visitor per hour.', 'city-directory' )
+		);
+	}
+
 	public static function field_terms_page() {
 		$selected = (int) get_option( 'cd_terms_page_id', 0 );
 		printf( '<select name="cd_terms_page_id"><option value="0">%s</option>', esc_html__( '— None —', 'city-directory' ) );
@@ -696,7 +714,7 @@ class CD_Admin_Settings {
 	public static function section_updates() {
 		printf(
 			'<p class="description">%s</p>',
-			esc_html__( 'This plugin and the companion theme each check their own GitHub repository for updates (we-are-web-services/we-are-city-directory-plugin and we-are-web-services/we-are-city-directory-theme — lean mirrors kept in sync with the real development repo) and let you install them the same way as any WordPress.org plugin, right from the Plugins/Themes screen. Both repos are private, so a GitHub personal access token is required here for the check itself to work — generate a fine-grained token with "we-are-web-services" as its Resource owner (a token owned by a personal account can\'t see organization repos) and read-only Contents access on just those two repositories (GitHub → Settings → Developer settings → Personal access tokens). The same token is used by both the plugin and the theme.', 'city-directory' )
+			esc_html__( 'This plugin and the companion theme each check their own GitHub repository for updates (we-are-web-services/we-are-city-directory-plugin and we-are-web-services/we-are-city-directory-theme — lean mirrors kept in sync with the real development repo) and let you install them the same way as any WordPress.org plugin, right from the Plugins/Themes screen. Both repos are private, so a GitHub personal access token is required here for the check itself to work — generate a fine-grained token while signed in to the GitHub account that owns these repositories (we-are-web-services), with read-only Contents access on just those two (GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens). The same token is used by both the plugin and the theme.', 'city-directory' )
 		);
 	}
 
