@@ -2375,6 +2375,51 @@ published on its first save posted once, kept its post ID when its details were 
 "Posted to Facebook on September 25, 2026". `php -l` clean on every changed file. **Not verified**:
 real posting to a real Facebook Page, which still needs a real Page ID and token (see Phase 15).
 
+## Phase 34 — Stop Browsers Filling the Admin Login into API Key Fields (done)
+
+Owner report: on the Settings page, the Facebook Page ID and Page Access Token fields were filled
+in with the owner's WordPress username and password. That's the browser's password manager, not
+the plugin. A plain text box followed by a password box looks like a login form, so it fills the
+saved site login into them. The same layout existed for the reCAPTCHA site key + secret key and the
+Stripe keys. The fields used `autocomplete="off"`, which browsers deliberately ignore on password
+inputs. This was also a real leak risk: saving the page in that state would store the admin's
+WordPress password as the "Page Access Token" (or reCAPTCHA secret), which the plugin then sends to
+Facebook (or Google) on its next API call.
+
+All in `CD_Admin_Settings`, applied to all 13 key/ID/token fields (Google Maps key, Facebook Page ID
+and token, reCAPTCHA site and secret keys, Anthropic key, GitHub token, and Stripe's six test/live
+keys), listed once in `credential_fields()`:
+- **Autofill blocked:** `credential_attrs()` adds `autocomplete="new-password"` to password boxes
+  (which browsers honor: a field for a *new* secret is never filled with the saved login) and
+  `autocomplete="off"` to the text boxes, plus the ignore markers LastPass, 1Password, Bitwarden
+  and Dashlane each respect (`data-lpignore`, `data-1p-ignore`, `data-bwignore`,
+  `data-form-type="other"`). The form itself is also `autocomplete="off"`.
+- **Placeholders** on every one: "Numbers only, e.g. 123456789012345", "Paste your Page Access Token
+  (starts with EAA…)", "Paste your site key (starts with 6L…)", `sk-ant-…`, `github_pat_…`, and so on.
+- **Refuses to save the admin's own login:** `guard_credential()` runs on
+  `sanitize_option_{$option}` after each field's own sanitizer. If the value matches the saving
+  admin's WordPress username, email or password (checked with `wp_check_password()` against the
+  stored hash), it saves blank instead and shows "…was not saved: it matched your WordPress login,
+  probably filled in by your browser's password manager." Other fields in the same save still save.
+- **Cleans up an existing one:** `clear_saved_logins()` runs when the Settings page opens and blanks
+  any of these fields that already holds the current admin's login, with a notice naming them and
+  suggesting a password change if any were saved while holding the password.
+- The page now calls `settings_errors()` itself. It lives under the plugin's own menu, and WordPress
+  only prints settings messages automatically on its own Settings screens.
+
+`CD_VERSION` 0.30.0 → 0.31.0. No schema change.
+
+**Verified in a real browser** (Playwright + headless Chromium, WordPress 6.8.3 SQLite test install,
+logged in as `admin` / `password`). With the Facebook Page ID pre-set to `admin`, and the token and
+reCAPTCHA secret pre-set to `password`: opening Settings cleared exactly those three, named them in
+the warning, and left a real reCAPTCHA site key untouched. All 13 fields carry the right
+`autocomplete` value for their type, the password-manager ignore markers, and a placeholder.
+Submitting `password` as the token was refused with the message, while a real Page ID in the same
+save did save; a real-looking token then saved normally. No JavaScript errors. **Not verified**: an
+actual browser password manager with a saved login (headless Chromium has none to offer), so whether
+Chrome/Safari/Firefox and each manager honor these attributes is based on their documented behavior.
+The save guard and page-open cleanup are the backstop either way.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on
