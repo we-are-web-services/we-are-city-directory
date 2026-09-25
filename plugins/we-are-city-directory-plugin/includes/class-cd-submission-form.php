@@ -147,7 +147,7 @@ class CD_Submission_Form {
 
 		$post_type = sanitize_key( wp_unslash( $_POST['cd_post_type'] ?? '' ) );
 		if ( ! CD_Directory_Types::get( $post_type ) ) {
-			wp_die( esc_html__( 'Unknown directory type.', 'city-directory' ), '', array( 'response' => 400 ) );
+			wp_die( esc_html__( 'Unknown custom post type.', 'city-directory' ), '', array( 'response' => 400 ) );
 		}
 
 		$title = sanitize_text_field( wp_unslash( $_POST['cd_title'] ?? '' ) );

@@ -34,12 +34,12 @@ class CD_Divi_Featured_Spotlight extends ET_Builder_Module {
 				'toggle_slug'     => 'main_content',
 			),
 			'post_type' => array(
-				'label'           => esc_html__( 'Directory Type', 'city-directory' ),
+				'label'           => esc_html__( 'Custom Post Type', 'city-directory' ),
 				'type'            => 'select',
 				'option_category' => 'basic_option',
 				'options'         => CD_Divi::post_type_field_options(),
 				'default'         => '',
-				'description'     => esc_html__( 'Leave as Default to span every directory type.', 'city-directory' ),
+				'description'     => esc_html__( 'Leave as Default to span every custom post type.', 'city-directory' ),
 				'toggle_slug'     => 'main_content',
 			),
 		);

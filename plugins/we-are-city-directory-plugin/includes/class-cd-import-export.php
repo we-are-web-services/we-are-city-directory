@@ -147,7 +147,7 @@ class CD_Import_Export {
 		$post_type = sanitize_key( $_POST['post_type'] ?? '' );
 		$type      = CD_Directory_Types::get( $post_type );
 		if ( ! $type ) {
-			wp_die( esc_html__( 'Unknown directory type.', 'city-directory' ), '', array( 'response' => 400 ) );
+			wp_die( esc_html__( 'Unknown custom post type.', 'city-directory' ), '', array( 'response' => 400 ) );
 		}
 
 		global $wpdb;
@@ -300,7 +300,7 @@ class CD_Import_Export {
 	public static function route_preview( WP_REST_Request $request ) {
 		$post_type = sanitize_key( $request->get_param( 'post_type' ) );
 		if ( ! CD_Directory_Types::get( $post_type ) ) {
-			return new WP_Error( 'cd_invalid_type', __( 'Unknown directory type.', 'city-directory' ), array( 'status' => 400 ) );
+			return new WP_Error( 'cd_invalid_type', __( 'Unknown custom post type.', 'city-directory' ), array( 'status' => 400 ) );
 		}
 
 		$files = $request->get_file_params();

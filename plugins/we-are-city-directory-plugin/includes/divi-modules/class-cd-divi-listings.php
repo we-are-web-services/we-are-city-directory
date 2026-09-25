@@ -19,7 +19,7 @@ class CD_Divi_Listings extends ET_Builder_Module {
 	public function get_fields() {
 		return array(
 			'post_type' => array(
-				'label'           => esc_html__( 'Directory Type', 'city-directory' ),
+				'label'           => esc_html__( 'Custom Post Type', 'city-directory' ),
 				'type'            => 'select',
 				'option_category' => 'basic_option',
 				'options'         => CD_Divi::post_type_field_options(),

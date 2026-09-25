@@ -5,7 +5,7 @@
   "title": "CD: Listings Grid + Map",
   "category": "widgets",
   "icon": "location-alt",
-  "description": "The map + grid of listings for a directory type — same as the [cd_listings] shortcode.",
+  "description": "The map + grid of listings for a custom post type — same as the [cd_listings] shortcode.",
   "attributes": {
     "postType": {
       "type": "string",

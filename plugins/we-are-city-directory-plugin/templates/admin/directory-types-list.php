@@ -6,17 +6,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** @var array|null $editing */
 ?>
 <div class="wrap">
-	<h1><?php esc_html_e( 'Directory Types', 'city-directory' ); ?></h1>
+	<h1><?php esc_html_e( 'Custom Post Types', 'city-directory' ); ?></h1>
 	<p class="description">
-		<?php esc_html_e( 'Each directory type is its own listing type (like "Business" or "Event"), with its own field set and category/tag lists. Manage a type\'s own fields from Custom Fields once it exists.', 'city-directory' ); ?>
+		<?php esc_html_e( 'Each custom post type is its own listing type (like "Business" or "Event"), with its own field set and category/tag lists. Manage a type\'s own fields from Custom Fields once it exists.', 'city-directory' ); ?>
 	</p>
 
 	<?php if ( isset( $_GET['saved'] ) ) : ?>
-		<div class="notice notice-success"><p><?php esc_html_e( 'Directory type saved.', 'city-directory' ); ?></p></div>
+		<div class="notice notice-success"><p><?php esc_html_e( 'Custom post type saved.', 'city-directory' ); ?></p></div>
 	<?php elseif ( isset( $_GET['deleted'] ) ) : ?>
-		<div class="notice notice-success"><p><?php esc_html_e( 'Directory type deleted.', 'city-directory' ); ?></p></div>
+		<div class="notice notice-success"><p><?php esc_html_e( 'Custom post type deleted.', 'city-directory' ); ?></p></div>
 	<?php elseif ( isset( $_GET['default_set'] ) ) : ?>
-		<div class="notice notice-success"><p><?php esc_html_e( 'Default directory type updated.', 'city-directory' ); ?></p></div>
+		<div class="notice notice-success"><p><?php esc_html_e( 'Default custom post type updated.', 'city-directory' ); ?></p></div>
 	<?php endif; ?>
 
 	<table class="widefat striped">
@@ -31,7 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</thead>
 		<tbody>
 			<?php if ( empty( $types ) ) : ?>
-				<tr><td colspan="5"><?php esc_html_e( 'No directory types yet.', 'city-directory' ); ?></td></tr>
+				<tr><td colspan="5"><?php esc_html_e( 'No custom post types yet.', 'city-directory' ); ?></td></tr>
 			<?php endif; ?>
 			<?php foreach ( $types as $type ) : ?>
 				<tr>
@@ -58,7 +58,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 							</form>
 						<?php endif; ?>
 						|
-						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline;" onsubmit="return confirm('<?php echo esc_js( __( 'Delete this directory type permanently? This drops its entire field table and cannot be undone. Only possible when it has zero listings.', 'city-directory' ) ); ?>');">
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline;" onsubmit="return confirm('<?php echo esc_js( __( 'Delete this custom post type permanently? This drops its entire field table and cannot be undone. Only possible when it has zero listings.', 'city-directory' ) ); ?>');">
 							<?php wp_nonce_field( 'cd_delete_directory_type' ); ?>
 							<input type="hidden" name="action" value="cd_delete_directory_type" />
 							<input type="hidden" name="id" value="<?php echo esc_attr( $type['id'] ); ?>" />
@@ -70,7 +70,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</tbody>
 	</table>
 
-	<h2><?php echo $editing ? esc_html__( 'Edit Directory Type', 'city-directory' ) : esc_html__( 'Add New Directory Type', 'city-directory' ); ?></h2>
+	<h2><?php echo $editing ? esc_html__( 'Edit Custom Post Type', 'city-directory' ) : esc_html__( 'Add New Custom Post Type', 'city-directory' ); ?></h2>
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 		<?php wp_nonce_field( 'cd_save_directory_type' ); ?>
 		<input type="hidden" name="action" value="cd_save_directory_type" />
@@ -202,6 +202,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</td>
 			</tr>
 		</table>
-		<?php submit_button( $editing ? __( 'Save Changes', 'city-directory' ) : __( 'Add Directory Type', 'city-directory' ) ); ?>
+		<?php submit_button( $editing ? __( 'Save Changes', 'city-directory' ) : __( 'Add Custom Post Type', 'city-directory' ) ); ?>
 	</form>
 </div>

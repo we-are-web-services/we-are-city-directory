@@ -25,7 +25,7 @@ $cd_core_icons  = array(
 		<?php
 		echo esc_html(
 			$cd_type_row
-				/* translators: %s: directory type plural name */
+				/* translators: %s: custom post type plural name */
 				? sprintf( __( '%s — Custom Fields', 'city-directory' ), $cd_type_row['name_plural'] )
 				: __( 'Custom Fields', 'city-directory' )
 		);
@@ -44,7 +44,7 @@ $cd_core_icons  = array(
 
 	<?php if ( count( $types ) > 1 ) : ?>
 		<p class="cd-fields-type-switch">
-			<label for="cd-fields-type-select"><?php esc_html_e( 'Directory Type:', 'city-directory' ); ?></label>
+			<label for="cd-fields-type-select"><?php esc_html_e( 'Custom Post Type:', 'city-directory' ); ?></label>
 			<select id="cd-fields-type-select" data-cd-navigate>
 				<?php foreach ( $types as $type ) : ?>
 					<option value="<?php echo esc_url( CD_Custom_Fields::editor_url( $type['post_type'] ) ); ?>" <?php selected( $current_post_type, $type['post_type'] ); ?>><?php echo esc_html( $type['name_plural'] ); ?></option>
@@ -54,7 +54,7 @@ $cd_core_icons  = array(
 	<?php endif; ?>
 
 	<?php if ( ! $current_post_type ) : ?>
-		<p><?php esc_html_e( 'Add a directory type first.', 'city-directory' ); ?></p>
+		<p><?php esc_html_e( 'Add a custom post type first.', 'city-directory' ); ?></p>
 	<?php else : ?>
 
 	<div class="cd-fields-editor">
@@ -97,7 +97,7 @@ $cd_core_icons  = array(
 		<div class="cd-fields-panel cd-fields-form">
 			<h2>
 				<?php
-				/* translators: %s: directory type singular name */
+				/* translators: %s: custom post type singular name */
 				echo esc_html( sprintf( __( 'Add %s Form', 'city-directory' ), $cd_type_row['name_singular'] ) );
 				?>
 			</h2>

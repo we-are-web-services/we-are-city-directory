@@ -253,7 +253,7 @@ class CD_Events {
 			: self::first_events_post_type();
 
 		if ( ! $post_type ) {
-			return '<p>' . esc_html__( 'No directory type is currently configured to support events.', 'city-directory' ) . '</p>';
+			return '<p>' . esc_html__( 'No custom post type is currently configured to support events.', 'city-directory' ) . '</p>';
 		}
 
 		$month_param = sanitize_text_field( $_GET['cd_month'] ?? '' );

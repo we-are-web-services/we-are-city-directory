@@ -91,20 +91,20 @@ class CD_Shortcode_Builder {
 			'cd_listings'         => array(
 				'label'  => __( 'Listings Grid + Map', 'city-directory' ),
 				'fields' => array(
-					array( 'key' => 'post_type', 'label' => __( 'Directory Type', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true ),
+					array( 'key' => 'post_type', 'label' => __( 'Custom Post Type', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true ),
 					array( 'key' => 'category', 'label' => __( 'Category Slug', 'city-directory' ), 'type' => 'text', 'optional' => true ),
 				),
 			),
 			'cd_search_form'      => array(
 				'label'  => __( 'Search Form', 'city-directory' ),
 				'fields' => array(
-					array( 'key' => 'post_type', 'label' => __( 'Directory Type', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true ),
+					array( 'key' => 'post_type', 'label' => __( 'Custom Post Type', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true ),
 				),
 			),
 			'cd_submit_listing'   => array(
 				'label'  => __( 'Submission Form', 'city-directory' ),
 				'fields' => array(
-					array( 'key' => 'post_type', 'label' => __( 'Directory Type', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true ),
+					array( 'key' => 'post_type', 'label' => __( 'Custom Post Type', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true ),
 				),
 			),
 			'cd_my_subscription'  => array( 'label' => __( 'My Subscription Manager', 'city-directory' ), 'fields' => array() ),
@@ -127,19 +127,19 @@ class CD_Shortcode_Builder {
 			'cd_listing_linked'     => array(
 				'label'  => __( 'Listing: Linked Listings', 'city-directory' ),
 				'fields' => array(
-					array( 'key' => 'post_type', 'label' => __( 'Only Show This Directory Type', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true ),
+					array( 'key' => 'post_type', 'label' => __( 'Only Show This Custom Post Type', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true ),
 				),
 			),
 			'cd_events_calendar'    => array(
 				'label'  => __( 'Events Calendar', 'city-directory' ),
 				'fields' => array(
-					array( 'key' => 'post_type', 'label' => __( 'Directory Type', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true ),
+					array( 'key' => 'post_type', 'label' => __( 'Custom Post Type', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true ),
 				),
 			),
 			'cd_listing_field'      => array(
 				'label'  => __( 'Listing: One Custom Field', 'city-directory' ),
 				'fields' => array(
-					array( 'key' => '_helper_post_type', 'label' => __( 'Directory Type (to pick a field from)', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true, 'helper_only' => true ),
+					array( 'key' => '_helper_post_type', 'label' => __( 'Custom Post Type (to pick a field from)', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true, 'helper_only' => true ),
 					array( 'key' => 'key', 'label' => __( 'Field', 'city-directory' ), 'type' => 'field_key', 'optional' => false ),
 				),
 			),

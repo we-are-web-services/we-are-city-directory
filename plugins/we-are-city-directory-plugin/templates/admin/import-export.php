@@ -9,10 +9,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<h1><?php esc_html_e( 'Import / Export', 'city-directory' ); ?></h1>
 
 	<?php if ( empty( $types ) ) : ?>
-		<p><?php esc_html_e( 'No directory types exist yet.', 'city-directory' ); ?></p>
+		<p><?php esc_html_e( 'No custom post types exist yet.', 'city-directory' ); ?></p>
 	<?php else : ?>
 		<h2><?php esc_html_e( 'Export', 'city-directory' ); ?></h2>
-		<p class="description"><?php esc_html_e( 'Downloads every listing of the chosen directory type as a CSV file.', 'city-directory' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Downloads every listing of the chosen custom post type as a CSV file.', 'city-directory' ); ?></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<?php wp_nonce_field( 'cd_export_csv' ); ?>
 			<input type="hidden" name="action" value="cd_export_csv" />
@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<form id="cd-import-upload-form">
 			<table class="form-table">
 				<tr>
-					<th><label for="cd_import_post_type"><?php esc_html_e( 'Directory Type', 'city-directory' ); ?></label></th>
+					<th><label for="cd_import_post_type"><?php esc_html_e( 'Custom Post Type', 'city-directory' ); ?></label></th>
 					<td>
 						<select id="cd_import_post_type" name="post_type">
 							<?php foreach ( $types as $type ) : ?>

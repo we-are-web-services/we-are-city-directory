@@ -37,7 +37,7 @@
 		} else if ( 'field_key' === field.type ) {
 			control = el( 'select', { 'data-key': field.key } );
 			var placeholder = el( 'option', { value: '' } );
-			placeholder.appendChild( text( 'Pick a directory type above first' ) );
+			placeholder.appendChild( text( 'Pick a custom post type above first' ) );
 			control.appendChild( placeholder );
 		} else {
 			control = el( 'input', { type: 'text', 'data-key': field.key } );
