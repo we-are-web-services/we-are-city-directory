@@ -117,9 +117,10 @@ against the real dev environment (see Verification discipline below), plus `php 
 
 ## Verification discipline (real, current gaps — check README's own list before assuming these are stale)
 
-- **No real browser testing has happened for anything yet** — every phase verified via
-  `curl`/`wp-cli` only. Don't report a feature as "confirmed working in the browser" unless you
-  actually did that.
+- **Very little real browser testing has happened** — most phases were verified via
+  `curl`/`wp-cli` only; Phases 27/29/30 were driven in headless Chromium (Playwright), and the owner
+  confirmed the plugin's GitHub auto-update on a real site. Don't report a feature as "confirmed
+  working in the browser" unless you or the owner actually did that.
 - **No Google Maps API key is configured** in this dev environment, so Places Autocomplete/map
   rendering/marker clustering have never been exercised with real predictions.
 - **Stripe's hosted side is unverified** — webhook logic, package CRUD, and checkout markup are
