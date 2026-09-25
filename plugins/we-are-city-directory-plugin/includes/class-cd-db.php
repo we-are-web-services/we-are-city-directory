@@ -367,6 +367,7 @@ class CD_DB {
 		self::ensure_private_address_column();
 		self::ensure_package_columns();
 		self::maybe_move_photo_limits_to_gallery_field();
+		CD_Packages::maybe_seed_default();
 
 		update_option( 'cd_db_version', CD_DB_VERSION );
 	}

@@ -2862,6 +2862,51 @@ kept the suggestion's pin. The admin Add New screen's pin worked too.
   browsers can't read them, so the server's checks and resize are what apply.
 - Stripe checkout after a paid submission. Only the redirect to it was seen, same as before.
 
+## Phase 40 — A Default Free "Standard" Package (done)
+
+Owner request: a default package called "Standard", free at $0.00, that any new custom post type
+starts out with.
+
+- **Created once per site** (`CD_Packages::maybe_seed_default()`, flag `cd_default_package_seeded`)
+  as an active $0.00 package first in the list. An existing free package already named "Standard"
+  is adopted instead. Its ID is stored in `cd_default_package_id`, and `CD_Packages::default_id()` /
+  `is_default()` read it.
+- **New custom post types** start with only Standard ticked under Packages (Custom Post Types →
+  Add New). Existing types keep what they had. A type set to "every package" (all boxes ticked)
+  now offers Standard as well.
+- **New listings start on it:**
+  - The front-end submission form pre-selects Standard when the type offers it; otherwise it picks
+    the first package, as before.
+  - The admin Add New screen pre-selects Standard too, so saving puts the listing on Standard.
+  - Existing listings keep their own package, including "No package"
+    (`CD_Packages::initial_id_for_type()`).
+- **Protected:**
+  - Standard can be renamed or described differently, but not deleted. It has no Delete link, and
+    a direct delete request gets a 400.
+  - Its price stays $0.00: the box is read-only, and the save handler forces 0 even if a price is
+    posted.
+  - It's marked "Default" in the Packages list.
+- Fields restricted to specific packages (Phase 39) aren't changed by the new package appearing.
+  A field or Additional Images limited to, say, Premium stays Premium-only.
+
+`CD_VERSION` 0.36.0 → 0.37.0, `CD_DB_VERSION` 18 → 19.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install.** The upgrade created Standard (ID 4,
+$0.00) alongside the existing Basic and Premium and set it as the default. An 11-check browser run
+(Playwright + headless Chromium) passed in full:
+- **Packages list:** Standard was marked Default and Free, with no Delete link.
+- **Standard's edit form:** the price was read-only at 0.00. Forcing 19.99 into it and saving still
+  stored 0, while the new description saved. A hand-built delete request got a 400.
+- **New type:** Add New Custom Post Type had only Standard ticked. Saving a "Church" type stored
+  `[4]`.
+- **Admin listings:** Add New pre-selected Standard, and publishing put the listing on it. An
+  existing listing still showed its own package (Basic).
+- **Front end:** the submission form pre-selected Standard.
+- No JavaScript errors.
+
+`php -l` was clean on every changed file. **Not verified:** nothing here needs an outside service.
+This change doesn't touch the Stripe checkout path, since Standard is free.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on

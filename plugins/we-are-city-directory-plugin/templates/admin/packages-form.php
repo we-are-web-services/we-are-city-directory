@@ -40,8 +40,13 @@ $all_badges         = get_terms( array( 'taxonomy' => CD_Badges::TAXONOMY, 'hide
 			<tr>
 				<th><label for="cd_pkg_price"><?php esc_html_e( 'Price (USD)', 'city-directory' ); ?></label></th>
 				<td>
-					<input type="number" id="cd_pkg_price" name="price" min="0" step="0.01" value="<?php echo esc_attr( number_format( $p['price_cents'] / 100, 2, '.', '' ) ); ?>" />
-					<p class="description"><?php esc_html_e( 'Set to 0 for a free package (no Stripe involved at all).', 'city-directory' ); ?></p>
+					<?php if ( CD_Packages::is_default( $p['id'] ) ) : ?>
+						<input type="number" id="cd_pkg_price" name="price" min="0" step="0.01" value="0.00" readonly />
+						<p class="description"><?php esc_html_e( 'This is the default package that new custom post types and listings start on, so it always stays free.', 'city-directory' ); ?></p>
+					<?php else : ?>
+						<input type="number" id="cd_pkg_price" name="price" min="0" step="0.01" value="<?php echo esc_attr( number_format( $p['price_cents'] / 100, 2, '.', '' ) ); ?>" />
+						<p class="description"><?php esc_html_e( 'Set to 0 for a free package (no Stripe involved at all).', 'city-directory' ); ?></p>
+					<?php endif; ?>
 				</td>
 			</tr>
 			<tr>

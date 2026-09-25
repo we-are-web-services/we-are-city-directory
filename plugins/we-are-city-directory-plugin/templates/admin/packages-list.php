@@ -36,7 +36,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<?php endif; ?>
 			<?php foreach ( $packages as $package ) : ?>
 				<tr>
-					<td><strong><?php echo esc_html( $package['name'] ); ?></strong></td>
+					<td><strong><?php echo esc_html( $package['name'] ); ?></strong><?php echo CD_Packages::is_default( $package['id'] ) ? ' <span class="cd-default-badge" style="margin-left:6px;padding:1px 8px;border-radius:10px;background:#f0f6fc;color:#135e96;font-size:12px;font-weight:normal;">' . esc_html__( 'Default', 'city-directory' ) . '</span>' : ''; ?></td>
 					<td>
 						<?php if ( CD_Packages::is_free( $package ) ) : ?>
 							<?php esc_html_e( 'Free', 'city-directory' ); ?>
@@ -70,6 +70,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<td><?php echo $package['active'] ? esc_html__( 'Yes', 'city-directory' ) : esc_html__( 'No', 'city-directory' ); ?></td>
 					<td>
 						<a href="<?php echo esc_url( add_query_arg( 'edit', $package['id'] ) ); ?>"><?php esc_html_e( 'Edit', 'city-directory' ); ?></a>
+						<?php if ( ! CD_Packages::is_default( $package['id'] ) ) : ?>
 						&nbsp;|&nbsp;
 						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline"
 							onsubmit="return confirm('<?php echo esc_js( __( 'Delete this package? This cannot be undone.', 'city-directory' ) ); ?>');">
@@ -78,6 +79,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 							<input type="hidden" name="id" value="<?php echo esc_attr( $package['id'] ); ?>" />
 							<button type="submit" class="button-link" style="color:#b32d2e;"><?php esc_html_e( 'Delete', 'city-directory' ); ?></button>
 						</form>
+						<?php endif; ?>
 					</td>
 				</tr>
 			<?php endforeach; ?>

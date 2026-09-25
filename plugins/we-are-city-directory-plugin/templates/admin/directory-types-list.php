@@ -145,7 +145,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 			</tr>
 			<?php
 			$cd_all_packages = CD_Packages::all();
-			$cd_offered      = $editing ? CD_Packages::ids_for_type( $editing['post_type'] ) : null; // null = all
+			// null = all. A new type starts with only the default "Standard" package ticked.
+			$cd_default_pkg  = CD_Packages::default_id();
+			$cd_offered      = $editing ? CD_Packages::ids_for_type( $editing['post_type'] ) : ( $cd_default_pkg ? array( $cd_default_pkg ) : null );
 			?>
 			<tr>
 				<th><?php esc_html_e( 'Packages', 'city-directory' ); ?></th>
