@@ -9,7 +9,7 @@
 
 if ( ! defined( 'WE_ARE_CITY_DIRECTORY_THEME_VERSION' ) ) {
 	// Replace the version number of the theme on each release.
-	define( 'WE_ARE_CITY_DIRECTORY_THEME_VERSION', '1.0.2' );
+	define( 'WE_ARE_CITY_DIRECTORY_THEME_VERSION', '1.0.3' );
 }
 
 /**

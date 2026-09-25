@@ -46,6 +46,7 @@ class CD_Admin_Settings {
 		register_setting( self::OPTION_GROUP, 'cd_primary_city', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_primary_state', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_state' ) ) );
 		register_setting( self::OPTION_GROUP, 'cd_additional_cities', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_additional_cities' ) ) );
+		register_setting( self::OPTION_GROUP, 'cd_primary_color', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_hex_color' ), 'default' => '' ) );
 		register_setting( self::OPTION_GROUP, 'cd_google_maps_api_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_default_search_radius_km', array( 'sanitize_callback' => 'absint', 'default' => 25 ) );
 		register_setting( self::OPTION_GROUP, 'cd_cluster_color_small', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_hex_color' ), 'default' => '#1a73e8' ) );
@@ -77,6 +78,7 @@ class CD_Admin_Settings {
 		}
 
 		add_settings_section( 'cd_location', __( 'Service Area', 'city-directory' ), array( __CLASS__, 'section_location' ), self::PAGE_SLUG );
+		add_settings_section( 'cd_branding', __( 'Branding', 'city-directory' ), '__return_false', self::PAGE_SLUG );
 		add_settings_section( 'cd_main', __( 'Map & Search', 'city-directory' ), '__return_false', self::PAGE_SLUG );
 		add_settings_section( 'cd_clustering', __( 'Map Marker Clustering', 'city-directory' ), array( __CLASS__, 'section_clustering' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_reviews', __( 'Reviews & Ratings', 'city-directory' ), '__return_false', self::PAGE_SLUG );
@@ -108,6 +110,13 @@ class CD_Admin_Settings {
 			array( __CLASS__, 'field_additional_cities' ),
 			self::PAGE_SLUG,
 			'cd_location'
+		);
+		add_settings_field(
+			'cd_primary_color',
+			__( 'Primary / Brand Color', 'city-directory' ),
+			array( __CLASS__, 'field_primary_color' ),
+			self::PAGE_SLUG,
+			'cd_branding'
 		);
 		add_settings_field(
 			'cd_google_maps_api_key',
@@ -495,6 +504,15 @@ class CD_Admin_Settings {
 		printf(
 			'<p class="description">%s</p>',
 			esc_html__( 'Nearby listings on the map collapse into a numbered cluster marker, colored by how many listings it contains, rather than overlapping individual pins.', 'city-directory' )
+		);
+	}
+
+	public static function field_primary_color() {
+		printf(
+			'<input type="text" class="cd-color-picker" name="cd_primary_color" value="%s" />
+			<p class="description">%s</p>',
+			esc_attr( CD_Assets::primary_color() ),
+			esc_html__( 'Recolors the directory\'s buttons, active tabs and highlights, with any theme. With the We Are City Directory theme it also recolors the site\'s links, and it\'s the same setting as that theme\'s Customizer → City Directory Branding color, so changing it in either place changes both. Clear it to go back to the default blue.', 'city-directory' )
 		);
 	}
 

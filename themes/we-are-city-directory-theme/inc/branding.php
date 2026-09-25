@@ -8,6 +8,12 @@
  * city, matching this repo's "everything that should differ per city lives only in that site's
  * own database" multi-city model (see README).
  *
+ * Since plugin 0.23.0 / theme 1.0.3 the color is stored as the plain `cd_primary_color` option
+ * the plugin owns (its Settings → Branding field), not as a theme_mod, so the plugin can be
+ * branded under any theme. This Customizer control edits that same option ('type' => 'option'),
+ * so there's only ever one color no matter which screen it was set from. The plugin prints the
+ * CSS variable itself when it's active; this theme only prints it when the plugin isn't.
+ *
  * The other half of "branding" — a per-city logo — needs no custom work here at all: _s already
  * ships add_theme_support('custom-logo') (functions.php) and header.php already calls
  * the_custom_logo(), so WordPress's own native Customizer > Site Identity > Logo already covers
@@ -31,6 +37,7 @@ function we_are_city_directory_theme_branding_customize_register( $wp_customize 
 	$wp_customize->add_setting(
 		'cd_primary_color',
 		array(
+			'type'              => 'option',
 			// Deliberately no default hex here — an unset/blank setting means
 			// we_are_city_directory_theme_output_branding_css() below outputs nothing at all, so
 			// every existing install keeps its exact current colors (this theme's stock
@@ -60,7 +67,11 @@ add_action( 'customize_register', 'we_are_city_directory_theme_branding_customiz
  * reCAPTCHA threshold's own clamping filter).
  */
 function we_are_city_directory_theme_output_branding_css() {
-	$color = get_theme_mod( 'cd_primary_color', '' );
+	if ( class_exists( 'CD_Assets' ) ) {
+		return; // The plugin prints the same variable from the same option — see CD_Assets::output_branding_css().
+	}
+	// Option first; the theme_mod is where this color lived before theme 1.0.3.
+	$color = get_option( 'cd_primary_color', '' ) ?: get_theme_mod( 'cd_primary_color', '' );
 	if ( ! $color || ! preg_match( '/^#[0-9a-fA-F]{6}$/', $color ) ) {
 		return;
 	}

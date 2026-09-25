@@ -1980,6 +1980,42 @@ verified:** a real site actually being offered an update from the new org (needs
 real org-owned token). The owner confirmed there are no live sites yet, so no existing install
 depends on the old `tigred24` URLs.
 
+## Phase 26 — Brand Color Without the Companion Theme (done)
+
+Owner question: the plugin doesn't depend on the theme, but its brand color (Phase 20) could only be
+set from the companion theme's Customizer, so a site on any other theme was stuck with the default
+blue. Now the plugin owns the setting itself: **Settings → Branding → Primary / Brand Color**
+(`cd_primary_color`, a plain option with the same color picker the cluster colors use).
+
+- **One stored color, not two.** The companion theme's Customizer → City Directory Branding control
+  now edits that same option (`'type' => 'option'` on the Customizer setting) instead of its own
+  theme_mod, so the color can be changed from either screen and they can never disagree.
+- **The plugin prints the CSS variable** (`CD_Assets::output_branding_css()`, on `wp_head`, every
+  front-end page) as the same `<style id="cd-branding-vars">:root{--cd-primary-color:…}</style>`
+  tag Phase 20 introduced, so the plugin's buttons/active states/borders recolor under any theme,
+  and a theme's own CSS can read the variable too (the companion theme's link color does). The
+  theme only prints the tag itself when the plugin isn't active, so it's never printed twice.
+- **Nothing changes until a color is set**, same as Phase 20: unset prints nothing and every
+  stylesheet keeps its own `var()` fallback (`#185fa5` for the plugin). The value is re-validated as
+  a 6-digit hex at output time, not just at save time.
+- **The old theme_mod is still read as a fallback** (by `CD_Assets::primary_color()` and the theme's
+  own output), so a color set in the Customizer before this change isn't lost. There are no live
+  sites, so this is just a safety net.
+- `CD_VERSION` 0.22.0 → 0.23.0; theme 1.0.2 → 1.0.3. No schema change.
+
+**Verified against a real WordPress install over real HTTP**: the same throwaway WordPress 6.8.3
+(SQLite) install as Phase 25, served with PHP's built-in web server and checked with `curl` against
+the real homepage. With a stock theme (Twenty Twenty-One): no tag when unset; setting the plugin
+option makes exactly one tag appear with that value. With the companion theme and the plugin active:
+still exactly one tag (not a duplicate from the theme). Plugin deactivated: the theme alone prints
+the same color from the same option. Only the legacy theme_mod set: that color is used. An invalid
+value written straight into the database renders no tag rather than broken CSS, and the Settings
+sanitizer rejects it. The Customizer setting was confirmed (via a real `WP_Customize_Manager` +
+`customize_register`) to be a `WP_Customize_Color_Control` of `type=option` that reads the plugin's
+saved value, and the new Settings section renders its color field. `php -l` clean on every changed
+file. **Not verified**: no real browser, so the color picker UI and the on-screen result were
+checked via markup only.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on

@@ -7,6 +7,38 @@ class CD_Assets {
 
 	public static function init() {
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'maybe_enqueue' ) );
+		add_action( 'wp_head', array( __CLASS__, 'output_branding_css' ) );
+	}
+
+	/**
+	 * The site's one brand color (Settings → Branding, `cd_primary_color`), or '' when unset.
+	 * Stored as a plain option rather than a theme_mod so it works under any theme; the companion
+	 * theme's Customizer "Primary / Brand Color" control edits this same option instead of keeping
+	 * its own copy. Falls back to that theme's pre-0.23 `cd_primary_color` theme_mod, where the
+	 * color used to live, so a value set there before the move isn't lost.
+	 */
+	public static function primary_color() {
+		$color = get_option( 'cd_primary_color', '' );
+		if ( ! $color ) {
+			$color = get_theme_mod( 'cd_primary_color', '' );
+		}
+		return is_string( $color ) && preg_match( '/^#[0-9a-fA-F]{6}$/', $color ) ? $color : '';
+	}
+
+	/**
+	 * Prints `:root{--cd-primary-color:…}`, the variable city-directory.css reads for buttons,
+	 * active states and borders (falling back to its own #185fa5 when unset). Printed on every
+	 * front-end page, not just where the plugin's stylesheet loads, so a theme's own CSS can read
+	 * the same variable (the companion theme's link color does). Outputs nothing when no color is
+	 * set, so an unconfigured site looks exactly as before. Re-validated here via primary_color()
+	 * rather than trusting the save-time sanitizer alone.
+	 */
+	public static function output_branding_css() {
+		$color = self::primary_color();
+		if ( ! $color ) {
+			return;
+		}
+		printf( '<style id="cd-branding-vars">:root{--cd-primary-color:%s;}</style>' . "\n", esc_html( $color ) );
 	}
 
 	public static function maybe_enqueue() {
