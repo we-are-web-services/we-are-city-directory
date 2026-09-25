@@ -2556,7 +2556,8 @@ checks in a browser, since they need real Stripe keys (code-traced only; same ga
 
 Owner request: the Custom Fields screen's "Label" box used "Ticket Price" as its placeholder, which
 only fits events. It's now "e.g. Parking Details", an example that fits a business, an event or a
-non-profit alike (`templates/admin/fields-list.php`). `CD_VERSION` 0.34.0 → 0.34.1.
+non-profit alike (`templates/admin/fields-list.php`). `CD_VERSION` 0.34.0 → 0.34.1. **Changed
+again at the owner's request (0.34.2):** the placeholder is now simply "Field Label".
 
 **Verified:** `php -l` clean on the template, and rendering the real Custom Fields page
 (`CD_Custom_Fields::render_page()` via `wp eval` on the WordPress 6.8.3 test install) output the

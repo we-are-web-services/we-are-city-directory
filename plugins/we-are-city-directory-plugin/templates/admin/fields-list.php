@@ -73,7 +73,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<table class="form-table">
 			<tr>
 				<th><label for="label"><?php esc_html_e( 'Label', 'city-directory' ); ?></label></th>
-				<td><input type="text" id="label" name="label" class="regular-text" placeholder="<?php esc_attr_e( 'e.g. Parking Details', 'city-directory' ); ?>" required /></td>
+				<td><input type="text" id="label" name="label" class="regular-text" placeholder="<?php esc_attr_e( 'Field Label', 'city-directory' ); ?>" required /></td>
 			</tr>
 			<tr>
 				<th><label for="field_type"><?php esc_html_e( 'Field Type', 'city-directory' ); ?></label></th>
