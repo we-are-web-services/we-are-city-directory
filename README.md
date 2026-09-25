@@ -71,12 +71,15 @@ something ships without being fully checked out, remove an item once it's actual
   missed during Phase 6's own partial fix of that same file. Confirmed via
   `grep -rn "wp_die(" includes/` that nothing bare remains.
 - **No real transactional email delivery has been verified.** Every `wp_mail()` call this plugin
-  makes (account verification, claim confirmation) was verified by tracing the actual code path
+  makes (account verification, claim confirmation, and — since Phase 25 — every admin/owner
+  notification email) was verified by tracing the actual code path
   and token records in the database, end to end — never by receiving a real email, since this dev
   environment has no configured mail transport (no Postmark, no SMTP). This mirrors how Stripe was
   verified without a live account earlier in this project. Once a real mail-sending plugin
   (Postmark or similar) is configured on an actual deployment, a real send-and-receive check is
-  still needed.
+  still needed. The owner plans to use Postmark's WordPress plugin on
+  real deployments; Phase 25's emails were verified by intercepting `wp_mail()` in a real
+  WordPress install (see Phase 25), not by a real send.
 - ~~No front-end "edit my listing" page.~~ **Closed, Phase 7.** `CD_Listing_Editor` now provides
   one at `?cd_edit=<id>` on the same page as `[cd_submit_listing]`, and claim approval no longer
   promotes anyone to the Author role as a result — see Phase 7 below.
@@ -1881,6 +1884,73 @@ custom-field key rather than a hardcoded assumption. **First real check once key
 a Google Maps API key with Places API (New) enabled, run a category search against a real city,
 confirm preview results look right, import a handful, and (optionally) add an Anthropic key and
 confirm the AI-written descriptions read naturally and stay within the requested word count.
+
+## Phase 25 — Admin & Listing Owner Notification Emails (done)
+
+Owner request: until now the plugin only ever sent the two email-verification emails (account,
+claim), so the admin had to go looking in wp-admin to find new submissions/claims/reviews, and a
+listing owner never heard that their listing was approved, their claim decided, or a review
+posted. New: `CD_Notifications` (`includes/class-cd-notifications.php`) plus a **Settings → Email
+Notifications** section. Stripe receipts were deliberately left to Stripe itself (owner decision).
+
+**Admin emails** (on by default; sent to a new "Send Admin Notifications To" address, falling back
+to Settings → General's admin email when blank):
+- A listing is **awaiting review** (moved into `pending`) — covers a free front-end submission
+  with moderation on *and* a paid listing the moment Stripe's webhook confirms payment — or went
+  **live without review** (moderation off).
+- A claim is **awaiting review** (claimant clicked their confirmation link, admin review on), or was
+  **auto-approved** (admin review off) — an FYI either way, with the claimant's name/email/phone/note.
+- A **new review** — "live" or "awaiting moderation," with the star rating and text.
+
+**Listing owner emails** (on by default, one toggle):
+- Their listing was **approved / is now live** (`pending`/`draft`/`future` → `publish`).
+- Their claim was **approved** (manually or automatically) or **rejected** — including the case
+  where someone else's claim on the same listing got approved first (only claimants who'd already
+  confirmed are told; an unconfirmed `pending_confirmation` claim was never really submitted).
+- A **new review** on their listing is published — immediately if auto-approved, or only once an
+  admin approves a held one; never for their own review of their own listing.
+
+Design decisions:
+- **Listing emails hang off `transition_post_status`**, not the individual call sites, so every path
+  into `pending`/`publish` (front-end form, Stripe webhook via `CD_Subscriptions::apply_publish_state()`,
+  an admin's Publish click) is covered in one place.
+- **Anything done by a logged-in admin never emails the admin** — they already know, and this is
+  what keeps a CSV import or the Google Places bulk-publish from sending one email per row. The
+  owner "your listing is live" email is likewise skipped for a brand-new insert (`new` → `publish`,
+  i.e. an import or admin-created listing, not an approval) and for the owner's own action.
+- **WordPress core's generic comment emails are suppressed for listing reviews only**
+  (`notify_post_author`/`notify_moderator` filters) and replaced by review-specific ones — otherwise
+  the admin would get two emails per review and the owner a core email saying "comment" with no
+  rating. Regular blog-post comments are untouched.
+- **Plain text through plain `wp_mail()`**, matching `CD_Email_Verification`'s existing emails, so
+  whichever mail plugin a site uses (Postmark, for this owner) delivers them and sets the From
+  address — nothing to configure in this plugin. Subjects are prefixed `[Site Name]`, like core's.
+- Admin links are built with `admin_url( 'post.php?…' )` rather than `get_edit_post_link()`, which
+  returns nothing when there's no logged-in user — exactly the Stripe-webhook case.
+- Not built: an owner email when an admin trashes a pending listing (trashing is also how spam gets
+  cleared, so "your listing was rejected" would be wrong often enough to skip it for now).
+
+`CD_VERSION` bumped 0.21.0 → 0.22.0; no schema change, so `CD_DB_VERSION` stays 13.
+
+**Verified against a real WordPress install — but not the usual wp-env one, and not a real send.**
+Docker's wp-env wasn't usable from this session, so this was checked in a throwaway WordPress
+6.8.3 on SQLite (the official `sqlite-database-integration` drop-in) with this plugin activated via
+wp-cli, `wp_mail()` intercepted via `pre_wp_mail` to capture every recipient/subject/body. Twelve
+scenarios run through the real code paths (`wp_insert_post`/`wp_update_post`, `CD_Claims::submit_claim()`/
+`confirm_claim()`/`approve()`/`reject()`, `wp_new_comment()`/`wp_set_comment_status()`), each
+checked for exactly the expected emails and no others: owner submits → 1 admin email; admin
+publishes → 1 owner email, no admin email; paid draft → nothing, then webhook-style (no user)
+`draft`→`pending` → 1 admin email; moderation-off submit → admin "now live"; admin-run inserts
+(pending and publish, other author) → 0 emails; claim confirmed → admin email with phone/note;
+admin approves → claimant approved + the competing confirmed claimant rejected; admin reject → 1
+email, re-rejecting the same claim → 0; auto-approved claim → admin FYI + claimant; auto-approved
+review → admin + owner, with core's own "new comment" email confirmed absent; held review → admin
+"awaiting moderation" only, then admin approval → owner email; both toggles off → 0; custom admin
+address honored. This also caught and fixed a real bug before commit: `get_the_title()`'s
+texturizing put `Joe&#8217;s Diner` into plain-text subjects (now uses the entity-decoded raw
+title). The Settings section was confirmed to render via `do_settings_sections()`. `php -l` clean
+on every changed file. **Still unverified**: a real send through Postmark and how these look in a
+real inbox — see the email bullet in Known gaps above.
 
 ## Not yet built (later phases)
 
