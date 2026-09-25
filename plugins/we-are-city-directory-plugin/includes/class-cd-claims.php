@@ -68,8 +68,7 @@ class CD_Claims {
 	}
 
 	public static function render_claimable_metabox( $post ) {
-		$type     = CD_Directory_Types::get( $post->post_type );
-		$singular = $type ? $type['name_singular'] : __( 'Listing', 'city-directory' );
+		$singular = CD_Directory_Types::singular_name( $post );
 		wp_nonce_field( 'cd_save_claimable', 'cd_claimable_nonce' );
 		printf(
 			'<label><input type="checkbox" name="cd_claimable" value="1" %1$s /> %2$s</label><p class="description">%3$s</p>',
@@ -197,7 +196,8 @@ class CD_Claims {
 
 		$post = get_post( $claim['listing_id'] );
 		if ( ! self::is_claimable( $post ) ) {
-			return new WP_Error( 'cd_listing_already_claimed', __( 'This listing has already been claimed by someone else.', 'city-directory' ) );
+			/* translators: %s: type name, lowercase, e.g. "event" */
+			return new WP_Error( 'cd_listing_already_claimed', sprintf( __( 'This %s has already been claimed by someone else.', 'city-directory' ), CD_Directory_Types::singular_name( $post, true ) ) );
 		}
 
 		wp_update_post( array( 'ID' => $claim['listing_id'], 'post_author' => $claim['user_id'] ) );
@@ -282,7 +282,8 @@ class CD_Claims {
 		$listing_id = (int) ( $_POST['cd_listing_id'] ?? 0 );
 		$post       = get_post( $listing_id );
 		if ( ! self::is_claimable( $post ) ) {
-			wp_die( esc_html__( 'This listing is no longer available to claim.', 'city-directory' ), '', array( 'response' => 400, 'back_link' => true ) );
+			/* translators: %s: type name, lowercase */
+			wp_die( esc_html( sprintf( __( 'This %s is no longer available to claim.', 'city-directory' ), CD_Directory_Types::singular_name( $listing_id, true ) ) ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
 
 		if ( ! is_user_logged_in() ) {
@@ -392,7 +393,8 @@ class CD_Claims {
 	public static function render_claim_box( $post ) {
 		if ( isset( $_GET['cd_claim_confirmed'] ) && is_user_logged_in() && (int) $post->post_author === get_current_user_id() ) {
 			return '<div class="cd-claim-box"><p class="cd-claim-message cd-claim-success">'
-				. esc_html__( 'Your email is confirmed and your claim has been approved — this listing is now yours to manage.', 'city-directory' )
+				/* translators: %s: type name, lowercase */
+				. esc_html( sprintf( __( 'Your email is confirmed and your claim has been approved — this %s is now yours to manage.', 'city-directory' ), CD_Directory_Types::singular_name( $post, true ) ) )
 				. '</p></div>';
 		}
 

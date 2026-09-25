@@ -2289,6 +2289,46 @@ claiming off, and business-owned. Playwright + headless Chromium, 21 checks:
 Postmark, and reCAPTCHA with real keys on the contact form (the same shared code path as the
 already-built login/submission forms, but not exercised here).
 
+## Phase 32 — Claim and Notification Text Uses Each Type's Own Name (done)
+
+Owner request, after asking how claiming an event works: the claim box said "Is This Your
+Business?" and "Claim This Listing" on every type, including events. Now all claim text, and every
+notification email that said "listing", uses the directory type's own singular name.
+
+- New shared helper `CD_Directory_Types::singular_name( $post_or_type, $lowercase = false )` —
+  takes a post, post ID or post type key; falls back to "Listing" for anything that isn't a
+  directory type. Also now used by Phase 31's Claiming checkbox and contact box, which had their
+  own copies of the same lookup.
+- **Claim box** (`templates/claim-box.php`): "Is This Your Event?", "Claim This Event", "Create
+  Account & Claim This Event", and "this event" in the in-progress / awaiting-review / previously
+  rejected messages. A Listing-type page reads "Is This Your Listing?".
+- **Claim messages and errors** (`CD_Claims`): "This event has already been claimed…", "This event
+  is no longer available to claim.", and the approved message "…this event is now yours to manage."
+- **Claim confirmation email** (`CD_Email_Verification`): subject "Confirm your event claim"; the
+  body now also names *which* one — "the rightful owner of this event ("Spring Fair")". Before, it
+  never said which listing was being claimed.
+- **Notification emails** (`CD_Notifications`, Phase 25): "Event awaiting review: …", "Event now
+  live: …", "Your event is live: …", "Event claim awaiting review: …", "Event claimed: …", "Update
+  on your event claim: …", "New review on your event: …", "View your event:", and the detail line
+  "Event: …" instead of "Listing: …". The contact-form email's footer reads "Your event: …".
+- Admin-only screens that cover every type at once (e.g. the "Listing Claims" page title) keep
+  the general word.
+
+`CD_VERSION` 0.28.0 → 0.29.0. No schema change.
+
+**Verified against the same WordPress 6.8.3 (SQLite) test install**, with the must-use mail logger
+capturing every email. For an Event: logged out, the claim box heading was "Is This Your Event?"
+with a "Create Account & Claim This Event" button; logged in, "Claim This Event"; with a claim
+pending, "…We'll update this event once it's been processed." A Listing-type page read "Is This
+Your Listing?". A full event claim flow (submit, confirm, approve, and separately submit, confirm,
+reject), plus an event going from pending to approved, produced exactly the expected emails:
+"Confirm your event claim" ("…rightful owner of this event ("Fall Festival")"), "Event claim
+awaiting review", "Your claim was approved" ("…the event is now yours to manage." / "View your
+event:"), "Update on your event claim", "Event awaiting review" and "Your event is live". Phase 31's
+contact-form browser test was re-run against this code with the same results (every real check
+passing; the Reply-To check's strict expected string is the only mismatch, and the header is safe).
+`php -l` is clean on every changed file.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on
