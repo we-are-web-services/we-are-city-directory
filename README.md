@@ -2070,6 +2070,53 @@ fallback (no dropdown, textarea visible, no errors). `node --check` and `php -l`
 verified**: real suggestions from Google, and Google's current exact rules for the attribution line.
 Both need a real key; the Known gaps bullet above covers this.
 
+## Phase 28 — The Events Type Is Created Automatically (done)
+
+Owner expectation: Events should come built in alongside listings. It was built (Phase 9's recurring
+dates and month-view calendar, made its own fixed type in Phase 11), but **a fresh install never got
+it.** Two real gaps, found by checking a brand-new install rather than the long-lived dev database:
+
+1. **Nothing ever created the Events type.** Activation only seeds the default "Listing" type
+   (`maybe_seed_default_directory_type()`). The `cd_event` type Phases 9/11 describe was created by
+   hand in the dev database. Since Phase 11 also removed the "Supports Events" checkbox from the
+   Directory Type form, a new site had no way to get Events at all.
+2. **`CD_Events::ensure_event_columns()` was never called anywhere.** It used to run from that
+   removed checkbox's save path, so even a hand-made Events type on a new site would have had no
+   `event_start`/`event_end`/`event_recurrence`/`event_recurrence_until` columns to save into.
+
+The fix, `CD_DB::maybe_seed_events_type()`, runs from `maybe_upgrade()` (so on activation of a new
+install, and on existing installs via the `CD_DB_VERSION` 13 → 14 bump):
+- Creates **Events** (`cd_event`, slug `events`, calendar icon, `supports_events = 1`, sorted after
+  existing types, not the default type) with its details table and all four event columns. If a
+  type already supports events (e.g. a hand-made `cd_event`), that one is kept as-is and only has its
+  table/columns checked; a `cd_event` row without event support gets it turned on.
+- **Runs once, ever**, gated on its own `cd_events_type_seeded` flag rather than the DB version, so an
+  owner who deletes Events on purpose doesn't get it back on the next schema bump (same pattern as
+  `maybe_grandfather_existing_users_as_verified()`).
+- **Fixes the archive URL immediately**: it sets `cd_flush_rewrite_rules`, and
+  `CD_Directory_Types::register_all()` now flushes rewrite rules right after registering every type
+  when that flag is set, so `/events/` works on the very next request instead of 404ing. An upgrade
+  runs on `plugins_loaded`, before post types are registered, which is why the flush can't happen
+  inside the seeding function itself.
+
+`CD_VERSION` 0.24.0 → 0.25.0, `CD_DB_VERSION` 13 → 14.
+
+**Verified against real WordPress installs (6.8.3 on SQLite), both paths.** *Upgrade:* the existing
+test site, on DB version 13 with only "Listing", upgraded to 14 on its first request; Events was
+created with all four event columns, registered as a post type, and the pending-flush flag was
+consumed. *Fresh install:* a brand-new WordPress install from an empty database, with the plugin
+activated, has both "Listings" (still the default type) and "Events", all four event columns, and a
+real `events/?$` rewrite rule with pretty permalinks on. *End to end on that fresh site, over real
+HTTP* (PHP's built-in server with a pretty-permalink router, checked with `curl`): a weekly event
+saved through the real `CD_Metabox::collect_fields_from_request()` → `CD_DB::save_details()`
+pipeline stored the right start/end/recurrence values and rendered "October 3, 2026, 9:00 am –
+1:00 pm — Repeats weekly until October 31, 2026" on its own page (200); `/events/` (200) lists it;
+and a `[cd_events_calendar]` page for October 2026 plots it on exactly the 3rd, 10th, 17th, 24th and
+31st. `[cd_submit_listing post_type="cd_event"]` renders all four event fields while the plain
+Listing form has none. Deleting the Events type and forcing another schema upgrade left it deleted.
+`php -l` clean on every changed file. **Not verified**: no real browser; pages were checked via
+`curl` markup only.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on

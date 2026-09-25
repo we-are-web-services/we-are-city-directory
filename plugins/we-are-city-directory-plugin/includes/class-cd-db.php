@@ -334,6 +334,7 @@ class CD_DB {
 		dbDelta( $sql );
 
 		self::maybe_seed_default_directory_type();
+		self::maybe_seed_events_type();
 		self::maybe_grandfather_existing_users_as_verified();
 		self::ensure_linking_column();
 		self::ensure_facebook_columns();
@@ -392,6 +393,55 @@ class CD_DB {
 				)
 			);
 		}
+	}
+
+	/**
+	 * Creates the built-in Events type (`cd_event`) with its event date columns. Events has been
+	 * a fixed type of its own since Phase 11, with no admin control to turn event support on for
+	 * any other type — but nothing ever created it on a new site (the original was made by hand in
+	 * the dev database), so a fresh install had no way to get Events at all. Runs once, ever, gated
+	 * on its own option flag rather than CD_DB_VERSION, so an owner who deletes the Events type on
+	 * purpose doesn't get it back on the next schema bump. An existing type that already supports
+	 * events (e.g. that hand-made cd_event) is kept as-is and just gets its columns checked.
+	 */
+	protected static function maybe_seed_events_type() {
+		if ( get_option( 'cd_events_type_seeded' ) ) {
+			return;
+		}
+
+		global $wpdb;
+		$types_table = CD_Directory_Types::table_name();
+		$post_type   = $wpdb->get_var( "SELECT post_type FROM {$types_table} WHERE supports_events = 1 ORDER BY id ASC LIMIT 1" );
+
+		if ( ! $post_type ) {
+			$post_type = 'cd_event';
+			if ( CD_Directory_Types::get( $post_type ) ) {
+				$wpdb->update( $types_table, array( 'supports_events' => 1, 'updated_at' => current_time( 'mysql' ) ), array( 'post_type' => $post_type ) );
+			} else {
+				$wpdb->insert(
+					$types_table,
+					array(
+						'post_type'       => $post_type,
+						'name_singular'   => __( 'Event', 'city-directory' ),
+						'name_plural'     => __( 'Events', 'city-directory' ),
+						'slug'            => 'events',
+						'icon'            => 'dashicons-calendar-alt',
+						'is_default'      => 0,
+						'active'          => 1,
+						'sort_order'      => (int) $wpdb->get_var( "SELECT COALESCE(MAX(sort_order), 0) FROM {$types_table}" ) + 1,
+						'supports_events' => 1,
+						'created_at'      => current_time( 'mysql' ),
+						'updated_at'      => current_time( 'mysql' ),
+					)
+				);
+			}
+		}
+
+		self::create_details_table( $post_type );
+		CD_Events::ensure_event_columns( $post_type );
+
+		update_option( 'cd_events_type_seeded', 1 );
+		update_option( 'cd_flush_rewrite_rules', 1 );
 	}
 
 	/**

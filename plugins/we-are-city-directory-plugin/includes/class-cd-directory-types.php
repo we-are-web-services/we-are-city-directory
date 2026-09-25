@@ -90,6 +90,14 @@ class CD_Directory_Types {
 			self::register_post_type_for( $type );
 			self::register_taxonomies_for( $type );
 		}
+
+		// Set by CD_DB when it creates a type outside a request that already flushes (the seeded
+		// Events type, on an upgrade) — flushed here, right after every type is registered, so
+		// that type's archive URL works immediately instead of 404ing until the next flush.
+		if ( get_option( 'cd_flush_rewrite_rules' ) ) {
+			delete_option( 'cd_flush_rewrite_rules' );
+			flush_rewrite_rules();
+		}
 	}
 
 	protected static function register_post_type_for( array $type ) {
