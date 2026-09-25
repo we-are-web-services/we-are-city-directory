@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: We Are City Directory Theme 1.0.0\n"
-"Report-Msgid-Bugs-To: https://github.com/tigred24/we-are-city-directory\n"
+"Report-Msgid-Bugs-To: https://github.com/we-are-web-services/we-are-city-directory\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -19,7 +19,7 @@ msgid "We Are City Directory Theme"
 msgstr ""
 
 #. Theme URI of the theme
-msgid "https://github.com/tigred24/we-are-city-directory"
+msgid "https://github.com/we-are-web-services/we-are-city-directory"
 msgstr ""
 
 #. Description of the theme

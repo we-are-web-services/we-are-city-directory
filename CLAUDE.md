@@ -27,10 +27,10 @@ Phase 20 in README.md. Commit messages touching either half may (not required) p
 `theme:`/`plugin:` to keep `git log` scannable once both are changing regularly.
 
 **Three GitHub repos, not one (as of Phase 23, 2026-09-11) — know this before assuming "the repo"
-means one thing.** `tigred24/we-are-city-directory` (this one) is the *only* place development
+means one thing.** `we-are-web-services/we-are-city-directory` (this one) is the *only* place development
 actually happens — every commit, this file, and README.md's full phase-by-phase history live here
-permanently, and always will. `tigred24/we-are-city-directory-plugin` and
-`tigred24/we-are-city-directory-theme` are separate, lean, root-level mirrors that exist purely so
+permanently, and always will. `we-are-web-services/we-are-city-directory-plugin` and
+`we-are-web-services/we-are-city-directory-theme` are separate, lean, root-level mirrors that exist purely so
 each can be installed and update-checked by WordPress natively (via a vendored
 `YahnisElsts/plugin-update-checker`) — this library requires a plugin/theme's main file to sit at
 its watched repo's own root, which this monorepo's `themes/`/`plugins/` layout doesn't provide, so
@@ -39,6 +39,16 @@ against the two mirror repos — they're "publish" targets, synced from here (cu
 contents copied over, version bumped, pushed) when a change is ready to go live, not automatically
 on every commit. See README.md's "Multi-city deployment model" and Phase 23 for the full mechanism,
 including exactly what could and couldn't be verified without a real GitHub access token.
+All three live under the **`we-are-web-services`** GitHub organization (moved from the owner's
+personal `tigred24` account, 2026-09-25) — every URL in code/docs should use that org, never
+`tigred24`.
+
+**Syncing a mirror** (what "publish" actually means): in a clone of the mirror, delete everything
+at its root except `.git`, `README.md`, and `.gitignore` (each mirror keeps its own short copies of
+those two), copy the monorepo subfolder's current contents in (`cp -a
+plugins/we-are-city-directory-plugin/. <mirror>/`, same for the theme), confirm with `diff -rq` that
+the two now match, confirm the `Version` header is higher than what the mirror had (otherwise no
+site will be offered the update), then commit and push to the mirror's `main`.
 
 ## Source of truth
 
