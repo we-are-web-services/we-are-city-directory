@@ -410,10 +410,11 @@
 
 	/**
 	 * Cities-only search (no street address) shared by the two Settings bindings below — calls
-	 * back with just {city, state} and clears the search box, leaving what happens with that
-	 * selection up to the caller.
+	 * back with just {city, state}, leaving what happens with that selection up to the caller.
+	 * Clears the search box afterward unless keepValue is set (the Primary City box is itself the
+	 * saved field, so the chosen city stays in it).
 	 */
-	function bindCityOnlyAutocomplete(input, onSelect) {
+	function bindCityOnlyAutocomplete(input, onSelect, keepValue) {
 		return attachPlacesAutocomplete(
 			input,
 			{ includedPrimaryTypes: ['(cities)'], includedRegionCodes: ['us'] },
@@ -424,26 +425,29 @@
 					return;
 				}
 				onSelect(parsed.city, parsed.state);
-				input.value = '';
+				if (!keepValue) {
+					input.value = '';
+				}
 			}
 		);
 	}
 
+	/**
+	 * The Primary City box is both the saved field and its own search box: choosing a suggestion
+	 * replaces the "Goliad, TX, USA" suggestion text with just "Goliad" and sets Primary State.
+	 */
 	function bindPrimaryCitySearch() {
-		var input = document.getElementById('cd_primary_city_search');
+		var input = document.getElementById('cd_primary_city');
 		if (!input) {
 			return;
 		}
 		bindCityOnlyAutocomplete(input, function (city, state) {
-			var cityField = document.getElementById('cd_primary_city');
+			input.value = city;
 			var stateField = document.getElementById('cd_primary_state');
-			if (cityField) {
-				cityField.value = city;
-			}
 			if (stateField) {
 				stateField.value = state;
 			}
-		});
+		}, true);
 	}
 
 	/**
