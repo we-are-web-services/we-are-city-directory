@@ -3010,6 +3010,53 @@ routes) passed in full:
 
 `php -l` was clean on both changed files.
 
+## Phase 42 — Claiming Is a Field You Add to a Type (done)
+
+Owner request: some custom post types will only ever be admin-run, so rather than ticking or
+unticking "This {type} can be claimed" on every listing, make claiming a predefined field that a
+type either has or doesn't.
+
+- **"Claim Listing" in the Field Master List** (Predefined Fields; field type `claimable`, listed
+  in `CD_Custom_Fields::PREDEFINED_ONLY_TYPES`).
+  - It stores nothing in the details table (it's in `NO_VALUE_TYPES`, so no column). The
+    per-listing choice stays in the `_cd_claimable` postmeta as before.
+  - It never appears on the front-end forms, the listing page, search, admin list columns, CSV, or
+    the shortcode/block field pickers.
+  - It can't be picked as the type for a new Master List entry, and it can't be removed from the
+    Master List (no Remove link; a direct request gets a 400), since it couldn't be recreated.
+- **A type with the field** works exactly as before. On the admin screen, while a listing has no
+  business owner, "This {type} can be claimed" shows where the field sits in the form order
+  (ticked by default), and unowned listings show the Claim box.
+- **A type without it** has no checkbox and no Claim box on any listing, and
+  `CD_Claims::is_claimable()` is false for all its listings. Unowned listings show the "Contact
+  this {type}" form instead (Phase 31's rule: contact shows wherever claiming doesn't).
+- **Add or remove it** in a type's Custom Fields editor like any other field: click it in the left
+  panel, or Remove it from the form. Its row there has no help text or package settings, and
+  removing it asks "Remove claiming from this type?".
+- **Upgrade** (`CD_Field_Library::maybe_add_claim_field()`, flag `cd_claim_field_added`,
+  `CD_DB_VERSION` 19 → 20): adds the Master List entry to sites seeded before it existed, and the
+  field to every existing type, since until now every type had claiming. Nothing changes until a
+  type's field is removed. **Types created from now on start without it**, unless copied from a
+  type that has it.
+
+`CD_VERSION` 0.38.1 → 0.39.0.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install.** The upgrade added "Claim Listing"
+to the Master List and to all four existing types. A 14-check browser run (Playwright + headless
+Chromium) passed in full:
+- **Master List:** the entry had no Remove link, and the new-entry type dropdown didn't offer it.
+- **Church type:** its form listed the field, whose row had no help text box or package
+  checkboxes. Removing it took claiming off the type, and the left panel offered it again. An
+  admin-owned Church listing then had no checkbox on its admin screen and no Claim box on its page.
+- **Listings type:** an admin-owned Listings listing still showed the ticked checkbox and a Claim
+  box.
+- **Adding it back** to Church from the left panel brought back both the checkbox and the Claim
+  box.
+- **Front end:** the submission form had no claim checkbox.
+- No JavaScript errors.
+
+`php -l` was clean on every changed file.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on

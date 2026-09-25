@@ -67,6 +67,15 @@ $cd_lng_value = isset( $details['lng'] ) && '' !== (string) $details['lng'] ? (s
 
 	<?php // ── The type's own fields, in the Custom Fields editor's order ───────── ?>
 	<?php foreach ( $custom_fields as $field ) : ?>
+		<?php if ( 'claimable' === $field['field_type'] ) : ?>
+			<?php // "Claim Listing": the admin's "can be claimed" checkbox, only while nobody owns the listing. Never on the front end. ?>
+			<?php if ( $cd_is_admin && current_user_can( 'manage_options' ) && CD_Claims::has_no_business_owner( $post ) ) : ?>
+				<?php CD_Listing_Form::open_row( '', array( 'class' => 'cd-form-row-checkbox cd-form-row-claimable' ) ); ?>
+					<?php CD_Claims::render_claimable_metabox( $post ); ?>
+				<?php CD_Listing_Form::close_row(); ?>
+			<?php endif; ?>
+			<?php continue; ?>
+		<?php endif; ?>
 		<?php CD_Custom_Fields::render_form_row( $field, $details[ $field['field_key'] ] ?? '', ! $cd_is_admin ); ?>
 	<?php endforeach; ?>
 
@@ -137,11 +146,6 @@ $cd_lng_value = isset( $details['lng'] ) && '' !== (string) $details['lng'] ? (s
 			<label class="cd-choice"><input type="checkbox" name="cd_private_address" value="1" <?php checked( ! empty( $details['private_address'] ) ); ?> /> <strong><?php esc_html_e( 'Private Address', 'city-directory' ); ?></strong></label>
 		<?php CD_Listing_Form::close_row( __( 'Never plot this listing on a map or show its street address publicly (only city/region shows). It still appears normally everywhere else, including "near me" search. Good for online-only businesses.', 'city-directory' ) ); ?>
 
-		<?php if ( current_user_can( 'manage_options' ) && CD_Claims::has_no_business_owner( $post ) ) : ?>
-			<?php CD_Listing_Form::open_row( '', array( 'class' => 'cd-form-row-checkbox' ) ); ?>
-				<?php CD_Claims::render_claimable_metabox( $post ); ?>
-			<?php CD_Listing_Form::close_row(); ?>
-		<?php endif; ?>
 	<?php endif; ?>
 
 	<?php // ── Linked listings (only once the listing exists) ───────────────────── ?>

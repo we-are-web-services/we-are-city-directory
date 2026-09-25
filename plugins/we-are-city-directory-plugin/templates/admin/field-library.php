@@ -49,6 +49,7 @@ $cd_field_types = CD_Custom_Fields::field_types();
 								</td>
 								<td>
 									<a href="<?php echo esc_url( add_query_arg( array( 'page' => CD_Field_Library::PAGE_SLUG, 'edit' => $entry['id'] ), admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Edit', 'city-directory' ); ?></a>
+									<?php if ( ! in_array( $entry['field_type'], CD_Custom_Fields::PREDEFINED_ONLY_TYPES, true ) ) : ?>
 									|
 									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline" onsubmit="return confirm('<?php echo esc_js( __( 'Remove this field from the Master List? Types that already added it keep their copy.', 'city-directory' ) ); ?>');">
 										<?php wp_nonce_field( 'cd_delete_library_field' ); ?>
@@ -56,6 +57,7 @@ $cd_field_types = CD_Custom_Fields::field_types();
 										<input type="hidden" name="id" value="<?php echo esc_attr( $entry['id'] ); ?>" />
 										<button type="submit" class="button-link" style="color:#b32d2e"><?php esc_html_e( 'Remove', 'city-directory' ); ?></button>
 									</form>
+									<?php endif; ?>
 								</td>
 							</tr>
 						<?php endforeach; ?>
@@ -78,6 +80,7 @@ $cd_field_types = CD_Custom_Fields::field_types();
 					<label for="cd-lib-type"><strong><?php esc_html_e( 'Field Type', 'city-directory' ); ?></strong></label><br />
 					<select id="cd-lib-type" name="field_type" required>
 						<?php foreach ( $cd_field_types as $value => $label ) : ?>
+							<?php if ( in_array( $value, CD_Custom_Fields::PREDEFINED_ONLY_TYPES, true ) && ( $editing['field_type'] ?? '' ) !== $value ) { continue; } ?>
 							<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $editing['field_type'] ?? 'text', $value ); ?>><?php echo esc_html( $label ); ?></option>
 						<?php endforeach; ?>
 					</select>

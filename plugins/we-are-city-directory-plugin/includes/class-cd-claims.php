@@ -46,6 +46,10 @@ class CD_Claims {
 		if ( ! $post instanceof WP_Post || ! self::has_no_business_owner( $post ) ) {
 			return false;
 		}
+		// Only types with the "Claim Listing" field on their form (Custom Fields editor) have claiming.
+		if ( ! CD_Custom_Fields::type_allows_claims( $post->post_type ) ) {
+			return false;
+		}
 		return '0' !== get_post_meta( $post->ID, self::CLAIMABLE_META, true );
 	}
 

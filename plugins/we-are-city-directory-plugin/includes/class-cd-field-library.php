@@ -98,6 +98,54 @@ class CD_Field_Library {
 	 * (hours, email, website, price_range; phone is a generic type here) are reused on purpose, so
 	 * the editor recognises those as already added there.
 	 */
+	/** The predefined "Claim Listing" entry (see CD_Custom_Fields::PREDEFINED_ONLY_TYPES). */
+	protected static function claim_entry() {
+		return array( 'claimable', __( 'Claim Listing', 'city-directory' ), 'claimable', array(), __( 'Lets a business claim a listing nobody owns yet (one you added or imported). Leave it off a type whose listings are only ever yours.', 'city-directory' ) );
+	}
+
+	/**
+	 * Phase 42, once per site: adds the "Claim Listing" entry to a Master List seeded before it
+	 * existed, and the field itself to every type that already exists, since until now every type
+	 * had claiming. Types created from here on start without it.
+	 */
+	public static function maybe_add_claim_field() {
+		if ( get_option( 'cd_claim_field_added' ) ) {
+			return;
+		}
+		global $wpdb;
+		$e = self::claim_entry();
+		if ( ! $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . self::table_name() . ' WHERE field_key = %s', $e[0] ) ) ) {
+			$wpdb->insert(
+				self::table_name(),
+				array(
+					'section'    => 'predefined',
+					'field_key'  => $e[0],
+					'label'      => $e[1],
+					'field_type' => $e[2],
+					'help_text'  => $e[4],
+					'sort_order' => 100,
+					'created_at' => current_time( 'mysql' ),
+					'updated_at' => current_time( 'mysql' ),
+				)
+			);
+		}
+		foreach ( CD_Directory_Types::all( false ) as $type ) {
+			if ( ! CD_Custom_Fields::type_allows_claims( $type['post_type'] ) ) {
+				CD_Custom_Fields::create_field(
+					$type['post_type'],
+					array(
+						'label'      => $e[1],
+						'field_type' => $e[2],
+						'field_key'  => CD_Custom_Fields::unique_key_for_type( $type['post_type'], $e[0] ),
+						'help_text'  => $e[4],
+						'sort_order' => 999,
+					)
+				);
+			}
+		}
+		update_option( 'cd_claim_field_added', 1 );
+	}
+
 	public static function maybe_seed() {
 		if ( get_option( 'cd_field_library_seeded' ) ) {
 			return;
@@ -137,6 +185,7 @@ class CD_Field_Library {
 			array( 'special_offers', __( 'Special Offers', 'city-directory' ), 'textarea' ),
 			array( 'temporarily_closed', __( 'Temporarily Closed', 'city-directory' ), 'checkbox' ),
 			array( 'terms_conditions', __( 'Terms & Conditions', 'city-directory' ), 'checkbox', array(), __( 'I agree to the Terms & Conditions', 'city-directory' ) ),
+			self::claim_entry(),
 		);
 		global $wpdb;
 		foreach ( array( 'basic' => $basic, 'predefined' => $predefined ) as $section => $entries ) {
@@ -196,8 +245,13 @@ class CD_Field_Library {
 		if ( '' === $label ) {
 			wp_die( esc_html__( 'A label is required.', 'city-directory' ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
-		if ( ! array_key_exists( $field_type, CD_Custom_Fields::field_types() ) ) {
+		$keeps_own_type = $existing && $existing['field_type'] === $field_type;
+		if ( ! array_key_exists( $field_type, CD_Custom_Fields::field_types() ) || ( in_array( $field_type, CD_Custom_Fields::PREDEFINED_ONLY_TYPES, true ) && ! $keeps_own_type ) ) {
 			wp_die( esc_html__( 'Choose a valid field type.', 'city-directory' ), '', array( 'response' => 400, 'back_link' => true ) );
+		}
+		// A predefined-only entry keeps its type.
+		if ( $existing && in_array( $existing['field_type'], CD_Custom_Fields::PREDEFINED_ONLY_TYPES, true ) ) {
+			$field_type = $existing['field_type'];
 		}
 		$options_raw = (string) wp_unslash( $_POST['options'] ?? '' );
 		$options     = in_array( $field_type, CD_Custom_Fields::OPTION_TYPES, true )
@@ -241,6 +295,10 @@ class CD_Field_Library {
 		}
 		check_admin_referer( 'cd_delete_library_field' );
 		global $wpdb;
+		$entry = self::get( (int) ( $_POST['id'] ?? 0 ) );
+		if ( $entry && in_array( $entry['field_type'], CD_Custom_Fields::PREDEFINED_ONLY_TYPES, true ) ) {
+			wp_die( esc_html__( 'This entry can\'t be removed from the Master List — it couldn\'t be recreated. Remove it from a type\'s form instead.', 'city-directory' ), '', array( 'response' => 400, 'back_link' => true ) );
+		}
 		$wpdb->delete( self::table_name(), array( 'id' => (int) ( $_POST['id'] ?? 0 ) ) );
 		self::redirect( array( 'deleted' => 1 ) );
 	}
