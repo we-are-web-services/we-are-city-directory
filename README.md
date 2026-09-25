@@ -2441,6 +2441,32 @@ straight to `wp-comments-post.php` got a 403. With the option set to 1: stars an
 appeared and "Highest Rated" was offered. With it explicitly saved as 0: `enabled()` returned false.
 `php -l` clean.
 
+## Phase 36 — Primary City Search and Field Combined into One Box (done)
+
+Owner request: Settings → Service Area had a "Search for a city…" box and, separately, the actual
+Primary City text field that the search filled in. They're now one box.
+
+- `CD_Admin_Settings::field_primary_city()` renders a single `#cd_primary_city` input (the saved
+  `cd_primary_city` field itself), placeholder "Start typing a city, e.g. Goliad". The separate
+  `#cd_primary_city_search` box is gone.
+- `bindPrimaryCitySearch()` (`city-directory-map.js`) now attaches the Phase 27 Places (New) city
+  dropdown directly to that field. Choosing a suggestion replaces the suggestion text ("Berclair,
+  TX, USA") with just the city name and sets Primary State. `bindCityOnlyAutocomplete()` gained a
+  `keepValue` flag for this, since it otherwise clears its box after a pick (still the behavior for
+  Additional Accepted Cities' add-a-city search, which is unchanged).
+- Without a Google Maps key it's a plain text box, so typing the city and choosing the state by hand
+  works exactly as the old City field did.
+
+`CD_VERSION` 0.32.0 → 0.33.0. No schema change.
+
+**Verified in a real browser** (Playwright + headless Chromium, WordPress 6.8.3 SQLite test install).
+With the Phase 27 stand-in for Google's Places library: Settings shows one Primary City box and no
+separate search box; typing "Ber" in it showed city suggestions under it; ArrowDown + Enter left
+"Berclair" in the box and set the state to TX; saving stored Berclair / TX. With no Google library
+at all: the same single box, and typing "Goliad" with TX chosen saved normally. No JavaScript errors
+either way. `php -l` and `node --check` clean. **Not verified**: real Google suggestions (needs a
+key; same gap as Phase 27).
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on

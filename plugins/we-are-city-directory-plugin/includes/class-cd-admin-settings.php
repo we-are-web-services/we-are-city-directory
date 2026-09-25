@@ -450,14 +450,15 @@ class CD_Admin_Settings {
 	}
 
 	public static function field_primary_city() {
+		// One box that is both the saved city and its search: with a Google Maps API key, typing
+		// shows city suggestions (city-directory-map.js → bindPrimaryCitySearch()), and choosing one
+		// puts just the city name here and sets Primary State. Without a key it's a plain text box.
 		printf(
-			'<input type="text" id="cd_primary_city_search" class="regular-text" placeholder="%s" autocomplete="off" />
-			<p class="description">%s</p>
-			<input type="text" id="cd_primary_city" class="regular-text" name="cd_primary_city" value="%s" placeholder="%s" />',
-			esc_attr__( 'Search for a city…', 'city-directory' ),
-			esc_html__( 'Requires a Google Maps API key below. Selecting a result fills in the city and state fields — you can still edit them directly either way.', 'city-directory' ),
+			'<input type="text" id="cd_primary_city" class="regular-text" name="cd_primary_city" value="%s" placeholder="%s" autocomplete="off" />
+			<p class="description">%s</p>',
 			esc_attr( get_option( 'cd_primary_city', '' ) ),
-			esc_attr__( 'Goliad', 'city-directory' )
+			esc_attr__( 'Start typing a city, e.g. Goliad', 'city-directory' ),
+			esc_html__( 'With a Google Maps API key (below), pick your city from the suggestions and the state is filled in for you. You can also just type the city name and choose the state yourself.', 'city-directory' )
 		);
 	}
 
