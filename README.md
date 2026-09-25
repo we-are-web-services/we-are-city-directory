@@ -2329,6 +2329,52 @@ contact-form browser test was re-run against this code with the same results (ev
 passing; the Reply-To check's strict expected string is the only mismatch, and the header is safe).
 `php -l` is clean on every changed file.
 
+## Phase 33 — Facebook Auto-Post On by Default, Imports Never Auto-Post, and a Duplicate-Post Fix (done)
+
+Owner request: make "Auto-post new listings of this type to Facebook" (Phase 15) checked by default.
+
+- **On by default** (owner chose "existing + new types"). The Directory Type form's checkbox now
+  starts checked for a new type; the seeded Listing and Events types are created with it on; and a
+  one-time step, `CD_DB::maybe_default_facebook_autopost_on()` (via the `CD_DB_VERSION` 14 → 15
+  bump), turns it on for every type that already exists. It's gated on its own
+  `cd_facebook_autopost_default_on` flag, so a type the owner later turns off stays off. Nothing is
+  posted until a Facebook Page ID and Page Access Token are saved in Settings, same as before.
+- **Imported listings never auto-post** (owner choice). Auto-post fires the first time *any*
+  listing of an enabled type is published, so with it on by default, importing a city and then
+  bulk-publishing would have posted every imported business to the Page in a burst. The CSV import
+  and the Google Places import now mark each listing they create with `_cd_imported`
+  (`CD_Facebook::IMPORTED_META`, via `wp_insert_post()`'s `meta_input`, which WordPress saves before
+  it fires `transition_post_status`), and `CD_Facebook::maybe_post_on_publish()` skips those —
+  whether they're published during the import or as a draft later, one at a time or through the
+  Places Import History bulk-publish. Listings people submit and ones the admin adds by hand still
+  post. An imported listing's edit screen says so instead of "Not yet posted to Facebook".
+- **Bug fix found while testing this, present since Phase 15:** after a successful post,
+  `publish_listing()` saved the Facebook post ID with a plain UPDATE on the listing's details row.
+  A brand-new listing published on its very first save has no details row yet at that moment: a
+  free front-end submission with moderation off (`wp_insert_post()` publishes before
+  `CD_DB::save_details()` runs), or the block editor's first "Publish" click (the Listing Details
+  box saves in a separate request just after). So the UPDATE matched nothing, the edit screen went
+  on saying "Not yet posted", and since the once-only guard reads that saved ID, the listing would
+  be **posted again** if it was ever unpublished and republished. It now inserts the row when there
+  isn't one; `save_details()` then finds it and updates it without touching the Facebook columns.
+
+`CD_VERSION` 0.29.0 → 0.30.0, `CD_DB_VERSION` 14 → 15.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install**, with a test-only must-use plugin
+standing in for Facebook: it intercepted every request to `graph.facebook.com`, recorded it, and
+returned a success response, so no real Facebook call was made. The upgrade from DB 14 turned auto-
+post on for both Listings and Events. With a fake Page ID/token saved: a business's pending
+submission made no post; the admin approving it made one; a listing the admin added by hand made one;
+three rows through the real CSV `import_row()` code path, published immediately, made none, and an
+imported draft published later made none (each carries `_cd_imported`, and its edit screen shows the
+"Imported — not auto-posted" note). Turning auto-post off for Events and forcing another upgrade
+left it off. The new-type form's checkbox renders checked. The duplicate-post bug reproduced first
+(the same listing was posted twice after an unpublish/republish), then after the fix: a listing
+published on its first save posted once, kept its post ID when its details were saved right after
+(address saved too), wasn't posted again after an unpublish/republish, and its edit screen reads
+"Posted to Facebook on September 25, 2026". `php -l` clean on every changed file. **Not verified**:
+real posting to a real Facebook Page, which still needs a real Page ID and token (see Phase 15).
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on

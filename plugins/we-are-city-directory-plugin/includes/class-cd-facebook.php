@@ -16,6 +16,15 @@ class CD_Facebook {
 
 	const API_BASE = 'https://graph.facebook.com/v19.0';
 
+	/**
+	 * Post meta set on every listing the CSV and Google Places imports create. Imported listings
+	 * are never auto-posted — not when inserted, and not when an imported draft is published later
+	 * (one at a time or via the Places Import History bulk-publish) — so importing a whole city
+	 * can't flood the Page with hundreds of posts. Set through wp_insert_post()'s meta_input, which
+	 * WordPress saves before it fires transition_post_status, so it's already there for the check.
+	 */
+	const IMPORTED_META = '_cd_imported';
+
 	public static function init() {
 		add_action( 'transition_post_status', array( __CLASS__, 'maybe_post_on_publish' ), 10, 3 );
 	}
@@ -48,6 +57,9 @@ class CD_Facebook {
 
 		$type = CD_Directory_Types::get( $post->post_type );
 		if ( ! $type || empty( $type['facebook_autopost'] ) ) {
+			return;
+		}
+		if ( get_post_meta( $post->ID, self::IMPORTED_META, true ) ) {
 			return;
 		}
 
@@ -100,15 +112,25 @@ class CD_Facebook {
 			return;
 		}
 
+		// A brand-new listing published on its very first save (a no-moderation front-end
+		// submission, or the block editor's first "Publish", which saves the Listing Details box
+		// in a separate request just after) has no details row yet at this point, so a plain
+		// UPDATE would match nothing: the post ID would be lost, the edit screen would say "Not
+		// yet posted", and the once-only guard above would re-post it if it were ever republished.
+		// Create the row instead; CD_DB::save_details() then finds it and updates it without
+		// touching these two columns.
 		global $wpdb;
-		$wpdb->update(
-			CD_DB::table_name( $post->post_type ),
-			array(
-				'facebook_post_id'   => $facebook_post_id,
-				'facebook_posted_at' => current_time( 'mysql' ),
-			),
-			array( 'listing_id' => $post->ID )
+		$table = CD_DB::table_name( $post->post_type );
+		$data  = array(
+			'facebook_post_id'   => $facebook_post_id,
+			'facebook_posted_at' => current_time( 'mysql' ),
 		);
+		$has_row = $wpdb->get_var( $wpdb->prepare( "SELECT listing_id FROM {$table} WHERE listing_id = %d", $post->ID ) ); // phpcs:ignore -- $table is derived from a registered post_type.
+		if ( $has_row ) {
+			$wpdb->update( $table, $data, array( 'listing_id' => $post->ID ) );
+		} else {
+			$wpdb->insert( $table, $data + array( 'listing_id' => $post->ID, 'created_at' => current_time( 'mysql' ), 'updated_at' => current_time( 'mysql' ) ) );
+		}
 	}
 
 	protected static function build_message( WP_Post $post ) {
