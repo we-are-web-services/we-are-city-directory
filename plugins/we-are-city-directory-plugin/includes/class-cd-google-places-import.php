@@ -401,6 +401,7 @@ class CD_Google_Places_Import {
 				'post_content' => wp_kses_post( $description ),
 				'post_status'  => $status,
 				'post_author'  => get_current_user_id(),
+				'meta_input'   => array( CD_Facebook::IMPORTED_META => 1 ),
 			),
 			true
 		);

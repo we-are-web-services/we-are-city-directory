@@ -41,6 +41,8 @@ $geocode_error = get_transient( 'cd_geocode_error_' . $post->ID );
 			?>
 			— <a href="<?php echo esc_url( 'https://www.facebook.com/' . rawurlencode( $details['facebook_post_id'] ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'View post', 'city-directory' ); ?> →</a>
 		</div>
+	<?php elseif ( get_post_meta( $post->ID, CD_Facebook::IMPORTED_META, true ) ) : ?>
+		<div class="cd-facebook-status"><?php esc_html_e( 'Imported — not auto-posted to Facebook (imports never are, so a bulk import can\'t flood the Page).', 'city-directory' ); ?></div>
 	<?php else : ?>
 		<div class="cd-facebook-status"><?php esc_html_e( 'Not yet posted to Facebook.', 'city-directory' ); ?></div>
 	<?php endif; ?>

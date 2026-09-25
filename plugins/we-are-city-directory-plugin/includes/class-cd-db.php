@@ -335,6 +335,7 @@ class CD_DB {
 
 		self::maybe_seed_default_directory_type();
 		self::maybe_seed_events_type();
+		self::maybe_default_facebook_autopost_on();
 		self::maybe_grandfather_existing_users_as_verified();
 		self::ensure_linking_column();
 		self::ensure_facebook_columns();
@@ -365,6 +366,7 @@ class CD_DB {
 				'slug'          => 'listings',
 				'icon'          => 'dashicons-location-alt',
 				'is_default'    => 1,
+				'facebook_autopost' => 1,
 				'active'        => 1,
 				'sort_order'    => 1,
 				'created_at'    => current_time( 'mysql' ),
@@ -430,6 +432,7 @@ class CD_DB {
 						'active'          => 1,
 						'sort_order'      => (int) $wpdb->get_var( "SELECT COALESCE(MAX(sort_order), 0) FROM {$types_table}" ) + 1,
 						'supports_events' => 1,
+						'facebook_autopost' => 1,
 						'created_at'      => current_time( 'mysql' ),
 						'updated_at'      => current_time( 'mysql' ),
 					)
@@ -442,6 +445,21 @@ class CD_DB {
 
 		update_option( 'cd_events_type_seeded', 1 );
 		update_option( 'cd_flush_rewrite_rules', 1 );
+	}
+
+	/**
+	 * Facebook auto-post became on-by-default (owner decision, 2026-09-25): turns it on once for
+	 * every directory type that already exists, since they were all created while it defaulted
+	 * off. Flag-gated like the other one-time seeds, so a type the owner later turns it off for
+	 * stays off. Still does nothing until a Page ID and token are saved in Settings.
+	 */
+	protected static function maybe_default_facebook_autopost_on() {
+		if ( get_option( 'cd_facebook_autopost_default_on' ) ) {
+			return;
+		}
+		global $wpdb;
+		$wpdb->query( 'UPDATE ' . CD_Directory_Types::table_name() . ' SET facebook_autopost = 1' ); // phpcs:ignore -- no input.
+		update_option( 'cd_facebook_autopost_default_on', 1 );
 	}
 
 	/**

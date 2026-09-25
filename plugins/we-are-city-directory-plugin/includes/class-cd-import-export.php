@@ -445,6 +445,7 @@ class CD_Import_Export {
 				'post_content' => wp_kses_post( $values['description'] ?? '' ),
 				'post_status'  => $status,
 				'post_author'  => $author_id,
+				'meta_input'   => array( CD_Facebook::IMPORTED_META => 1 ),
 			),
 			true
 		);
