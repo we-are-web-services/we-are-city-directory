@@ -2968,6 +2968,48 @@ picker uses) passed in full:
 
 `php -l` was clean on every changed file.
 
+## Phase 41.1 — Admins Can't Link Across Owners Either (done)
+
+Owner follow-up to Phase 41: "restrict admins too. No linking cross user owned allowed."
+
+- **Same owner only, for everyone** (`CD_Listing_Links::same_owner()`). A link needs both listings
+  to have the same owner (`post_author`). An admin can still add or remove links on anyone's
+  listing from the admin screen, but only between that owner's listings. `can_link_to()` now
+  takes the listing being linked from, and the link route refuses anything else with a 403:
+  "Only listings with the same owner can be linked."
+- **Search follows the listing's owner:** the link search returns the edited listing's owner's
+  other listings, whoever is searching. For a user that's their own listings. An admin editing a
+  business's listing sees only that business's listings.
+- **Older cross-owner links are hidden, not deleted.** This covers links made under the old opt-in
+  or by an admin before this change, and links left behind when a listing is claimed by a new
+  owner. `get_linked_ids()` returns only same-owner links, so those links no longer show on the
+  listing page or in the edit screen's list.
+- The admin help text now reads "Link other listings or events with the same owner as this one."
+
+**How linked listings show on a listing's page** (unchanged, for reference): below the listing's
+details and above reviews, as one section per linked type. Each section has a heading with that
+type's plural name ("Events", "Listings") and a grid of the same cards the search results use:
+image, title, stars if reviews are on, and address. Only published linked listings are shown.
+The same section can be placed elsewhere with the `[cd_listing_linked]` shortcode, optionally
+`post_type="…"` for one type, or with the "Listing Data" block's Linked Listings option.
+
+`CD_VERSION` 0.38.0 → 0.38.1.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install.** Setup: two listings owned by the
+business user, one owned by a second subscriber, and a cross-owner link inserted directly in the
+database. Two browser runs (Playwright + headless Chromium, 6 and 8 checks, through the real REST
+routes) passed in full:
+- **As admin:**
+  - The admin edit screen didn't list the cross-owner link.
+  - The link search on the business's listing returned only that business's other listing.
+  - A cross-owner link got a 403 with the new message, while linking the business's two listings
+    worked.
+- **As the business user:** the same restrictions held, and removing a link still worked.
+- **Listing page:** the linked section showed the business's other listing as a card under a
+  "Listings" heading, without the cross-owner one.
+
+`php -l` was clean on both changed files.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on
