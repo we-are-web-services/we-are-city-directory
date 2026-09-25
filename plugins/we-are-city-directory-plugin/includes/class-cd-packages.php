@@ -22,6 +22,70 @@ class CD_Packages {
 		add_action( 'save_post', array( __CLASS__, 'save_listing_package_metabox' ), 20 );
 	}
 
+	/**
+	 * The default package: a free "Standard" package created once per site. Every new custom
+	 * post type starts out offering it (and only it), and new listings start on it. It can be
+	 * renamed or described differently, but not deleted, and it always stays free.
+	 */
+	const DEFAULT_OPTION = 'cd_default_package_id';
+
+	/** The default package's ID, or 0 if it's missing. */
+	public static function default_id() {
+		$id = (int) get_option( self::DEFAULT_OPTION, 0 );
+		return $id && self::get( $id ) ? $id : 0;
+	}
+
+	public static function is_default( $package_id ) {
+		return $package_id && (int) $package_id === self::default_id();
+	}
+
+	/**
+	 * Once per site: adopts an existing free package named "Standard" as the default, or creates
+	 * one ($0.00, active, first in the list).
+	 */
+	public static function maybe_seed_default() {
+		if ( get_option( 'cd_default_package_seeded' ) ) {
+			return;
+		}
+		global $wpdb;
+		$id = (int) $wpdb->get_var( 'SELECT id FROM ' . self::table_name() . " WHERE LOWER(name) = 'standard' AND price_cents = 0 ORDER BY id ASC LIMIT 1" );
+		if ( ! $id ) {
+			$wpdb->insert(
+				self::table_name(),
+				array(
+					'name'             => __( 'Standard', 'city-directory' ),
+					'description'      => '',
+					'price_cents'      => 0,
+					'billing_interval' => '',
+					'badge_term_ids'   => wp_json_encode( array() ),
+					'active'           => 1,
+					'sort_order'       => 0,
+					'created_at'       => current_time( 'mysql' ),
+					'updated_at'       => current_time( 'mysql' ),
+				)
+			);
+			$id = (int) $wpdb->insert_id;
+		}
+		if ( $id ) {
+			update_option( self::DEFAULT_OPTION, $id );
+			update_option( 'cd_default_package_seeded', 1 );
+		}
+	}
+
+	/**
+	 * The package a brand-new listing of this type starts on: the default package when the type
+	 * offers it and it's active, otherwise the type's first active package (0 if none).
+	 */
+	public static function initial_id_for_type( $post_type ) {
+		$offered = self::for_type( $post_type );
+		$ids     = array_map( 'intval', wp_list_pluck( $offered, 'id' ) );
+		$default = self::default_id();
+		if ( $default && in_array( $default, $ids, true ) ) {
+			return $default;
+		}
+		return $ids ? $ids[0] : 0;
+	}
+
 	/** The listing's package ID on file (its subscription row), or 0 for none. */
 	public static function current_id_for_listing( $listing_id ) {
 		$row = CD_Subscriptions::get_by_listing( $listing_id );
@@ -61,6 +125,10 @@ class CD_Packages {
 			$options[] = $current; // Keep showing a package this type no longer offers, so saving doesn't silently drop it.
 		}
 		$current_id = $current ? (int) $current['id'] : 0;
+		// A listing being added right now starts on the default package, like the front-end form.
+		if ( ! $row && 'auto-draft' === $post->post_status ) {
+			$current_id = self::initial_id_for_type( $post->post_type );
+		}
 
 		wp_nonce_field( 'cd_save_listing_package', 'cd_listing_package_nonce' );
 		echo '<div class="cd-package-choices">';
@@ -195,6 +263,11 @@ class CD_Packages {
 			wp_die( esc_html__( 'A package name is required.', 'city-directory' ), '', array( 'response' => 400 ) );
 		}
 
+		// The default package always stays free (new types and listings start on it).
+		if ( self::is_default( $id ) ) {
+			$price_cents = 0;
+		}
+
 		// Free packages never touch Stripe at all — there's nothing to charge.
 		if ( 0 === $price_cents ) {
 			$billing_interval = '';
@@ -290,6 +363,14 @@ class CD_Packages {
 
 		global $wpdb;
 		$id = (int) ( $_POST['id'] ?? 0 );
+
+		if ( self::is_default( $id ) ) {
+			wp_die(
+				esc_html__( 'This is the default package that new custom post types and listings start on, so it can\'t be deleted. You can rename it or change its description instead.', 'city-directory' ),
+				'',
+				array( 'response' => 400, 'back_link' => true )
+			);
+		}
 
 		$in_use = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . CD_Subscriptions::table_name() . ' WHERE package_id = %d', $id ) );
 		if ( $in_use > 0 ) {

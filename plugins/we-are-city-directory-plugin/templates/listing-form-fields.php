@@ -30,9 +30,10 @@ $cd_lng_value = isset( $details['lng'] ) && '' !== (string) $details['lng'] ? (s
 	<?php if ( 'submit' === $context ) : ?>
 		<?php CD_Listing_Form::open_row( CD_Directory_Types::core_label( $post_type, 'package' ), array( 'required' => true, 'class' => 'cd-form-row-package' ) ); ?>
 			<div class="cd-package-choices">
+				<?php $cd_initial_package = CD_Packages::initial_id_for_type( $post_type ); ?>
 				<?php foreach ( array_values( $packages ) as $cd_i => $package ) : ?>
 					<label class="cd-package-choice">
-						<input type="radio" name="cd_package" value="<?php echo esc_attr( $package['id'] ); ?>" data-cd-package-input required <?php checked( 0, $cd_i ); ?> />
+						<input type="radio" name="cd_package" value="<?php echo esc_attr( $package['id'] ); ?>" data-cd-package-input required <?php checked( $cd_initial_package ? (int) $package['id'] === $cd_initial_package : 0 === $cd_i ); ?> />
 						<strong><?php echo esc_html( $package['name'] ); ?></strong>
 						<span class="cd-package-price">(<?php echo esc_html( CD_Packages::price_label( $package ) ); ?>)</span>
 						<?php if ( $package['description'] ) : ?>
