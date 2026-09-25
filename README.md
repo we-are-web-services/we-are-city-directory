@@ -3094,6 +3094,73 @@ same Goliad coordinates, one private:
 
 `php -l` was clean on both changed files.
 
+## Phase 44 — The Default Type Is "Business" (`cd_business`), Not "Listing" (done)
+
+Owner request: rename the default custom post type from `cd_listing` to `cd_business`, with
+everything about it reflecting a business, since businesses and events are what this directory is
+mostly about. The owner confirmed no listings existed on any site yet, so this was the cheapest
+point to change the key itself and not just the labels.
+
+- **New sites** now start with **Business** (`cd_business`, "Business" / "Businesses", slug
+  `businesses`, store icon) as the default type, alongside Events. It keeps the same five starter
+  fields (Phone, Website, Email, Price Range, Business Hours) plus Claim Listing, and its details
+  table is `wp_cd_business_details`. `CD_DB::DEFAULT_POST_TYPE` is the one place the key lives;
+  the seed, the default table's legacy columns, and `CD_Directory_Types::default_post_type()`'s
+  fallback all read it.
+- **Older sites are moved once** (`CD_DB::maybe_rename_listing_type()`, flag
+  `cd_listing_renamed_to_business`, `CD_DB_VERSION` 20 → 21). It runs at the very start of the
+  upgrade, before `dbDelta()` could create an empty `cd_business` table. Everything keyed by the
+  type moves:
+  - the type's row: the default names Listing/Listings/`listings` and the default icon become
+    Business/Businesses/`businesses` and the store icon, while names or a slug the owner had
+    changed are kept
+  - its custom fields, and its Google Places import history
+  - its posts (`post_type`), and its category/tag taxonomies (`cd_listing_category` →
+    `cd_business_category`, same for tags)
+  - nav-menu items pointing at its archive or categories
+  - the exact quoted key wherever a page, post, reusable block, template or Divi layout picked the
+    type in a shortcode, block or module. For example, `post_type="cd_listing"` and
+    `{"postType":"cd_listing"}` become `cd_business`, while the `[cd_listings]` shortcode name and
+    other text containing the word are untouched.
+  - its details table, renamed to `wp_cd_business_details`. Where the database layer can't rename
+    tables (WordPress's SQLite integration accepts the statement without doing it),
+    `copy_details_table()` copies every row and column into the new table after `dbDelta()`, then
+    drops the old one once the counts match.
+
+  A site with no `cd_listing`, or one that already has a `cd_business` type, is left alone.
+  Rewrite rules are flushed afterward.
+- Old `/listings/…` addresses redirect (301) to the new `/businesses/…` ones on their own, through
+  WordPress's usual guess-the-moved-post redirect.
+
+`CD_VERSION` 0.39.1 → 0.40.0. CLAUDE.md's architecture notes now name the per-type
+`wp_cd_{type}_details` table.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install:**
+- **Before the upgrade:** `cd_listing` had 22 test posts, 14 fields, 3 categories, 11 detail rows
+  and a page with `[cd_submit_listing post_type="cd_listing"]`.
+- **After:** all of it sat under `cd_business` ("Business"/"Businesses", `/businesses/`), with
+  nothing left under `cd_listing`. The detail rows had been copied by the fallback, with values
+  intact (e.g. a Facebook URL). The page read `post_type="cd_business"`.
+- **Pages:** `/businesses/`, a business page, the admin list, its Custom Fields editor, Add New,
+  the Businesses Categories screen and the submission form all loaded (200). An old
+  `/listings/field-test-bistro/` address redirected with a 301.
+
+**Verified on MariaDB 10.11** (a MySQL-backed WordPress):
+- **Upgrade from the published 0.39.1**, with a `cd_listing` listing that had a phone number and a
+  "Food" category, a page with `[cd_listings post_type="cd_listing"]`, and a menu item for the
+  Listings archive. Afterwards the table had been renamed directly (no fallback needed): the
+  listing kept its phone number and category, the menu item pointed at `cd_business`, and the page
+  read `post_type="cd_business"`. The old table was gone, and there were no database errors.
+- **Fresh install** of the new code: it created Business (default) and Events, the
+  `wp_cd_business_details`/`wp_cd_event_details` tables and the Standard package, with no
+  `cd_listing` anywhere.
+
+`php -l` was clean.
+
+**Not verified:** Divi layouts saved in Divi's own library, and shortcodes inside theme template
+files. Both were code-traced only. The content replacement covers anything stored as post content,
+but not theme PHP files; the companion theme has no `cd_listing` references.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on

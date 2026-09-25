@@ -171,7 +171,7 @@ class CD_Directory_Types {
 			return $post_type;
 		}
 		$first = self::all( true );
-		return $first ? $first[0]['post_type'] : 'cd_listing';
+		return $first ? $first[0]['post_type'] : CD_DB::DEFAULT_POST_TYPE;
 	}
 
 	/**

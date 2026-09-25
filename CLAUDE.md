@@ -68,10 +68,11 @@ deleting it, matching the convention already used throughout.
 - Plugin root: `plugins/we-are-city-directory-plugin/`. PHP classes live in `includes/`, one per concern
   (`class-cd-*.php` → `CD_*`), loaded via explicit `require_once` in `city-directory.php`.
 - Structured/searchable listing data (address, phone, hours, price range, ratings cache) lives in
-  a dedicated table, `wp_cd_listing_details` — **not** postmeta. This is deliberate: indexed
+  a dedicated table per type, `wp_cd_{type}_details` (e.g. `wp_cd_business_details` for the default
+  Business type, `cd_business` — it was `cd_listing` / `wp_cd_listing_details` until Phase 44) — **not** postmeta. This is deliberate: indexed
   radius/distance search needs real columns, not a meta key/value join.
 - Reviews reuse WordPress's native comment system (not a separate table) — comment meta
-  (`cd_rating`) plus cached `rating_avg`/`rating_count` columns on `wp_cd_listing_details`.
+  (`cd_rating`) plus cached `rating_avg`/`rating_count` columns on that type's details table.
 - Block editor source: `plugins/we-are-city-directory-plugin/src/blocks/*`, compiled via `@wordpress/scripts`
   to `build/`. `CD_Blocks` registers whatever it finds in `build/` and no-ops gracefully if the
   build hasn't been run yet — block work requires a separate `npm run build` in that subfolder.
