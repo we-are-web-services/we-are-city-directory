@@ -2142,8 +2142,9 @@ typing a class name blind.
   sidebar, and WordPress doesn't draw icons on sub-items. The Menu Icon setting therefore had no
   visible effect anywhere before this phase (confirmed: the saved icon is passed to
   `register_post_type()` correctly as `menu_icon`, it's just never rendered). The Directory Types
-  list is now the one place it shows. Making types their own top-level sidebar menus, where the icon
-  would appear, is left as an open decision for the owner.
+  list is now the one place it shows. ~~Making types their own top-level sidebar menus, where the icon
+  would appear, is left as an open decision for the owner.~~ **Closed, Phase 30** — each type is now
+  its own top-level menu with its icon.
 
 `CD_VERSION` 0.25.0 → 0.26.0. No schema change.
 
@@ -2156,6 +2157,38 @@ first match (`dashicons-food`) without submitting; clicking an icon fills the fi
 preview and closes the panel; typing a class name updates the preview live; saving the form stores
 the new icon, which then shows beside the type on the list page; no JavaScript errors. A screenshot
 of the open picker confirmed the icons actually render. `php -l` and `node --check` clean.
+
+## Phase 30 — Each Directory Type Gets Its Own Top-Level Admin Menu (done)
+
+Follow-up to Phase 29's finding that the Menu Icon setting never showed anywhere: owner decision to
+give every directory type its own top-level sidebar menu with its chosen icon.
+
+- **`register_post_type()` now uses `show_in_menu => true` and `menu_position => 26`**
+  (`CD_Directory_Types::register_post_type_for()`) instead of nesting every type under "City
+  Directory". 26 is just after City Directory's own 25; WordPress bumps each later type to the next
+  free slot, so the types appear right after City Directory, in their own sort order.
+- **Categories and Tags now have sidebar links too**, under each type's menu (as "Listings
+  Categories", "Events Tags", etc.) — a side effect of the change: WordPress only adds a taxonomy's
+  sidebar link when its post type has a top-level menu, so before this they had none. The shared
+  "Listing Badges" taxonomy (Phase 19) likewise appears under each type.
+- **"City Directory" keeps every settings/tools page** (Directory Types, Custom Fields, Settings,
+  Packages, Shortcode Builder, Claims, Import / Export, the Google Places import pages); only the
+  types themselves moved out of it.
+- **Menu icons are now validated** (`CD_Directory_Types::valid_icon()`), both when a type is saved
+  and when it's registered: anything that isn't a `dashicons-…` class name becomes the default
+  location pin. WordPress treats any other `menu_icon` value as an image URL, so a typo would have
+  shown a broken image in the sidebar now that the icon is actually displayed.
+
+`CD_VERSION` 0.26.0 → 0.27.0. No schema change.
+
+**Verified in a real browser** (Playwright + headless Chromium, fresh WordPress 6.8.3 on SQLite, with
+Listings set to `dashicons-store` and Events to `dashicons-tickets-alt`): both are top-level sidebar
+menus showing those icons, ordered City Directory → Listings → Events; each has its own list, Add New,
+Categories and Tags links; City Directory still holds all nine settings/tools pages and no longer
+lists the types; the Events list screen and the Event Categories screen both load with the Events
+menu highlighted; typing an invalid icon ("tickets alt oops") and saving gave the default pin rather
+than a broken image; no JavaScript errors. A screenshot of the sidebar confirmed the icons render.
+`php -l` clean.
 
 ## Not yet built (later phases)
 
