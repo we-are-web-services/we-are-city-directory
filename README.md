@@ -2552,6 +2552,16 @@ rendered the Package box with no JavaScript errors. `php -l` clean on every chan
 **Not verified**: the My Listings dashboard's per-type Upgrade/Change Plan lists and the Stripe REST
 checks in a browser, since they need real Stripe keys (code-traced only; same gap as Phase 3).
 
+## Phase 37.1 — Custom Field "Label" Placeholder (done)
+
+Owner request: the Custom Fields screen's "Label" box used "Ticket Price" as its placeholder, which
+only fits events. It's now "e.g. Parking Details", an example that fits a business, an event or a
+non-profit alike (`templates/admin/fields-list.php`). `CD_VERSION` 0.34.0 → 0.34.1.
+
+**Verified:** `php -l` clean on the template, and rendering the real Custom Fields page
+(`CD_Custom_Fields::render_page()` via `wp eval` on the WordPress 6.8.3 test install) output the
+Label box with `placeholder="e.g. Parking Details"`.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on
