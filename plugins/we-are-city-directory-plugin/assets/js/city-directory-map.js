@@ -19,6 +19,11 @@
 		bindPrimaryCitySearch();
 		bindAdditionalCitiesSearch();
 
+		// The add/edit listing form's "Set Address on Map" pin (city-directory-listing-form.js).
+		if (typeof window.cdInitPinMaps === 'function') {
+			window.cdInitPinMaps();
+		}
+
 		var mapEl = document.getElementById('cd-map');
 		if (!mapEl) {
 			return;
@@ -367,20 +372,28 @@
 	 * the search-by-location form) since this one splits a selected place into the individual
 	 * address_line1/city/region/postal_code/country fields those forms already have, leaving
 	 * them all visible and still editable afterward rather than replacing them with one opaque
-	 * "address" value. Geocoding still happens server-side on save exactly as it already did —
-	 * this only saves the person typing, it doesn't feed lat/lng into the save pipeline directly.
+	 * "address" value. The place's coordinates go to the listing form's map pin and its
+	 * Latitude/Longitude boxes, which are saved as-is (no server-side geocoding needed then).
 	 */
 	function bindAddressAutocomplete() {
 		var input = document.querySelector('.cd-address-autocomplete-input');
 		attachPlacesAutocomplete(
 			input,
 			{ includedPrimaryTypes: ['street_address', 'premise', 'subpremise', 'route'], includedRegionCodes: ['us'] },
-			['addressComponents'],
+			['addressComponents', 'location'],
 			function (place) {
 				var parsed = parseAddressComponents(place);
 				var form = input.closest('form');
 				if (!form) {
 					return;
+				}
+
+				// Hands the chosen place's coordinates to the listing form's map pin, which fills
+				// in Latitude/Longitude and moves the pin (city-directory-listing-form.js).
+				if (place.location) {
+					form.dispatchEvent(new CustomEvent('cd:place-picked', {
+						detail: { lat: place.location.lat(), lng: place.location.lng() }
+					}));
 				}
 
 				var line1Field = form.querySelector('.cd-address-line1-input');

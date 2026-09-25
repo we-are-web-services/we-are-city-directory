@@ -64,13 +64,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						if ( $badge_names ) {
 							$features[] = implode( '/', $badge_names ) . ' ' . __( 'badge', 'city-directory' );
 						}
-						$features[] = $package['max_categories'] > 0
-							? sprintf( __( 'Up to %d categories', 'city-directory' ), $package['max_categories'] )
-							: __( 'Unlimited categories', 'city-directory' );
-						if ( $package['max_photos'] > 0 ) {
-							$features[] = sprintf( __( 'Up to %d gallery photos', 'city-directory' ), $package['max_photos'] );
-						}
-						echo esc_html( implode( ', ', $features ) );
+						echo esc_html( $features ? implode( ', ', $features ) : '—' );
 						?>
 					</td>
 					<td><?php echo $package['active'] ? esc_html__( 'Yes', 'city-directory' ) : esc_html__( 'No', 'city-directory' ); ?></td>

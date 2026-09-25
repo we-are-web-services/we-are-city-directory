@@ -140,6 +140,7 @@ class CD_Admin_Settings {
 		register_setting( self::OPTION_GROUP, 'cd_primary_color', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_hex_color' ), 'default' => '' ) );
 		register_setting( self::OPTION_GROUP, 'cd_google_maps_api_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_default_search_radius_km', array( 'sanitize_callback' => 'absint', 'default' => 25 ) );
+		register_setting( self::OPTION_GROUP, 'cd_max_image_mb', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_image_mb' ), 'default' => CD_Images::DEFAULT_MAX_MB ) );
 		register_setting( self::OPTION_GROUP, 'cd_cluster_color_small', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_hex_color' ), 'default' => '#1a73e8' ) );
 		register_setting( self::OPTION_GROUP, 'cd_cluster_color_medium', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_hex_color' ), 'default' => '#f9ab00' ) );
 		register_setting( self::OPTION_GROUP, 'cd_cluster_color_large', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_hex_color' ), 'default' => '#ea4335' ) );
@@ -172,6 +173,8 @@ class CD_Admin_Settings {
 		add_settings_section( 'cd_location', __( 'Service Area', 'city-directory' ), array( __CLASS__, 'section_location' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_branding', __( 'Branding', 'city-directory' ), '__return_false', self::PAGE_SLUG );
 		add_settings_section( 'cd_main', __( 'Map & Search', 'city-directory' ), '__return_false', self::PAGE_SLUG );
+		add_settings_section( 'cd_images', __( 'Listing Images', 'city-directory' ), array( __CLASS__, 'section_images' ), self::PAGE_SLUG );
+		add_settings_field( 'cd_max_image_mb', __( 'Max Image File Size', 'city-directory' ), array( __CLASS__, 'field_image_mb' ), self::PAGE_SLUG, 'cd_images' );
 		add_settings_section( 'cd_clustering', __( 'Map Marker Clustering', 'city-directory' ), array( __CLASS__, 'section_clustering' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_reviews', __( 'Reviews & Ratings', 'city-directory' ), '__return_false', self::PAGE_SLUG );
 		add_settings_section( 'cd_claims', __( 'Listing Claims', 'city-directory' ), '__return_false', self::PAGE_SLUG );
@@ -491,6 +494,37 @@ class CD_Admin_Settings {
 			<p class="description">%s</p>',
 			esc_attr( $value ),
 			esc_html__( 'Enable three APIs on this key\'s Google Cloud project: Maps JavaScript API, Geocoding API, and Places API (New). The older "Places API" isn\'t needed. Restricting the key to just those APIs is fine, but don\'t add a website (HTTP referrer) restriction: geocoding and the Google Places import run from this server, not the browser, and would be blocked.', 'city-directory' )
+		);
+	}
+
+	public static function sanitize_image_mb( $value ) {
+		$value = round( (float) $value, 2 );
+		return $value > 0 ? min( 20, max( 0.25, $value ) ) : CD_Images::DEFAULT_MAX_MB;
+	}
+
+	public static function section_images() {
+		echo '<p>' . esc_html(
+			sprintf(
+				/* translators: 1: max pixel size, e.g. 1920, 2: recommended width, 3: recommended height */
+				__( 'Applies to every Featured Image, Additional Image and Image Upload field on the listing forms. Photos wider or taller than %1$dpx are scaled down to %1$dpx, in the browser before uploading and again when stored, so a phone photo usually ends up around 300–600 KB and fits well under the limit. Featured images must be landscape; %2$d × %3$d is recommended.', 'city-directory' ),
+				CD_Images::MAX_DIMENSION,
+				1920,
+				1080
+			)
+		) . '</p>';
+	}
+
+	public static function field_image_mb() {
+		printf(
+			'<input type="number" min="0.25" max="20" step="0.25" name="cd_max_image_mb" value="%1$s" class="small-text" /> MB <p class="description">%2$s</p>',
+			esc_attr( (string) get_option( 'cd_max_image_mb', CD_Images::DEFAULT_MAX_MB ) ),
+			esc_html(
+				sprintf(
+					/* translators: %s: the server's own upload limit, e.g. "64 MB" */
+					__( 'Per image, after the automatic resize. 2 MB is recommended. Your server allows uploads up to %s, so a higher setting than that has no effect.', 'city-directory' ),
+					size_format( wp_max_upload_size() )
+				)
+			)
 		);
 	}
 

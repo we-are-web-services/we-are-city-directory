@@ -174,7 +174,7 @@ class CD_Dynamic_Tags {
 			return '';
 		}
 
-		foreach ( CD_Custom_Fields::for_type( $listing->post_type ) as $field ) {
+		foreach ( CD_Custom_Fields::for_listing( $listing->ID ) as $field ) {
 			if ( $field['field_key'] === $atts['key'] ) {
 				$details = CD_DB::get_details( $listing->ID, $listing->post_type );
 				return CD_Custom_Fields::kses_display( CD_Custom_Fields::display_value( $field, $details[ $field['field_key'] ] ?? '' ) );
@@ -211,7 +211,7 @@ class CD_Dynamic_Tags {
 		$exclude = array_filter( array_map( 'trim', explode( ',', $atts['exclude'] ) ) );
 		$details = CD_DB::get_details( $listing->ID, $listing->post_type );
 
-		return CD_Custom_Fields::render_values( CD_Custom_Fields::for_type( $listing->post_type ), (array) $details, true, $exclude );
+		return CD_Custom_Fields::render_values( CD_Custom_Fields::for_listing( $listing->ID ), (array) $details, true, $exclude );
 	}
 
 	/**

@@ -16,29 +16,42 @@ class CD_Packages {
 		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ) );
 		add_action( 'admin_post_cd_save_package', array( __CLASS__, 'handle_save' ) );
 		add_action( 'admin_post_cd_delete_package', array( __CLASS__, 'handle_delete' ) );
-		add_action( 'add_meta_boxes', array( __CLASS__, 'add_listing_package_metabox' ) );
-		// After CD_Metabox::save() (priority 10), which creates the listing's details row that
-		// the package's featured flag is written to.
+		// The admin Package choice is part of the combined "{Type} Information" box
+		// (CD_Metabox), rendered by render_admin_package_choices(). Saved after CD_Metabox::save()
+		// (priority 10), which creates the listing's details row the featured flag is written to.
 		add_action( 'save_post', array( __CLASS__, 'save_listing_package_metabox' ), 20 );
 	}
 
-	public static function add_listing_package_metabox( $post_type ) {
-		if ( ! CD_Directory_Types::is_registered( $post_type ) || ! current_user_can( 'manage_options' ) ) {
-			return;
-		}
-		add_meta_box( 'cd_listing_package', __( 'Package', 'city-directory' ), array( __CLASS__, 'render_listing_package_metabox' ), $post_type, 'side', 'default' );
+	/** The listing's package ID on file (its subscription row), or 0 for none. */
+	public static function current_id_for_listing( $listing_id ) {
+		$row = CD_Subscriptions::get_by_listing( $listing_id );
+		return $row ? (int) $row['package_id'] : 0;
 	}
 
-	public static function render_listing_package_metabox( $post ) {
+	/** "Free", or e.g. "$25.00 / month". */
+	public static function price_label( array $package ) {
+		if ( self::is_free( $package ) ) {
+			return __( 'Free', 'city-directory' );
+		}
+		return '$' . number_format_i18n( $package['price_cents'] / 100, 2 ) . ' / ' . ( 'year' === $package['billing_interval'] ? __( 'year', 'city-directory' ) : __( 'month', 'city-directory' ) );
+	}
+
+	/**
+	 * The admin edit screen's package choice: one radio per package the type offers (each with
+	 * its price and description), plus "No package". Read-only while Stripe bills the listing.
+	 * Choosing one shows or hides the fields that package includes, like the front-end form.
+	 */
+	public static function render_admin_package_choices( $post ) {
 		$row     = CD_Subscriptions::get_by_listing( $post->ID );
 		$current = $row ? self::get( $row['package_id'] ) : null;
 
 		if ( CD_Subscriptions::is_billed_by_stripe( $row ) ) {
 			printf(
-				'<p><strong>%1$s</strong><br />%2$s</p><p class="description">%3$s</p>',
+				'<input type="hidden" data-cd-package-input value="%4$d" /><p><strong>%1$s</strong> — %2$s</p><p class="description">%3$s</p>',
 				esc_html( $current ? $current['name'] : __( '(deleted package)', 'city-directory' ) ),
 				esc_html( CD_Subscriptions::status_label( $row['status'] ) ),
-				esc_html__( 'Billed through Stripe, so it can only change through Stripe: the owner\'s Change Plan or Cancel in their My Listings dashboard.', 'city-directory' )
+				esc_html__( 'Billed through Stripe, so it can only change through Stripe: the owner\'s Change Plan or Cancel in their My Listings dashboard.', 'city-directory' ),
+				$current ? (int) $current['id'] : 0
 			);
 			return;
 		}
@@ -47,28 +60,29 @@ class CD_Packages {
 		if ( $current && ! in_array( (int) $current['id'], array_map( 'intval', wp_list_pluck( $options, 'id' ) ), true ) ) {
 			$options[] = $current; // Keep showing a package this type no longer offers, so saving doesn't silently drop it.
 		}
+		$current_id = $current ? (int) $current['id'] : 0;
 
 		wp_nonce_field( 'cd_save_listing_package', 'cd_listing_package_nonce' );
-		echo '<select name="cd_listing_package_id" style="width:100%"><option value="0">' . esc_html__( '— No package —', 'city-directory' ) . '</option>';
+		echo '<div class="cd-package-choices">';
 		foreach ( $options as $option ) {
-			$price = self::is_free( $option )
-				? __( 'Free', 'city-directory' )
-				: '$' . number_format_i18n( $option['price_cents'] / 100, 2 ) . '/' . ( 'year' === $option['billing_interval'] ? __( 'yr', 'city-directory' ) : __( 'mo', 'city-directory' ) );
 			printf(
-				'<option value="%1$d" %2$s>%3$s (%4$s)%5$s</option>',
+				'<label class="cd-package-choice"><input type="radio" name="cd_listing_package_id" value="%1$d" data-cd-package-input %2$s /> <strong>%3$s</strong> <span class="cd-package-price">(%4$s)</span>%5$s%6$s</label>',
 				(int) $option['id'],
-				selected( $current && (int) $current['id'] === (int) $option['id'], true, false ),
+				checked( $current_id, (int) $option['id'], false ),
 				esc_html( $option['name'] ),
-				esc_html( $price ),
-				$option['active'] ? '' : esc_html__( ' — inactive', 'city-directory' )
+				esc_html( self::price_label( $option ) ),
+				$option['active'] ? '' : ' <em>' . esc_html__( 'inactive', 'city-directory' ) . '</em>',
+				$option['description'] ? '<span class="cd-package-description">' . esc_html( $option['description'] ) . '</span>' : ''
 			);
 		}
-		echo '</select>';
-		if ( $row ) {
-			/* translators: %s: status label, e.g. "Set by admin" */
-			echo '<p class="description">' . esc_html( sprintf( __( 'Status: %s', 'city-directory' ), CD_Subscriptions::status_label( $row['status'] ) ) ) . '</p>';
-		}
-		echo '<p class="description">' . esc_html__( 'Gives this listing that package\'s photo limit, badges and featured placement. Choosing a paid package here charges no one; it\'s for comping a business or setting up listings you add or import.', 'city-directory' ) . '</p>';
+		printf(
+			'<label class="cd-package-choice"><input type="radio" name="cd_listing_package_id" value="0" data-cd-package-input %1$s /> %2$s</label>',
+			checked( $current_id, 0, false ),
+			esc_html__( 'No package', 'city-directory' )
+		);
+		echo '</div>';
+		$status = $row ? ' ' . sprintf( /* translators: %s: status label, e.g. "Set by admin" */ __( 'Status: %s.', 'city-directory' ), CD_Subscriptions::status_label( $row['status'] ) ) : '';
+		echo '<p class="description">' . esc_html( __( 'Gives this listing that package\'s fields, badges and featured placement. Choosing a paid package here charges no one; it\'s for comping a business or setting up listings you add or import.', 'city-directory' ) . $status ) . '</p>';
 	}
 
 	public static function save_listing_package_metabox( $post_id ) {
@@ -173,8 +187,6 @@ class CD_Packages {
 		$description      = sanitize_textarea_field( wp_unslash( $_POST['description'] ?? '' ) );
 		$price_cents      = max( 0, (int) round( (float) ( $_POST['price'] ?? 0 ) * 100 ) );
 		$billing_interval = in_array( $_POST['billing_interval'] ?? '', array( 'month', 'year' ), true ) ? $_POST['billing_interval'] : '';
-		$max_categories   = max( 0, (int) ( $_POST['max_categories'] ?? 0 ) );
-		$max_photos       = max( 0, (int) ( $_POST['max_photos'] ?? 0 ) );
 		$badge_term_ids   = wp_json_encode( array_map( 'absint', (array) ( $_POST['badges'] ?? array() ) ) );
 		$active           = ! empty( $_POST['active'] ) ? 1 : 0;
 		$sort_order       = max( 0, (int) ( $_POST['sort_order'] ?? 0 ) );
@@ -193,7 +205,9 @@ class CD_Packages {
 		global $wpdb;
 		$existing = $id ? self::get( $id ) : null;
 
-		$data = compact( 'name', 'description', 'price_cents', 'billing_interval', 'max_categories', 'max_photos', 'badge_term_ids', 'active', 'sort_order' );
+		// max_categories/max_photos stay in the table but are no longer used (Phase 39): categories
+		// are unlimited, and the photo limit is set on each type's Additional Images field.
+		$data = compact( 'name', 'description', 'price_cents', 'billing_interval', 'badge_term_ids', 'active', 'sort_order' );
 		$data['updated_at'] = current_time( 'mysql' );
 
 		$stripe_result = self::sync_to_stripe( $existing, $data );

@@ -237,9 +237,44 @@ class CD_Custom_Fields {
 		$sql  .= ' ORDER BY sort_order ASC, id ASC';
 		$rows  = $wpdb->get_results( $sql, ARRAY_A );
 		foreach ( $rows as &$row ) {
-			$row['options'] = $row['options'] ? json_decode( $row['options'], true ) : array();
+			$row['options']     = $row['options'] ? json_decode( $row['options'], true ) : array();
+			$row['package_ids'] = self::decode_package_ids( $row['package_ids'] ?? null );
 		}
 		return $rows ?: array();
+	}
+
+	/** null = shown for every package; otherwise the package IDs it's shown for. */
+	protected static function decode_package_ids( $raw ) {
+		if ( null === $raw || '' === $raw ) {
+			return null;
+		}
+		$ids = json_decode( (string) $raw, true );
+		return is_array( $ids ) ? array_map( 'intval', $ids ) : null;
+	}
+
+	/**
+	 * Whether a field is on the form for a package. No package (0) means "not restricted by a
+	 * package" (an admin-added listing, or one that never had one), so every field applies.
+	 */
+	public static function in_package( array $field, $package_id ) {
+		if ( ! $package_id || ! isset( $field['package_ids'] ) || null === $field['package_ids'] ) {
+			return true;
+		}
+		return in_array( (int) $package_id, $field['package_ids'], true );
+	}
+
+	/** A type's fields that are on the form for a package (see in_package()). */
+	public static function for_package( $post_type, $package_id ) {
+		return array_values( array_filter( self::for_type( $post_type ), static fn( $f ) => self::in_package( $f, $package_id ) ) );
+	}
+
+	/**
+	 * The fields a listing shows right now: those its current package includes. A listing that
+	 * moves to a package without a field keeps the value stored, just not shown, so moving back
+	 * brings it back.
+	 */
+	public static function for_listing( $listing_id ) {
+		return self::for_package( get_post_type( $listing_id ), CD_Packages::current_id_for_listing( $listing_id ) );
 	}
 
 	/**
@@ -407,6 +442,9 @@ class CD_Custom_Fields {
 		if ( array_key_exists( 'sort_order', $changes ) ) {
 			$data['sort_order'] = max( 0, (int) $changes['sort_order'] );
 		}
+		if ( array_key_exists( 'package_ids', $changes ) ) {
+			$data['package_ids'] = is_array( $changes['package_ids'] ) ? wp_json_encode( array_values( array_unique( array_map( 'intval', $changes['package_ids'] ) ) ) ) : null;
+		}
 		return false !== $wpdb->update( self::table_name(), $data, array( 'id' => (int) $id ) );
 	}
 
@@ -478,6 +516,15 @@ class CD_Custom_Fields {
 
 		CD_Directory_Types::save_core_field_labels( $post_type, (array) wp_unslash( $_POST['core_labels'] ?? array() ) );
 
+		$offered = array_map( 'intval', wp_list_pluck( CD_Packages::for_type( $post_type, false ), 'id' ) );
+		CD_Directory_Types::save_form_settings(
+			$post_type,
+			array(
+				'gallery_max'      => (int) ( $_POST['gallery_max'] ?? 10 ),
+				'gallery_packages' => self::posted_package_ids( $_POST['gallery_packages'] ?? null, $offered ),
+			)
+		);
+
 		$position = 0;
 		foreach ( (array) wp_unslash( $_POST['fields'] ?? array() ) as $id => $posted ) {
 			$field = self::get( (int) $id );
@@ -494,12 +541,27 @@ class CD_Custom_Fields {
 					'is_searchable' => ! empty( $posted['is_searchable'] ),
 					'options'       => '' !== trim( $options_raw ) ? preg_split( '/\r\n|\r|\n/', $options_raw ) : array(),
 					'sort_order'    => $position++,
+					'package_ids'   => self::posted_package_ids( $posted['packages'] ?? null, $offered ),
 				)
 			);
 		}
 
 		wp_safe_redirect( self::editor_url( $post_type, array( 'saved' => 1 ) ) );
 		exit;
+	}
+
+	/**
+	 * A field's ticked "Show for packages" boxes as stored: null when every package the type
+	 * offers is ticked (so packages added later include it too), otherwise the ticked IDs. The
+	 * editor always posts the list (a hidden 0 keeps it present when nothing is ticked); with no
+	 * packages at all nothing is posted and the field stays on every package.
+	 */
+	protected static function posted_package_ids( $posted, array $offered ) {
+		if ( null === $posted || ! $offered ) {
+			return null;
+		}
+		$ticked = array_values( array_intersect( $offered, array_map( 'intval', (array) $posted ) ) );
+		return array_diff( $offered, $ticked ) ? $ticked : null;
 	}
 
 
@@ -588,7 +650,7 @@ class CD_Custom_Fields {
 					'<input type="file" id="%1$s" name="%2$s"%3$s%4$s />',
 					esc_attr( $id ),
 					esc_attr( $name ),
-					'image' === $field['field_type'] ? ' accept="image/*"' : '',
+					'image' === $field['field_type'] ? ' accept="image/jpeg,image/png,image/webp" data-cd-image-role="image"' : '',
 					$attachment_id ? '' : $required
 				);
 				break;
@@ -649,29 +711,33 @@ class CD_Custom_Fields {
 	}
 
 	/**
-	 * The one shared way a form prints a field: its label (with a * when required) and input —
-	 * or, for a Section Heading, just the heading. Used by the submission form, the front-end
-	 * edit form and the admin metabox.
+	 * The one shared way a form prints a custom field: a label-left / input-right row (see
+	 * CD_Listing_Form::open_row()) with the help text under the input, or, for a Section Heading,
+	 * a full-width heading. Used by the submission form, the front-end edit form and the admin
+	 * edit screen. Each row carries the packages it's shown for, so choosing a package shows or
+	 * hides it (city-directory-listing-form.js).
 	 *
-	 * @param bool $front_end Required attributes and help text are only added on the front end.
+	 * @param bool $front_end Required attributes are only added on the front end (an admin can
+	 *                        save an unfinished listing).
 	 */
 	public static function render_form_row( array $field, $value, $front_end = true ) {
+		$packages = $field['package_ids'] ?? null;
 		if ( 'fieldset' === $field['field_type'] ) {
-			echo '<h4 class="cd-form-section-heading">' . esc_html( $field['label'] ) . '</h4>';
-			if ( ! empty( $field['help_text'] ) ) {
-				echo '<p class="description cd-field-help">' . esc_html( $field['help_text'] ) . '</p>';
-			}
+			CD_Listing_Form::section_heading( $field['label'], $field['help_text'] ?? '', $packages );
 			return;
 		}
-		$is_group = in_array( $field['field_type'], array( 'radio', 'multiselect', 'hours' ), true );
-		printf(
-			'<%1$s class="cd-field-label"%2$s>%3$s%4$s</%1$s>',
-			$is_group ? 'span' : 'label',
-			$is_group ? '' : ' for="cd_field_' . esc_attr( $field['field_key'] ) . '"',
-			esc_html( $field['label'] ),
-			! empty( $field['is_required'] ) ? ' <span class="cd-required">*</span>' : ''
+		$is_group = in_array( $field['field_type'], array( 'radio', 'multiselect', 'hours', 'checkbox' ), true );
+		CD_Listing_Form::open_row(
+			$field['label'],
+			array(
+				'for'      => $is_group ? '' : 'cd_field_' . $field['field_key'],
+				'required' => ! empty( $field['is_required'] ),
+				'packages' => $packages,
+				'class'    => 'cd-form-row-' . $field['field_type'],
+			)
 		);
-		self::render_field_input( $field, $value, array( 'required' => $front_end, 'help' => true ) );
+		self::render_field_input( $field, $value, array( 'required' => $front_end, 'help' => false, 'role' => 'image' ) );
+		CD_Listing_Form::close_row( $field['help_text'] ?? '' );
 	}
 
 	protected static function render_hours_input( $name, $value ) {
@@ -705,9 +771,12 @@ class CD_Custom_Fields {
 	 *
 	 * @return array{field_key: mixed}
 	 */
-	public static function sanitize_submitted( $post_type ) {
+	public static function sanitize_submitted( $post_type, $package_id = 0 ) {
 		$values = array();
-		foreach ( self::for_type( $post_type ) as $field ) {
+		// Only the fields the chosen package includes: a field the package leaves out isn't on the
+		// form, so it's neither read (a hand-built POST can't fill it) nor blanked (its stored value
+		// stays, in case the listing moves back to a package that has it).
+		foreach ( self::for_package( $post_type, $package_id ) as $field ) {
 			$key  = $field['field_key'];
 			$name = 'cd_field_' . $key;
 
@@ -744,36 +813,38 @@ class CD_Custom_Fields {
 	/**
 	 * Saves File/Image fields for a listing that now exists: a new upload replaces the stored
 	 * attachment, a ticked "Remove" clears it. Called right after CD_DB::save_details() by the
-	 * submission form, the front-end edit form and the admin metabox. The attachment is created
-	 * through media_handle_upload(), so the site's allowed file types and size limit apply; an
-	 * Image field additionally rejects anything that isn't an image.
+	 * submission form, the front-end edit form and the admin edit screen. Image fields go through
+	 * CD_Images (size cap, scaled to 1920px); File fields through media_handle_upload(), so the
+	 * site's allowed file types and upload limit apply.
+	 *
+	 * @return string[] Error messages for uploads that weren't stored.
 	 */
-	public static function handle_uploads( $post_id, $post_type ) {
+	public static function handle_uploads( $post_id, $post_type, $package_id = 0 ) {
 		global $wpdb;
-		$fields = array_filter( self::for_type( $post_type ), static fn( $f ) => in_array( $f['field_type'], self::UPLOAD_TYPES, true ) );
+		$fields = array_filter( self::for_package( $post_type, $package_id ), static fn( $f ) => in_array( $f['field_type'], self::UPLOAD_TYPES, true ) );
 		if ( ! $fields ) {
-			return;
+			return array();
 		}
 		require_once ABSPATH . 'wp-admin/includes/image.php';
 		require_once ABSPATH . 'wp-admin/includes/file.php';
 		require_once ABSPATH . 'wp-admin/includes/media.php';
 
-		$table = CD_DB::table_name( $post_type );
+		$table  = CD_DB::table_name( $post_type );
+		$errors = array();
 		foreach ( $fields as $field ) {
 			$name = 'cd_field_' . $field['field_key'];
 			$set  = null;
 			if ( ! empty( $_POST[ $name . '_remove' ] ) ) {
 				$set = array( 'value' => null );
 			}
-			if ( ! empty( $_FILES[ $name ]['name'] ) && UPLOAD_ERR_OK === (int) ( $_FILES[ $name ]['error'] ?? UPLOAD_ERR_NO_FILE ) ) {
-				if ( 'image' === $field['field_type'] ) {
-					$check = wp_check_filetype_and_ext( $_FILES[ $name ]['tmp_name'], $_FILES[ $name ]['name'] );
-					if ( empty( $check['type'] ) || 0 !== strpos( $check['type'], 'image/' ) ) {
-						continue;
-					}
-				}
-				$attachment_id = media_handle_upload( $name, $post_id );
-				if ( ! is_wp_error( $attachment_id ) ) {
+			if ( ! empty( $_FILES[ $name ]['name'] ) ) {
+				$attachment_id = 'image' === $field['field_type']
+					? CD_Images::upload( $name, $post_id, 'image' )
+					: media_handle_upload( $name, $post_id );
+				if ( is_wp_error( $attachment_id ) ) {
+					/* translators: 1: field label, 2: error message */
+					$errors[] = sprintf( __( '%1$s: %2$s', 'city-directory' ), $field['label'], $attachment_id->get_error_message() );
+				} else {
 					$set = array( 'value' => (int) $attachment_id );
 				}
 			}
@@ -781,6 +852,7 @@ class CD_Custom_Fields {
 				$wpdb->update( $table, array( $field['field_key'] => $set['value'] ), array( 'listing_id' => (int) $post_id ) );
 			}
 		}
+		return $errors;
 	}
 
 	/**
@@ -789,9 +861,9 @@ class CD_Custom_Fields {
 	 *
 	 * @return string[]
 	 */
-	public static function missing_required( $post_type, array $details = array() ) {
+	public static function missing_required( $post_type, array $details = array(), $package_id = 0 ) {
 		$missing = array();
-		foreach ( self::for_type( $post_type ) as $field ) {
+		foreach ( self::for_package( $post_type, $package_id ) as $field ) {
 			if ( empty( $field['is_required'] ) || ! self::has_value( $field['field_type'] ) ) {
 				continue;
 			}

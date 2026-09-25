@@ -1,0 +1,361 @@
+/*
+ * The add/edit listing form (Phase 39), shared by the front-end submission and edit forms and the
+ * admin edit screen's "{Type} Information" box: GeoDirectory-style rows, label on the left and the
+ * input on the right with help text under it, stacking on narrow screens. Everything is scoped to
+ * .cd-listing-form-fields so a theme (Divi included) or wp-admin's own styles can't reshape it,
+ * and so it doesn't leak onto anything else.
+ */
+.cd-listing-form-fields {
+	--cd-form-border: #dcdcde;
+	--cd-form-muted: #646970;
+	--cd-form-accent: var(--cd-primary-color, #185fa5);
+	width: 100%;
+	box-sizing: border-box;
+}
+.cd-listing-form-fields *,
+.cd-listing-form-fields *::before,
+.cd-listing-form-fields *::after {
+	box-sizing: border-box;
+}
+
+.cd-listing-form-fields .cd-form-row {
+	display: grid;
+	grid-template-columns: minmax(140px, 25%) 1fr;
+	gap: 6px 24px;
+	align-items: start;
+	padding: 12px 0;
+	margin: 0;
+}
+.cd-listing-form-fields .cd-form-row[hidden],
+.cd-listing-form-fields .cd-form-section[hidden] {
+	display: none;
+}
+.cd-listing-form-fields .cd-form-label {
+	padding-top: 9px;
+	font-weight: 600;
+	line-height: 1.4;
+}
+.cd-listing-form-fields .cd-form-label label,
+.cd-listing-form-fields .cd-form-label-text {
+	display: inline;
+	margin: 0;
+	font-weight: 600;
+}
+.cd-listing-form-fields .cd-form-input {
+	min-width: 0;
+}
+.cd-listing-form-fields .cd-required {
+	color: #d63638;
+}
+
+.cd-listing-form-fields input[type="text"],
+.cd-listing-form-fields input[type="email"],
+.cd-listing-form-fields input[type="url"],
+.cd-listing-form-fields input[type="tel"],
+.cd-listing-form-fields input[type="number"],
+.cd-listing-form-fields input[type="date"],
+.cd-listing-form-fields input[type="time"],
+.cd-listing-form-fields select,
+.cd-listing-form-fields textarea {
+	display: block;
+	width: 100%;
+	max-width: none;
+	min-height: 40px;
+	margin: 0;
+	padding: 8px 12px;
+	border: 1px solid var(--cd-form-border);
+	border-radius: 4px;
+	background: #fff;
+	color: #1d2327;
+	font-size: 15px;
+	line-height: 1.4;
+	box-shadow: none;
+}
+.cd-listing-form-fields textarea {
+	min-height: 120px;
+}
+.cd-listing-form-fields input:focus,
+.cd-listing-form-fields select:focus,
+.cd-listing-form-fields textarea:focus {
+	border-color: var(--cd-form-accent);
+	outline: 2px solid transparent;
+	box-shadow: 0 0 0 1px var(--cd-form-accent);
+}
+.cd-listing-form-fields input[type="checkbox"],
+.cd-listing-form-fields input[type="radio"] {
+	width: auto;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	flex: 0 0 auto;
+}
+.cd-listing-form-fields input[type="file"] {
+	width: 100%;
+	padding: 6px 0;
+	border: 0;
+	font-size: 14px;
+}
+
+.cd-listing-form-fields .cd-field-help,
+.cd-listing-form-fields .description {
+	margin: 6px 0 0;
+	color: var(--cd-form-muted);
+	font-size: 13px;
+	font-style: normal;
+	line-height: 1.45;
+}
+
+/* Section headings (Location, Images, and the Custom Fields editor's Section Heading fields). */
+.cd-listing-form-fields .cd-form-section {
+	margin: 20px 0 4px;
+	padding-bottom: 6px;
+	border-bottom: 1px solid var(--cd-form-border);
+}
+.cd-listing-form-fields .cd-form-section-heading {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	font-size: 1.25em;
+	line-height: 1.3;
+}
+
+/* Choice lists: radios, checkboxes, categories. */
+.cd-listing-form-fields .cd-choice-group {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 18px;
+	margin: 0;
+	padding-top: 8px;
+}
+.cd-listing-form-fields .cd-choice {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	font-weight: normal;
+	line-height: 1.4;
+	cursor: pointer;
+}
+.cd-listing-form-fields .cd-form-row-checkbox .cd-form-input,
+.cd-listing-form-fields .cd-form-row-checkbox .cd-form-input > label {
+	padding-top: 6px;
+}
+.cd-listing-form-fields .cd-category-checklist {
+	max-height: 260px;
+	overflow: auto;
+	padding: 8px 12px;
+	border: 1px solid var(--cd-form-border);
+	border-radius: 4px;
+	background: #fff;
+}
+.cd-listing-form-fields .cd-category-checklist ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.cd-listing-form-fields .cd-category-checklist li {
+	margin: 4px 0;
+	padding: 0;
+	list-style: none;
+}
+.cd-listing-form-fields .cd-category-checklist .cd-category-children {
+	margin-left: 24px;
+}
+
+/* Package choice. */
+.cd-listing-form-fields .cd-package-choices {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding-top: 6px;
+}
+.cd-listing-form-fields .cd-package-choice {
+	display: block;
+	margin: 0;
+	padding: 10px 12px 10px 36px;
+	position: relative;
+	border: 1px solid var(--cd-form-border);
+	border-radius: 6px;
+	font-weight: normal;
+	cursor: pointer;
+}
+.cd-listing-form-fields .cd-package-choice input[type="radio"] {
+	position: absolute;
+	left: 12px;
+	top: 13px;
+}
+.cd-listing-form-fields .cd-package-choice:has(input:checked) {
+	border-color: var(--cd-form-accent);
+	box-shadow: 0 0 0 1px var(--cd-form-accent);
+}
+.cd-listing-form-fields .cd-package-price {
+	color: var(--cd-form-muted);
+}
+.cd-listing-form-fields .cd-package-description {
+	display: block;
+	margin-top: 2px;
+	color: var(--cd-form-muted);
+	font-size: 13px;
+}
+
+/* Business hours. */
+.cd-listing-form-fields .cd-hours-field {
+	display: grid;
+	gap: 6px;
+}
+.cd-listing-form-fields .cd-hours-row {
+	display: grid;
+	grid-template-columns: 110px 1fr;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+}
+.cd-listing-form-fields .cd-hours-row label {
+	margin: 0;
+	font-weight: normal;
+}
+
+/* Map pin. */
+.cd-listing-form-fields .cd-pin-map {
+	width: 100%;
+	height: 360px;
+	margin: 4px 0 8px;
+	border: 1px solid var(--cd-form-border);
+	border-radius: 6px;
+	background: #eef1f4;
+}
+.cd-listing-form-fields .cd-set-on-map {
+	display: inline-block;
+	width: auto;
+	padding: 8px 16px;
+	border: 0;
+	border-radius: 4px;
+	background: var(--cd-form-accent);
+	color: #fff;
+	font-size: 14px;
+	line-height: 1.4;
+	cursor: pointer;
+}
+.cd-listing-form-fields .cd-pin-map-message {
+	margin: 6px 0 0;
+	color: #b32d2e;
+	font-size: 13px;
+}
+
+/* Images. */
+.cd-listing-form-fields .cd-upload-current {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	margin-bottom: 8px;
+}
+.cd-listing-form-fields .cd-upload-current img,
+.cd-listing-form-fields .cd-featured-current img {
+	max-width: 100%;
+	height: auto;
+	border-radius: 4px;
+}
+.cd-listing-form-fields .cd-featured-current img {
+	max-height: 180px;
+	width: auto;
+}
+.cd-listing-form-fields .cd-gallery-current {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin: 0 0 8px;
+	padding: 0;
+	list-style: none;
+}
+.cd-listing-form-fields .cd-gallery-current-item {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	margin: 0;
+	padding: 4px;
+	list-style: none;
+	border: 1px solid var(--cd-form-border);
+	border-radius: 4px;
+	background: #fff;
+	font-size: 12px;
+}
+.cd-listing-form-fields .cd-gallery-sortable .cd-gallery-current-item {
+	cursor: move;
+}
+.cd-listing-form-fields .cd-gallery-current-item img {
+	width: 72px;
+	height: 72px;
+	object-fit: cover;
+	border-radius: 3px;
+}
+.cd-listing-form-fields .cd-upload-preview {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 6px;
+}
+.cd-listing-form-fields .cd-upload-preview img {
+	width: 72px;
+	height: 72px;
+	object-fit: cover;
+	border-radius: 3px;
+}
+.cd-listing-form-fields .cd-image-message {
+	margin: 6px 0 0;
+	font-size: 13px;
+	color: var(--cd-form-muted);
+}
+.cd-listing-form-fields .cd-image-message.cd-image-error {
+	color: #b32d2e;
+	font-weight: 600;
+}
+
+/* Admin sidebar image boxes: a package without Additional Images keeps the box, with a note. */
+.cd-image-box .cd-package-excluded-note {
+	display: none;
+}
+.cd-image-box.cd-package-excluded > *:not(.cd-package-excluded-note) {
+	display: none;
+}
+.cd-image-box.cd-package-excluded .cd-package-excluded-note {
+	display: block;
+}
+.cd-image-box .cd-gallery-current-item img {
+	width: 64px;
+	height: 64px;
+}
+
+.cd-listing-form .cd-form-actions {
+	padding: 16px 0 0;
+	margin-left: calc(25% + 24px);
+}
+
+/* The admin "{Type} Information" box: tighter to match wp-admin. */
+#cd_listing_details .inside {
+	margin: 0;
+	padding: 0 16px 12px;
+}
+#cd_listing_details .cd-form-row {
+	border-bottom: 1px solid #f0f0f1;
+}
+#cd_listing_details .cd-form-row-map {
+	border-bottom: 0;
+}
+
+@media (max-width: 782px) {
+	.cd-listing-form-fields .cd-form-row {
+		grid-template-columns: 1fr;
+		gap: 6px;
+	}
+	.cd-listing-form-fields .cd-form-label {
+		padding-top: 0;
+	}
+	.cd-listing-form .cd-form-actions {
+		margin-left: 0;
+	}
+	.cd-listing-form-fields .cd-pin-map {
+		height: 280px;
+	}
+}

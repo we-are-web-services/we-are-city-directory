@@ -31,7 +31,8 @@ class CD_Claims {
 		add_action( 'admin_post_cd_approve_claim', array( __CLASS__, 'handle_approve' ) );
 		add_action( 'admin_post_cd_reject_claim', array( __CLASS__, 'handle_reject' ) );
 		add_action( 'template_redirect', array( __CLASS__, 'handle_front_end_requests' ) );
-		add_action( 'add_meta_boxes', array( __CLASS__, 'add_claimable_metabox' ) );
+		// The "can be claimed" checkbox is a row in the admin "{Type} Information" box
+		// (templates/listing-form-fields.php calls render_claimable_metabox()); saved here.
 		add_action( 'save_post', array( __CLASS__, 'save_claimable_metabox' ) );
 	}
 
@@ -54,17 +55,6 @@ class CD_Claims {
 	public static function has_no_business_owner( WP_Post $post ) {
 		$author_id = (int) $post->post_author;
 		return 0 === $author_id || user_can( $author_id, 'manage_options' );
-	}
-
-	public static function add_claimable_metabox( $post_type ) {
-		if ( ! CD_Directory_Types::is_registered( $post_type ) || ! current_user_can( 'manage_options' ) ) {
-			return;
-		}
-		$post = get_post();
-		if ( $post && ! self::has_no_business_owner( $post ) ) {
-			return; // Already owned by a business — nothing to claim.
-		}
-		add_meta_box( 'cd_listing_claiming', __( 'Claiming', 'city-directory' ), array( __CLASS__, 'render_claimable_metabox' ), $post_type, 'side', 'default' );
 	}
 
 	public static function render_claimable_metabox( $post ) {
@@ -98,7 +88,7 @@ class CD_Claims {
 		return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table_name() . ' WHERE id = %d', $id ), ARRAY_A );
 	}
 
-	public static function get_by_listing_and_user( $listing_id, $user_id, array $statuses = null ) {
+	public static function get_by_listing_and_user( $listing_id, $user_id, ?array $statuses = null ) {
 		global $wpdb;
 		$sql  = 'SELECT * FROM ' . self::table_name() . ' WHERE listing_id = %d AND user_id = %d';
 		$args = array( $listing_id, $user_id );

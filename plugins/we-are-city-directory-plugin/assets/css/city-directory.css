@@ -433,6 +433,11 @@
 	gap: 10px;
 	max-width: 600px;
 }
+/* The add/edit listing forms use the wider label-left rows of city-directory-listing-form.css. */
+.cd-submission-form.cd-listing-form {
+	max-width: 1100px;
+	gap: 0;
+}
 .cd-submission-form fieldset {
 	border: 1px solid #e2e2e2;
 	border-radius: 6px;

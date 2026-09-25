@@ -67,23 +67,13 @@ class CD_Assets {
 		// loading — it must execute first, so it's declared as cd-google-maps's dependency
 		// rather than the other way around (loading order here is what makes the callback safe).
 		wp_enqueue_script( 'cd-map', CD_PLUGIN_URL . 'assets/js/city-directory-map.js', array( 'cd-marker-clusterer' ), CD_VERSION, true );
-		wp_localize_script(
-			'cd-map',
-			'cdSettings',
-			array(
-				'restUrl'       => esc_url_raw( rest_url( 'city-directory/v1/listings' ) ),
-				'restBase'      => esc_url_raw( rest_url( 'city-directory/v1/' ) ),
-				'restNonce'     => wp_create_nonce( 'wp_rest' ),
-				'defaultRadius' => (int) get_option( 'cd_default_search_radius_km', 25 ),
-				'hasApiKey'     => (bool) CD_Geocoding::api_key(),
-				'clusterColorSmall'  => get_option( 'cd_cluster_color_small', '#1a73e8' ),
-				'clusterColorMedium' => get_option( 'cd_cluster_color_medium', '#f9ab00' ),
-				'clusterColorLarge'  => get_option( 'cd_cluster_color_large', '#ea4335' ),
-				'clusterRadius'      => (int) get_option( 'cd_cluster_radius', 60 ),
-			)
-		);
+		wp_localize_script( 'cd-map', 'cdSettings', self::map_settings() );
 
 		self::enqueue_google_maps_script();
+
+		if ( self::has_shortcode( 'cd_submit_listing' ) && empty( $_GET['cd_checkout'] ) ) {
+			self::enqueue_listing_form_scripts( false );
+		}
 
 		if ( self::has_shortcode( 'cd_submit_listing' ) && ! empty( $_GET['cd_checkout'] ) ) {
 			wp_enqueue_script( 'stripe-js', 'https://js.stripe.com/v3/', array(), null, true );
@@ -121,6 +111,54 @@ class CD_Assets {
 			wp_enqueue_script( 'cd-recaptcha', CD_PLUGIN_URL . 'assets/js/city-directory-recaptcha.js', array( 'cd-recaptcha-api' ), CD_VERSION, true );
 			wp_localize_script( 'cd-recaptcha', 'cdRecaptcha', array( 'siteKey' => CD_Recaptcha::site_key() ) );
 		}
+	}
+
+	/** The cdSettings object city-directory-map.js reads, front end and admin alike. */
+	public static function map_settings() {
+		return array(
+			'restUrl'            => esc_url_raw( rest_url( 'city-directory/v1/listings' ) ),
+			'restBase'           => esc_url_raw( rest_url( 'city-directory/v1/' ) ),
+			'restNonce'          => wp_create_nonce( 'wp_rest' ),
+			'defaultRadius'      => (int) get_option( 'cd_default_search_radius_km', 25 ),
+			'hasApiKey'          => (bool) CD_Geocoding::api_key(),
+			'clusterColorSmall'  => get_option( 'cd_cluster_color_small', '#1a73e8' ),
+			'clusterColorMedium' => get_option( 'cd_cluster_color_medium', '#f9ab00' ),
+			'clusterColorLarge'  => get_option( 'cd_cluster_color_large', '#ea4335' ),
+			'clusterRadius'      => (int) get_option( 'cd_cluster_radius', 60 ),
+		);
+	}
+
+	/**
+	 * The add/edit listing form's own stylesheet and script (package-dependent rows, image checks
+	 * and in-browser resizing, the map pin), for the front-end submission/edit forms and the admin
+	 * edit screen. On the admin screen it also loads the map script and Google Maps, which the
+	 * front end already loads for these pages in maybe_enqueue().
+	 */
+	public static function enqueue_listing_form_scripts( $admin ) {
+		wp_enqueue_style( 'cd-listing-form', CD_PLUGIN_URL . 'assets/css/city-directory-listing-form.css', array(), CD_VERSION );
+		if ( $admin ) {
+			wp_enqueue_script( 'cd-map', CD_PLUGIN_URL . 'assets/js/city-directory-map.js', array(), CD_VERSION, true );
+			wp_localize_script( 'cd-map', 'cdSettings', self::map_settings() );
+			self::enqueue_google_maps_script();
+		}
+		wp_enqueue_script(
+			'cd-listing-form',
+			CD_PLUGIN_URL . 'assets/js/city-directory-listing-form.js',
+			$admin ? array( 'jquery', 'jquery-ui-sortable' ) : array(),
+			CD_VERSION,
+			true
+		);
+		wp_localize_script(
+			'cd-listing-form',
+			'cdListingForm',
+			array(
+				'images' => CD_Images::script_rules(),
+				'map'    => array(
+					'noAddress' => __( 'Enter the address above first, or drag the pin.', 'city-directory' ),
+					'notFound'  => __( 'That address couldn\'t be found on the map. Drag the pin to the right spot, or type the latitude and longitude.', 'city-directory' ),
+				),
+			)
+		);
 	}
 
 	/**

@@ -1,0 +1,422 @@
+/* global google, cdListingForm, jQuery */
+/**
+ * The add/edit listing form (front-end submission and edit forms, and the admin edit screen):
+ *
+ * 1. Package-dependent fields — rows marked data-cd-packages="1,3" only show while one of those
+ *    packages is chosen; hidden rows' inputs are disabled so they're neither submitted nor
+ *    required. The server applies the same rule (CD_Custom_Fields::for_package()).
+ * 2. Images — checks each chosen image before upload (image type, landscape and minimum size for
+ *    the featured image, how many additional images fit) and scales anything over 1920px down in
+ *    the browser, so phone photos fit under the size limit. The server checks everything again.
+ * 3. The map pin — "Set Address on Map" finds the typed address, the pin can be dragged, and
+ *    Latitude/Longitude follow it (and move it when typed into).
+ */
+(function () {
+	'use strict';
+
+	var rules = (window.cdListingForm && window.cdListingForm.images) || {};
+	var messages = rules.messages || {};
+	var mapMessages = (window.cdListingForm && window.cdListingForm.map) || {};
+
+	// ── 1. Package-dependent fields ───────────────────────────────────────────────────────
+
+	function currentPackage() {
+		var inputs = document.querySelectorAll('[data-cd-package-input]');
+		for (var i = 0; i < inputs.length; i++) {
+			if (inputs[i].type !== 'radio' || inputs[i].checked) {
+				return String(inputs[i].value || '');
+			}
+		}
+		return '';
+	}
+
+	function setControlsEnabled(container, enabled) {
+		container.querySelectorAll('input, select, textarea, button').forEach(function (control) {
+			if (!enabled) {
+				if (!control.disabled) {
+					control.dataset.cdPackageDisabled = '1';
+					control.disabled = true;
+				}
+			} else if (control.dataset.cdPackageDisabled) {
+				delete control.dataset.cdPackageDisabled;
+				control.disabled = false;
+			}
+		});
+	}
+
+	function applyPackage() {
+		if (!document.querySelector('[data-cd-package-input]')) {
+			return; // No package choice on this form (the front-end edit form prints only its package's fields).
+		}
+		var pkg = currentPackage();
+		document.querySelectorAll('[data-cd-packages]').forEach(function (el) {
+			var allowed = el.getAttribute('data-cd-packages').split(',').filter(Boolean);
+			var show = !pkg || pkg === '0' || allowed.indexOf(pkg) !== -1;
+			if (el.classList.contains('cd-image-box')) {
+				el.classList.toggle('cd-package-excluded', !show); // Admin sidebar box: keep the box, show a note.
+			} else {
+				el.hidden = !show;
+			}
+			setControlsEnabled(el, show);
+		});
+	}
+
+	// ── 2. Images ─────────────────────────────────────────────────────────────────────────
+
+	function loadImage(file) {
+		return new Promise(function (resolve, reject) {
+			var url = URL.createObjectURL(file);
+			var img = new Image();
+			img.onload = function () {
+				resolve({ img: img, url: url, width: img.naturalWidth, height: img.naturalHeight });
+			};
+			img.onerror = function () {
+				URL.revokeObjectURL(url);
+				reject(new Error('decode'));
+			};
+			img.src = url;
+		});
+	}
+
+	function toBlob(canvas, type, quality) {
+		return new Promise(function (resolve) {
+			canvas.toBlob(resolve, type, quality);
+		});
+	}
+
+	/**
+	 * Scales an image down to fit rules.maxDimension (and re-encodes it) when it's too big in
+	 * either pixels or bytes. PNGs stay PNG for Image Upload fields (logos can be transparent);
+	 * featured and additional images become JPEG, which is far smaller for photos.
+	 */
+	function shrink(file, loaded, role) {
+		var maxDim = rules.maxDimension || 1920;
+		var longest = Math.max(loaded.width, loaded.height);
+		if (longest <= maxDim && file.size <= rules.maxBytes) {
+			return Promise.resolve(file);
+		}
+		var scale = Math.min(1, maxDim / longest);
+		var canvas = document.createElement('canvas');
+		canvas.width = Math.round(loaded.width * scale);
+		canvas.height = Math.round(loaded.height * scale);
+		var ctx = canvas.getContext('2d');
+		var keepPng = file.type === 'image/png' && role === 'image';
+		var type = keepPng ? 'image/png' : (file.type === 'image/webp' ? 'image/webp' : 'image/jpeg');
+		if (type === 'image/jpeg') {
+			ctx.fillStyle = '#fff'; // Transparent areas become white rather than black.
+			ctx.fillRect(0, 0, canvas.width, canvas.height);
+		}
+		ctx.drawImage(loaded.img, 0, 0, canvas.width, canvas.height);
+		return toBlob(canvas, type, 0.85).then(function (blob) {
+			if (blob && blob.size > rules.maxBytes && type !== 'image/png') {
+				return toBlob(canvas, type, 0.7);
+			}
+			return blob;
+		}).then(function (blob) {
+			if (!blob) {
+				return file;
+			}
+			var ext = type === 'image/png' ? '.png' : (type === 'image/webp' ? '.webp' : '.jpg');
+			var name = file.name.replace(/\.[^.]+$/, '') + ext;
+			return new File([blob], name, { type: type, lastModified: Date.now() });
+		});
+	}
+
+	function messageEl(input) {
+		var el = input.parentNode.querySelector('.cd-image-message');
+		if (!el) {
+			el = document.createElement('p');
+			el.className = 'cd-image-message';
+			el.setAttribute('role', 'status');
+			input.insertAdjacentElement('afterend', el);
+		}
+		return el;
+	}
+
+	function previewEl(input) {
+		var el = input.parentNode.querySelector('.cd-upload-preview');
+		if (!el) {
+			el = document.createElement('div');
+			el.className = 'cd-upload-preview';
+			messageEl(input).insertAdjacentElement('afterend', el);
+		}
+		return el;
+	}
+
+	function showMessage(input, text, isError) {
+		var el = messageEl(input);
+		el.textContent = text || '';
+		el.hidden = !text;
+		el.classList.toggle('cd-image-error', !!isError);
+	}
+
+	function setBusy(input, busy) {
+		var form = input.form;
+		if (!form) {
+			return;
+		}
+		form.dataset.cdBusy = busy ? '1' : '';
+		form.querySelectorAll('[type="submit"]').forEach(function (btn) {
+			btn.disabled = busy;
+		});
+	}
+
+	function remainingGallerySlots(input) {
+		var max = parseInt(input.getAttribute('data-cd-max'), 10) || 0;
+		var existing = parseInt(input.getAttribute('data-cd-existing'), 10) || 0;
+		var scope = input.closest('.cd-form-input, .cd-image-box') || document;
+		var removed = scope.querySelectorAll('input[name="cd_gallery_remove[]"]:checked').length;
+		return Math.max(0, max - (existing - removed));
+	}
+
+	function reject(input, text) {
+		input.value = '';
+		previewEl(input).innerHTML = '';
+		showMessage(input, text, true);
+	}
+
+	function handleImageInput(input) {
+		var role = input.getAttribute('data-cd-image-role');
+		var files = Array.prototype.slice.call(input.files || []);
+		previewEl(input).innerHTML = '';
+		showMessage(input, '');
+		if (!files.length) {
+			return;
+		}
+
+		if (role === 'gallery') {
+			var room = remainingGallerySlots(input);
+			if (files.length > room) {
+				reject(input, (messages.tooMany || '').replace('%d', room));
+				return;
+			}
+		}
+
+		showMessage(input, messages.resizing);
+		setBusy(input, true);
+
+		var results = [];
+		var chain = Promise.resolve();
+		files.forEach(function (file) {
+			chain = chain.then(function () {
+				if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) {
+					throw new Error(messages.notImage);
+				}
+				return loadImage(file).then(function (loaded) {
+					if (role === 'featured') {
+						if (loaded.width <= loaded.height) {
+							URL.revokeObjectURL(loaded.url);
+							throw new Error(messages.portrait);
+						}
+						if (loaded.width < rules.minWidth || loaded.height < rules.minHeight) {
+							URL.revokeObjectURL(loaded.url);
+							throw new Error(messages.tooSmall);
+						}
+					}
+					var shrunk = file.type === 'image/gif' ? Promise.resolve(file) : shrink(file, loaded, role);
+					return shrunk.then(function (out) {
+						if (out.size > rules.maxBytes) {
+							URL.revokeObjectURL(loaded.url);
+							throw new Error(messages.tooBig);
+						}
+						results.push({ file: out, url: loaded.url });
+					});
+				}, function (err) {
+					if (err && err.message && err.message !== 'decode') {
+						throw err;
+					}
+					throw new Error(messages.notImage);
+				});
+			});
+		});
+
+		chain.then(function () {
+			if (window.DataTransfer) {
+				try {
+					var dt = new DataTransfer();
+					results.forEach(function (r) { dt.items.add(r.file); });
+					input.files = dt.files;
+				} catch (e) {
+					// Older browsers can't replace the chosen files; the originals upload and the server resizes them.
+				}
+			}
+			var preview = previewEl(input);
+			results.forEach(function (r) {
+				var img = document.createElement('img');
+				img.src = r.url;
+				img.alt = '';
+				preview.appendChild(img);
+			});
+			showMessage(input, '');
+		}).catch(function (err) {
+			results.forEach(function (r) { URL.revokeObjectURL(r.url); });
+			reject(input, err && err.message ? err.message : messages.notImage);
+		}).then(function () {
+			setBusy(input, false);
+		});
+	}
+
+	// ── 3. The map pin ────────────────────────────────────────────────────────────────────
+
+	function formFor(el) {
+		return el.closest('form') || document;
+	}
+
+	function setCoords(scope, lat, lng) {
+		var latInput = scope.querySelector('.cd-lat-input');
+		var lngInput = scope.querySelector('.cd-lng-input');
+		if (latInput) {
+			latInput.value = Number(lat).toFixed(7);
+		}
+		if (lngInput) {
+			lngInput.value = Number(lng).toFixed(7);
+		}
+	}
+
+	function pinMessage(scope, text) {
+		var el = scope.querySelector('.cd-pin-map-message');
+		if (el) {
+			el.textContent = text || '';
+			el.hidden = !text;
+		}
+	}
+
+	function addressFrom(scope) {
+		return ['.cd-address-line1-input', '.cd-city-input', '.cd-region-input', '.cd-postal-input', '.cd-country-input']
+			.map(function (sel) {
+				var input = scope.querySelector(sel);
+				return input ? input.value.trim() : '';
+			})
+			.filter(Boolean)
+			.join(', ');
+	}
+
+	function initPinMap(mapEl) {
+		if (mapEl.dataset.cdReady) {
+			return;
+		}
+		mapEl.dataset.cdReady = '1';
+
+		var scope = formFor(mapEl);
+		var lat = parseFloat(mapEl.getAttribute('data-lat'));
+		var lng = parseFloat(mapEl.getAttribute('data-lng'));
+		var hasPin = !isNaN(lat) && !isNaN(lng);
+		var center = hasPin ? { lat: lat, lng: lng } : { lat: 39.5, lng: -98.35 };
+
+		var map = new google.maps.Map(mapEl, {
+			center: center,
+			zoom: hasPin ? 16 : 4,
+			mapTypeControl: true,
+			streetViewControl: false,
+			gestureHandling: 'cooperative'
+		});
+		var marker = new google.maps.Marker({ map: map, position: center, draggable: true, visible: hasPin });
+		var geocoder = google.maps.Geocoder ? new google.maps.Geocoder() : null;
+
+		function placePin(position, zoom) {
+			marker.setPosition(position);
+			marker.setVisible(true);
+			map.panTo(position);
+			if (zoom) {
+				map.setZoom(zoom);
+			}
+		}
+
+		marker.addListener('dragend', function () {
+			var pos = marker.getPosition();
+			setCoords(scope, pos.lat(), pos.lng());
+			pinMessage(scope, '');
+		});
+
+		// Start on the directory's own city when there's no pin yet.
+		var centerAddress = mapEl.getAttribute('data-center-address');
+		if (!hasPin && centerAddress && geocoder) {
+			geocoder.geocode({ address: centerAddress }, function (res, status) {
+				if (status === 'OK' && res[0] && !marker.getVisible()) {
+					map.setCenter(res[0].geometry.location);
+					map.setZoom(12);
+				}
+			});
+		}
+
+		var button = scope.querySelector('.cd-set-on-map');
+		if (button) {
+			button.addEventListener('click', function () {
+				var address = addressFrom(scope);
+				if (!address || !geocoder) {
+					pinMessage(scope, mapMessages.noAddress);
+					return;
+				}
+				geocoder.geocode({ address: address }, function (res, status) {
+					if (status === 'OK' && res[0]) {
+						var loc = res[0].geometry.location;
+						placePin(loc, 16);
+						setCoords(scope, loc.lat(), loc.lng());
+						pinMessage(scope, '');
+					} else {
+						// Drop the pin in the middle of the map so it can be dragged into place.
+						placePin(map.getCenter());
+						pinMessage(scope, mapMessages.notFound);
+					}
+				});
+			});
+		}
+
+		scope.addEventListener('cd:place-picked', function (e) {
+			placePin({ lat: e.detail.lat, lng: e.detail.lng }, 16);
+			setCoords(scope, e.detail.lat, e.detail.lng);
+			pinMessage(scope, '');
+		});
+
+		['.cd-lat-input', '.cd-lng-input'].forEach(function (sel) {
+			var input = scope.querySelector(sel);
+			if (!input) {
+				return;
+			}
+			input.addEventListener('change', function () {
+				var la = parseFloat(scope.querySelector('.cd-lat-input').value);
+				var ln = parseFloat(scope.querySelector('.cd-lng-input').value);
+				if (!isNaN(la) && !isNaN(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180) {
+					placePin({ lat: la, lng: ln }, 16);
+				}
+			});
+		});
+	}
+
+	/** Called by the Maps script's load callback (cdInitMap in city-directory-map.js). */
+	window.cdInitPinMaps = function () {
+		if (!(window.google && google.maps && google.maps.Map)) {
+			return;
+		}
+		document.querySelectorAll('.cd-pin-map').forEach(initPinMap);
+	};
+
+	// ── Wiring ────────────────────────────────────────────────────────────────────────────
+
+	document.addEventListener('DOMContentLoaded', function () {
+		document.querySelectorAll('[data-cd-package-input]').forEach(function (input) {
+			input.addEventListener('change', applyPackage);
+		});
+		applyPackage();
+
+		document.querySelectorAll('input[type="file"][data-cd-image-role]').forEach(function (input) {
+			input.addEventListener('change', function () {
+				handleImageInput(input);
+			});
+		});
+
+		document.querySelectorAll('form').forEach(function (form) {
+			form.addEventListener('submit', function (e) {
+				if (form.dataset.cdBusy) {
+					e.preventDefault();
+				}
+			});
+		});
+
+		if (window.jQuery && jQuery.fn.sortable) {
+			jQuery('.cd-gallery-sortable').sortable({ items: '> li', tolerance: 'pointer' });
+		}
+
+		window.cdInitPinMaps(); // In case the Maps script finished loading first.
+	});
+})();
