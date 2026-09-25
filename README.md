@@ -2420,6 +2420,27 @@ actual browser password manager with a saved login (headless Chromium has none t
 Chrome/Safari/Firefox and each manager honor these attributes is based on their documented behavior.
 The save guard and page-open cleanup are the backstop either way.
 
+## Phase 35 — Star Ratings & Reviews Off by Default (done)
+
+Owner request: "Enable star ratings & reviews across the directory" (Settings → Reviews & Ratings)
+should start unchecked. The default for `cd_reviews_enabled` changed from 1 to 0 in all three places
+that define it: `CD_Reviews::enabled()`, its `register_setting()` default, and the Settings
+checkbox. A site that has already saved its Settings keeps whatever value it saved (the Settings
+page stores this option on every save), so this only changes what a new site starts with. No other
+code needed changing: every place that shows ratings already checks `CD_Reviews::enabled()` — the
+listing page's stars and review form, listing cards, the `[cd_listing_rating]` tag/block, and the
+"Highest Rated" sort option in the search form, the Listings block and the Divi module — and
+`CD_Reviews::validate()` rejects a review sent directly while it's off.
+
+`CD_VERSION` 0.31.0 → 0.32.0. No schema change.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install, over real HTTP**, with the option
+deleted to match a new site: a listing page showed no stars and no review form, the Settings
+checkbox rendered unchecked, the search form offered no "Highest Rated" sort, and a review POSTed
+straight to `wp-comments-post.php` got a 403. With the option set to 1: stars and the review form
+appeared and "Highest Rated" was offered. With it explicitly saved as 0: `enabled()` returned false.
+`php -l` clean.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on

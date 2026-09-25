@@ -29,8 +29,12 @@ class CD_Reviews {
 		add_action( 'deleted_comment', array( __CLASS__, 'recalculate_from_comment' ), 10, 2 );
 	}
 
+	/**
+	 * Off unless turned on in Settings → Reviews & Ratings (owner decision, 2026-09-25 — it used
+	 * to default on). A site that has already saved its Settings keeps whatever it saved.
+	 */
 	public static function enabled() {
-		return (bool) get_option( 'cd_reviews_enabled', 1 );
+		return (bool) get_option( 'cd_reviews_enabled', 0 );
 	}
 
 	public static function comments_template( $template ) {
