@@ -146,7 +146,7 @@ class CD_Admin_Settings {
 		register_setting( self::OPTION_GROUP, 'cd_cluster_radius', array( 'sanitize_callback' => 'absint', 'default' => 60 ) );
 		register_setting( self::OPTION_GROUP, 'cd_results_per_page', array( 'sanitize_callback' => 'absint', 'default' => 20 ) );
 		register_setting( self::OPTION_GROUP, 'cd_require_moderation', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
-		register_setting( self::OPTION_GROUP, 'cd_reviews_enabled', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
+		register_setting( self::OPTION_GROUP, 'cd_reviews_enabled', array( 'sanitize_callback' => 'absint', 'default' => 0 ) );
 		register_setting( self::OPTION_GROUP, 'cd_claims_require_admin_review', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
 		register_setting( self::OPTION_GROUP, 'cd_terms_page_id', array( 'sanitize_callback' => 'absint', 'default' => 0 ) );
 		register_setting( self::OPTION_GROUP, 'cd_contact_enabled', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
@@ -519,7 +519,7 @@ class CD_Admin_Settings {
 		printf(
 			'<label><input type="checkbox" name="cd_reviews_enabled" value="1" %s /> %s</label>
 			<p class="description">%s</p>',
-			checked( 1, (int) get_option( 'cd_reviews_enabled', 1 ), false ),
+			checked( 1, (int) get_option( 'cd_reviews_enabled', 0 ), false ),
 			esc_html__( 'Enable star ratings & reviews across the directory', 'city-directory' ),
 			esc_html__( 'When off, the review form and existing reviews are hidden on every listing, and new review submissions are rejected even if sent directly. To close reviews on just one listing instead, use that listing\'s own Discussion setting in the editor.', 'city-directory' )
 		);
