@@ -58,7 +58,7 @@ class CD_Submission_Form {
 
 		$categories    = get_terms( array( 'taxonomy' => CD_Directory_Types::category_tax( $post_type ), 'hide_empty' => false ) );
 		$custom_fields = CD_Custom_Fields::for_type( $post_type );
-		$packages      = CD_Packages::all( true );
+		$packages      = CD_Packages::for_type( $post_type );
 		$message       = null;
 
 		if ( isset( $_GET['cd_submitted'] ) ) {
@@ -156,7 +156,9 @@ class CD_Submission_Form {
 		$package_id = (int) ( $_POST['cd_package'] ?? 0 );
 		$package    = $package_id ? CD_Packages::get( $package_id ) : null;
 
-		if ( '' === $title || ! $package || ! $package['active'] ) {
+		// Only a package this type actually offers (Directory Type → Packages) — a hand-built POST
+		// can't pick one that isn't on the form.
+		if ( '' === $title || ! $package || ! $package['active'] || ! CD_Packages::is_offered_for_type( $package_id, $post_type ) ) {
 			wp_safe_redirect( add_query_arg( 'cd_submitted', '0', wp_get_referer() ) );
 			exit;
 		}

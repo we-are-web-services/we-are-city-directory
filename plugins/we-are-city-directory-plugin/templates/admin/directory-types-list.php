@@ -143,6 +143,39 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<p class="description"><?php esc_html_e( 'Needs a Facebook Page ID and Page Access Token in Settings → City Directory. A listing only ever posts once, the moment it\'s first published. Listings from the CSV and Google Places imports are never auto-posted.', 'city-directory' ); ?></p>
 				</td>
 			</tr>
+			<?php
+			$cd_all_packages = CD_Packages::all();
+			$cd_offered      = $editing ? CD_Packages::ids_for_type( $editing['post_type'] ) : null; // null = all
+			?>
+			<tr>
+				<th><?php esc_html_e( 'Packages', 'city-directory' ); ?></th>
+				<td>
+					<?php if ( ! $cd_all_packages ) : ?>
+						<p class="description">
+							<?php
+							printf(
+								/* translators: %s: link to the Packages screen */
+								wp_kses( __( 'No packages yet. <a href="%s">Create packages</a> first, then choose which ones this type offers.', 'city-directory' ), array( 'a' => array( 'href' => array() ) ) ),
+								esc_url( admin_url( 'admin.php?page=' . CD_Packages::PAGE_SLUG ) )
+							);
+							?>
+						</p>
+					<?php else : ?>
+						<input type="hidden" name="cd_packages_submitted" value="1" />
+						<?php foreach ( $cd_all_packages as $cd_package ) : ?>
+							<label style="display:block">
+								<input type="checkbox" name="package_ids[]" value="<?php echo esc_attr( $cd_package['id'] ); ?>" <?php checked( null === $cd_offered || in_array( (int) $cd_package['id'], $cd_offered, true ) ); ?> />
+								<?php echo esc_html( $cd_package['name'] ); ?>
+								<span class="description">
+									— <?php echo esc_html( CD_Packages::is_free( $cd_package ) ? __( 'Free', 'city-directory' ) : '$' . number_format_i18n( $cd_package['price_cents'] / 100, 2 ) . '/' . ( 'year' === $cd_package['billing_interval'] ? __( 'yr', 'city-directory' ) : __( 'mo', 'city-directory' ) ) ); ?>
+									<?php echo $cd_package['active'] ? '' : esc_html__( '(inactive)', 'city-directory' ); ?>
+								</span>
+							</label>
+						<?php endforeach; ?>
+						<p class="description"><?php esc_html_e( 'Which packages people can choose when submitting this type. With every box ticked, packages you create later are offered here automatically too.', 'city-directory' ); ?></p>
+					<?php endif; ?>
+				</td>
+			</tr>
 			<?php $pages = get_pages( array( 'sort_column' => 'post_title' ) ); ?>
 			<tr>
 				<th><label for="archive_page_id"><?php esc_html_e( 'Custom Archive Page', 'city-directory' ); ?></label></th>

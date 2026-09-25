@@ -4,7 +4,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 /** @var WP_Post[] $listings */
 
-$paid_packages     = array_filter( CD_Packages::all( true ), static fn( $p ) => ! CD_Packages::is_free( $p ) );
 $submission_page   = CD_Submission_Form::find_submission_page_url();
 ?>
 <div class="cd-my-subscriptions">
@@ -19,6 +18,8 @@ $submission_page   = CD_Submission_Form::find_submission_page_url();
 		// listing that's since been claimed may never have gone through the package flow at
 		// all, and should still show up here with at least an Edit link.
 		$sub_row = CD_Subscriptions::get_by_listing( $listing->ID );
+		// Upgrade / change-plan choices are this listing's own type's paid packages only.
+		$paid_packages = array_filter( CD_Packages::for_type( $listing->post_type ), static fn( $p ) => ! CD_Packages::is_free( $p ) );
 		$package = $sub_row ? CD_Packages::get( $sub_row['package_id'] ) : null;
 		$is_paid = $package && ! CD_Packages::is_free( $package );
 		?>

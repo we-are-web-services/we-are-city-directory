@@ -2498,6 +2498,60 @@ Import / Export and Import from Google Places both pre-select a type from `?cd_t
 of all 9 City Directory admin menu pages found none showing "Cannot load" or a permissions error.
 No JavaScript errors. `php -l` clean.
 
+## Phase 37 — Packages Chosen per Directory Type, and an Admin "Package" Box on Listings (done)
+
+Owner question: shouldn't creating a directory type include choosing its packages? Until now
+packages (Phase 3) weren't tied to types at all: one shared list, every active package offered on
+every type's submission form, so Events and business Listings always offered the same packages
+(GeoDirectory ties each package to one post type). A related gap: an admin had no way to set a
+listing's package in wp-admin, so listings added by hand or imported never had one.
+
+**Per-type packages** (owner chose "pick on the type"):
+- New `package_ids` column on the directory types table (`CD_DB_VERSION` 15 → 16): `NULL` means
+  "every package, including ones created later", otherwise a JSON list of package IDs. Existing
+  types start as `NULL`, so nothing changes until a type is narrowed.
+- **Directory Type form → Packages**: one checkbox per package (name, price, "(inactive)" note),
+  all ticked for a new type. Saving with every box ticked stores `NULL`; anything narrower stores the
+  exact list. With no packages yet, it links to the Packages screen instead.
+- `CD_Packages::ids_for_type()`, `for_type()` and `is_offered_for_type()` are used wherever a package
+  is offered or accepted: the submission form's choices (`[cd_submit_listing]`) and its server-side
+  check (a hand-built POST choosing another type's package is rejected like any invalid package), the
+  My Listings dashboard's Upgrade and Change Plan choices (now computed per listing, from that
+  listing's own type), and the REST routes behind them (`preview_upgrade`, `begin_upgrade_route`,
+  and `CD_Subscriptions::change_package()`).
+
+**Admin "Package" box** (owner said yes) on every listing's edit screen, for admins:
+- A dropdown of that type's packages plus "— No package —". A package the type no longer offers is
+  still listed if the listing already has it, so saving never silently drops it.
+- `CD_Subscriptions::assign_by_admin()`: a free package is stored as an ordinary `free`
+  subscription, so the owner can still self-upgrade later; a paid package gets the new **`manual`
+  status, "Set by admin"**: the package's photo limit, badges and featured placement apply
+  (`sync_listing_columns()` treats `manual` as active), and nobody is charged. Checkout treats it as
+  nothing to pay. "No package" removes the subscription row and clears the package's badges and
+  featured flag.
+- **Read-only when Stripe is billing the listing** (`is_billed_by_stripe()`: a Stripe subscription
+  in `incomplete`/`active`/`past_due`), so billing and perks can't drift apart; those change only
+  through the owner's Change Plan or Cancel. Its save handler also refuses a package the type doesn't
+  offer, and runs after the Listing Details save (priority 20) so the details row exists.
+
+`CD_VERSION` 0.33.1 → 0.34.0, `CD_DB_VERSION` 15 → 16.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install.** The upgrade added `package_ids` and
+left both types offering every package (`NULL`). With two packages, Basic (free) and Premium
+($25/mo, a badge, 10 photos), in a real browser (Playwright + headless Chromium): the Events type form
+listed both, ticked; unticking Premium and saving reloaded as Basic only (stored `[id]`); ticking
+both again reloaded all ticked. Logged in as a business user, the Events submission form offered only
+Basic while the Listings form offered both. A hand-built Premium submission for an Event, run
+through the real `handle_submission()`, redirected with `cd_submitted=0` and created nothing. Admin
+Package box (via `render_…`/`save_…` with a real nonce): a Listing offered No package / Basic /
+Premium; setting Premium gave "Premium / Set by admin", its badge and a 10-photo limit; Basic gave
+"Basic / Free" with the badge removed; No package removed it all. An Event offered only Basic, and
+forcing Premium onto it was refused. A listing with an active Stripe subscription showed the
+read-only "Billed through Stripe…" text and ignored an admin change. The block editor's edit screen
+rendered the Package box with no JavaScript errors. `php -l` clean on every changed file.
+**Not verified**: the My Listings dashboard's per-type Upgrade/Change Plan lists and the Stripe REST
+checks in a browser, since they need real Stripe keys (code-traced only; same gap as Phase 3).
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on
