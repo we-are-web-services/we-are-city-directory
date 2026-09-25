@@ -100,7 +100,6 @@ class CD_Import_Export {
 			array( 'key' => 'country', 'label' => __( 'Country', 'city-directory' ) ),
 			array( 'key' => 'category', 'label' => __( 'Categories (comma-separated)', 'city-directory' ) ),
 			array( 'key' => 'tags', 'label' => __( 'Tags (comma-separated)', 'city-directory' ) ),
-			array( 'key' => 'allow_external_links', 'label' => __( 'Allow Others to Link to This Listing', 'city-directory' ) ),
 			array( 'key' => 'private_address', 'label' => __( 'Private Address (hide from map/public address)', 'city-directory' ) ),
 		);
 
@@ -476,11 +475,6 @@ class CD_Import_Export {
 			'postal_code'   => sanitize_text_field( $values['postal_code'] ?? '' ),
 			'country'       => sanitize_text_field( $values['country'] ?? '' ),
 		);
-
-		if ( array_key_exists( 'allow_external_links', $values ) ) {
-			$normalized = strtolower( trim( (string) $values['allow_external_links'] ) );
-			$fields['allow_external_links'] = in_array( $normalized, array( '1', 'yes', 'true', 'y' ), true ) ? 1 : 0;
-		}
 
 		if ( array_key_exists( 'private_address', $values ) ) {
 			$normalized = strtolower( trim( (string) $values['private_address'] ) );

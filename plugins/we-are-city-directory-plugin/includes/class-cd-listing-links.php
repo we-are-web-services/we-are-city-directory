@@ -4,12 +4,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Lets any listing be linked to any other listing — same type or different, no request queue.
- * The rule: you can link your own listing to (a) another listing you also own, or (b) any
- * listing sitewide whose owner has turned on "allow others to link to me"
- * (`allow_external_links`, a real column on every type's own details table — see
- * CD_DB::base_columns_sql()). Either side of an existing link can remove it at any time,
- * regardless of who created it or whether "allow others to link" is still on.
+ * Links listings to each other — same type or different, no request queue. The rule: a user
+ * can only link listings they own to each other (a business linking its own events, say). An
+ * admin can link any listings. Either side of an existing link can remove it at any time,
+ * regardless of who created it.
+ *
+ * Until Phase 41 an owner could also tick "allow others to link to me"
+ * (`allow_external_links`, still a column on every type's details table but no longer read or
+ * shown), letting other users link their listings to it. Links made that way are kept.
  *
  * One row per link, not two — listing_id_a/b are always stored smaller-id-first (see link())
  * so the same pair can never be stored twice depending on which side initiated it, and a link
@@ -75,19 +77,15 @@ class CD_Listing_Links {
 	}
 
 	/**
-	 * Can $user_id link one of their own listings to $target_id? True if they own it outright,
-	 * if its owner has opted it into external linking, or if they can manage it anyway.
+	 * Can $user_id link one of their listings to $target_id? Only if they own the target too, or
+	 * are an admin.
 	 */
 	public static function can_link_to( $target_id, $user_id ) {
 		$post = get_post( $target_id );
 		if ( ! $post || ! CD_Directory_Types::is_registered( $post->post_type ) ) {
 			return false;
 		}
-		if ( self::can_manage( $target_id, $user_id ) ) {
-			return true;
-		}
-		$details = CD_DB::get_details( $target_id, $post->post_type );
-		return ! empty( $details['allow_external_links'] );
+		return self::can_manage( $target_id, $user_id );
 	}
 
 	protected static function normalize_pair( $a, $b ) {
@@ -129,8 +127,8 @@ class CD_Listing_Links {
 
 	/**
 	 * Either side of a link can remove it — deliberately not restricted to whoever created it,
-	 * so a listing owner can always disassociate themselves from an unwanted link even if they
-	 * still want "allow others to link to me" turned on generally.
+	 * so a listing owner can always disassociate themselves from an unwanted link (including one
+	 * made before Phase 41, when other users could link to listings that allowed it).
 	 *
 	 * @return true|WP_Error
 	 */
@@ -240,7 +238,7 @@ class CD_Listing_Links {
 				AND p.ID NOT IN ({$placeholders})";
 			$args  = array_merge( array( $type['post_type'] ), $already );
 			if ( ! $is_admin ) {
-				$sql   .= ' AND ( p.post_author = %d OR d.allow_external_links = 1 )';
+				$sql   .= ' AND p.post_author = %d';
 				$args[] = $user_id;
 			}
 			if ( '' !== $search ) {

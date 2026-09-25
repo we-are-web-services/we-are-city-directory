@@ -2932,6 +2932,42 @@ that's never been saved since. `CD_VERSION` 0.37.0 → 0.37.1.
 
 `php -l` was clean.
 
+## Phase 41 — Users Can Only Link Their Own Listings (done)
+
+Owner request: stop letting users link to other people's listings, and remove the "Allow other
+users to link their own listings/events to this one" option. Only allow linking between a user's
+own listings.
+
+- **The rule** (`CD_Listing_Links::can_link_to()`): a user can link one of their listings only to
+  another listing they own. The owner's opt-in (`allow_external_links`) is no longer read. The link
+  search (`search_linkable()`) returns only the user's own published listings, and the link route
+  refuses anything else with a 403.
+- **Admins** can still link any listings, since they manage the whole directory. For example, an
+  event an admin posts can be linked to a business.
+- **The checkbox is gone** from the Linked Listings row on the front-end edit form and the admin
+  screen, and so is its save. Its CSV export/import column ("Allow Others to Link to This
+  Listing") is gone too. An old CSV with that column still imports; the column is just left
+  unmatched. The database column stays but is unused.
+- **Existing links are kept**, including ones made under the old opt-in. Either side can still
+  remove a link at any time.
+- The Linked Listings help text for users now says "Only listings you own can be linked," and the
+  search box says "Search your listings and events…".
+
+`CD_VERSION` 0.37.1 → 0.38.0.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install.** Setup: two listings owned by the
+business user, and one owned by a second subscriber with the old opt-in turned on in the database.
+An 8-check browser run (Playwright + headless Chromium, through the real REST routes the link
+picker uses) passed in full:
+- The edit form had no checkbox and showed the new help text.
+- The user's link search returned only their own listing, not the opted-in one.
+- Linking to the other owner's listing got a 403 ("That listing isn't available to link to"), while
+  linking the user's two listings worked.
+- As admin, search found the other owner's listing and linking it worked.
+- The business user could still remove that link from their side.
+
+`php -l` was clean on every changed file.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on
