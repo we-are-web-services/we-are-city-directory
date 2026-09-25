@@ -62,7 +62,10 @@ class CD_Import_Export {
 	public static function render_page() {
 		self::cleanup_stale_uploads();
 		$types              = CD_Directory_Types::all( false );
-		$current_post_type  = sanitize_key( $_GET['post_type'] ?? '' );
+		// ?cd_type=, not ?post_type=: since each directory type became its own top-level admin
+		// menu (Phase 30), WordPress treats a post_type in an admin.php?page= URL as "this page
+		// lives under that type's menu", can't find it there, and stops with "Cannot load …".
+		$current_post_type  = sanitize_key( $_GET['cd_type'] ?? '' );
 		if ( '' === $current_post_type || ! CD_Directory_Types::get( $current_post_type ) ) {
 			$current_post_type = $types ? $types[0]['post_type'] : '';
 		}

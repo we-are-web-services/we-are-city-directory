@@ -2194,7 +2194,9 @@ give every directory type its own top-level sidebar menu with its chosen icon.
   location pin. WordPress treats any other `menu_icon` value as an image URL, so a typo would have
   shown a broken image in the sidebar now that the icon is actually displayed.
 
-`CD_VERSION` 0.26.0 → 0.27.0. No schema change.
+`CD_VERSION` 0.26.0 → 0.27.0. No schema change. **Regression found later, fixed in Phase 36.1:**
+this change broke the Custom Fields page ("Cannot load city-directory-fields.") because it was
+opened with `&post_type=` in its URL; see Phase 36.1.
 
 **Verified in a real browser** (Playwright + headless Chromium, fresh WordPress 6.8.3 on SQLite, with
 Listings set to `dashicons-store` and Events to `dashicons-tickets-alt`): both are top-level sidebar
@@ -2466,6 +2468,35 @@ separate search box; typing "Ber" in it showed city suggestions under it; ArrowD
 at all: the same single box, and typing "Goliad" with TX chosen saved normally. No JavaScript errors
 either way. `php -l` and `node --check` clean. **Not verified**: real Google suggestions (needs a
 key; same gap as Phase 27).
+
+## Phase 36.1 — Fix "Cannot load city-directory-fields." (a Phase 30 regression) (done)
+
+Owner report: opening a directory type's **Custom Fields** showed WordPress's "Cannot load
+city-directory-fields." error. Reproduced for every type, not only newly created ones.
+
+**Cause, introduced by Phase 30:** the Custom Fields page (a sub-page of the "City Directory" menu)
+was opened as `admin.php?page=city-directory-fields&post_type=cd_listing`. WordPress reads a
+`post_type` in an admin URL as "the current post type" and, now that every directory type has its
+own top-level menu, looks for the page under *that type's* menu instead of City Directory's. It
+isn't registered there, so WordPress stops with "Cannot load …". Before Phase 30 the types weren't
+top-level menus, so that lookup never came into play.
+
+**Fix:** these admin pages now use their own URL parameter, `cd_type`, which WordPress doesn't
+interpret: the Custom Fields page (its type dropdown, its links from the Directory Types list, and
+its after-save / after-delete redirects) plus the Import / Export and Import from Google Places
+pages, which read the same parameter to pre-select a type. POST forms that still send
+`post_type` (to `admin-post.php` or the REST routes) weren't affected and are unchanged.
+
+`CD_VERSION` 0.33.0 → 0.33.1. No schema change.
+
+**Verified in a real browser** (Playwright + headless Chromium, WordPress 6.8.3 SQLite test install
+with Listings, Events and a new "Restaurants" type). The bug reproduced first (all three types'
+Custom Fields links showed "Cannot load city-directory-fields."). After the fix: all three links
+open the page with the right type selected; the type dropdown switches to Restaurants; adding a
+"Cuisine" field shows "Field added." with the field listed, and deleting it shows "Field deleted.";
+Import / Export and Import from Google Places both pre-select a type from `?cd_type=`; and a sweep
+of all 9 City Directory admin menu pages found none showing "Cannot load" or a permissions error.
+No JavaScript errors. `php -l` clean.
 
 ## Not yet built (later phases)
 
