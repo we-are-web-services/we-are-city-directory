@@ -39,9 +39,11 @@ against the two mirror repos — they're "publish" targets, synced from here (cu
 contents copied over, version bumped, pushed) when a change is ready to go live, not automatically
 on every commit. See README.md's "Multi-city deployment model" and Phase 23 for the full mechanism,
 including exactly what could and couldn't be verified without a real GitHub access token.
-All three live under the **`we-are-web-services`** GitHub organization (moved from the owner's
-personal `tigred24` account, 2026-09-25) — every URL in code/docs should use that org, never
-`tigred24`.
+All three live under the **`we-are-web-services`** GitHub account (moved from the owner's other
+`tigred24` account, 2026-09-25) — every URL in code/docs should use `we-are-web-services`, never
+`tigred24`. Note `we-are-web-services` is a **personal account, not an organization** (confirmed
+via the GitHub API, 2026-09-25; earlier notes wrongly called it an org). A fine-grained update
+token just has to be created while signed in as that account.
 
 **Syncing a mirror** (what "publish" actually means): in a clone of the mirror, delete everything
 at its root except `.git`, `README.md`, and `.gitignore` (each mirror keeps its own short copies of

@@ -27,6 +27,7 @@ class CD_Dynamic_Tags {
 		add_shortcode( 'cd_listing_field', array( __CLASS__, 'tag_field' ) );
 		add_shortcode( 'cd_listing_fields', array( __CLASS__, 'tag_fields' ) );
 		add_shortcode( 'cd_listing_claim', array( __CLASS__, 'tag_claim' ) );
+		add_shortcode( 'cd_listing_contact', array( __CLASS__, 'tag_contact' ) );
 		add_shortcode( 'cd_listing_event_details', array( __CLASS__, 'tag_event_details' ) );
 		add_shortcode( 'cd_listing_linked', array( __CLASS__, 'tag_linked' ) );
 	}
@@ -185,6 +186,11 @@ class CD_Dynamic_Tags {
 	public static function tag_claim() {
 		$listing = self::current_listing();
 		return $listing ? CD_Claims::render_claim_box( $listing ) : '';
+	}
+
+	public static function tag_contact() {
+		$listing = self::current_listing();
+		return $listing ? CD_Contact::render_box( $listing ) : '';
 	}
 
 	public static function tag_event_details() {

@@ -4,8 +4,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Lets a listing with no real owner (post_author = 0 — an admin-created listing nobody's
- * claimed yet, or a guest's free submission) be claimed by a real account. A claim always
+ * Lets a listing with no real business owner be claimed by a real account: one with no owner at
+ * all (post_author = 0), or one owned by an admin (anything an admin adds in wp-admin or imports
+ * via CSV / Google Places) whose "This {type} can be claimed" box is checked. That box defaults to
+ * checked, so admin-created and imported listings are claimable unless the admin unchecks it (e.g.
+ * for their own business). See is_claimable().
+ * A claim always
  * goes through email confirmation first (CD_Email_Verification — the same click also verifies
  * the account if it wasn't already), then either sits in the admin's review queue or
  * auto-approves immediately, depending on the "require admin review" setting.
@@ -13,6 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 class CD_Claims {
 
 	const PAGE_SLUG = 'city-directory-claims';
+
+	/** Post meta: '0' when an admin has unchecked "This {type} can be claimed"; absent or '1' = claimable. */
+	const CLAIMABLE_META = '_cd_claimable';
 
 	public static function table_name() {
 		global $wpdb;
@@ -24,10 +31,67 @@ class CD_Claims {
 		add_action( 'admin_post_cd_approve_claim', array( __CLASS__, 'handle_approve' ) );
 		add_action( 'admin_post_cd_reject_claim', array( __CLASS__, 'handle_reject' ) );
 		add_action( 'template_redirect', array( __CLASS__, 'handle_front_end_requests' ) );
+		add_action( 'add_meta_boxes', array( __CLASS__, 'add_claimable_metabox' ) );
+		add_action( 'save_post', array( __CLASS__, 'save_claimable_metabox' ) );
 	}
 
+	/**
+	 * True when the listing has no real business owner yet: nobody owns it, or an admin does. In
+	 * both cases the per-listing "can be claimed" box decides, and it defaults to on. A listing
+	 * owned by anyone else (a business that submitted it, or whose claim was approved) is never
+	 * claimable.
+	 */
 	public static function is_claimable( $post ) {
-		return $post instanceof WP_Post && 0 === (int) $post->post_author;
+		if ( ! $post instanceof WP_Post || ! self::has_no_business_owner( $post ) ) {
+			return false;
+		}
+		return '0' !== get_post_meta( $post->ID, self::CLAIMABLE_META, true );
+	}
+
+	/**
+	 * No owner at all, or owned by an admin — the listings the "can be claimed" box applies to.
+	 */
+	public static function has_no_business_owner( WP_Post $post ) {
+		$author_id = (int) $post->post_author;
+		return 0 === $author_id || user_can( $author_id, 'manage_options' );
+	}
+
+	public static function add_claimable_metabox( $post_type ) {
+		if ( ! CD_Directory_Types::is_registered( $post_type ) || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$post = get_post();
+		if ( $post && ! self::has_no_business_owner( $post ) ) {
+			return; // Already owned by a business — nothing to claim.
+		}
+		add_meta_box( 'cd_listing_claiming', __( 'Claiming', 'city-directory' ), array( __CLASS__, 'render_claimable_metabox' ), $post_type, 'side', 'default' );
+	}
+
+	public static function render_claimable_metabox( $post ) {
+		$type     = CD_Directory_Types::get( $post->post_type );
+		$singular = $type ? $type['name_singular'] : __( 'Listing', 'city-directory' );
+		wp_nonce_field( 'cd_save_claimable', 'cd_claimable_nonce' );
+		printf(
+			'<label><input type="checkbox" name="cd_claimable" value="1" %1$s /> %2$s</label><p class="description">%3$s</p>',
+			checked( '0' !== get_post_meta( $post->ID, self::CLAIMABLE_META, true ), true, false ),
+			/* translators: %s: directory type singular name, e.g. "Listing", "Event" */
+			esc_html( sprintf( __( 'This %s can be claimed', 'city-directory' ), $singular ) ),
+			esc_html( sprintf(
+				/* translators: %s: directory type singular name, lowercased */
+				__( 'Shows a "Claim" button so the business can take over this %s. Uncheck it for one you own yourself.', 'city-directory' ),
+				strtolower( $singular )
+			) )
+		);
+	}
+
+	public static function save_claimable_metabox( $post_id ) {
+		if ( ! isset( $_POST['cd_claimable_nonce'] ) || ! wp_verify_nonce( $_POST['cd_claimable_nonce'], 'cd_save_claimable' ) ) {
+			return;
+		}
+		if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		update_post_meta( $post_id, self::CLAIMABLE_META, empty( $_POST['cd_claimable'] ) ? '0' : '1' );
 	}
 
 	public static function get( $id ) {

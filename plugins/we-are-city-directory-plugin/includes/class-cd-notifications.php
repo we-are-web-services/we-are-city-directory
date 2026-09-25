@@ -311,6 +311,11 @@ class CD_Notifications {
 		if ( ! $author_id || (int) $comment->user_id === $author_id ) {
 			return;
 		}
+		// Still claimable = owned by an admin (or nobody) standing in for the business, who
+		// already got the admin copy of this review email.
+		if ( CD_Claims::is_claimable( $post ) ) {
+			return;
+		}
 		self::send_to_user(
 			$author_id,
 			sprintf( __( 'New review on your listing: %s', 'city-directory' ), self::listing_title( $post ) ),

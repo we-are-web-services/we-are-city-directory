@@ -16,6 +16,7 @@ const tagOptions = [
 	{ label: 'One Custom Field', value: 'field' },
 	{ label: 'All Custom Fields', value: 'fields' },
 	{ label: 'Claim This Listing', value: 'claim' },
+	{ label: 'Contact Form', value: 'contact' },
 	{ label: 'Event Details', value: 'event_details' },
 	{ label: 'Linked Listings', value: 'linked' },
 ];
