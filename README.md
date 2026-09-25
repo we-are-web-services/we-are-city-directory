@@ -1237,6 +1237,10 @@ zoom.
 
 ## Phase 17 — Private Address (done)
 
+> **Changed in Phase 43:** private-address listings are now left out of "near me" / radius
+> searches entirely (the distance figure, and even the ranking, could be used to narrow down where
+> the listing is). The rest of this phase still applies.
+
 A per-listing "Private Address" flag, set by the site owner in the admin metabox — the listing
 keeps showing normally everywhere (search results, category browsing, "near me" radius search,
 its own detail page), but its exact street address and map pin never appear publicly. Built for a
@@ -3056,6 +3060,39 @@ Chromium) passed in full:
 - No JavaScript errors.
 
 `php -l` was clean on every changed file.
+
+## Phase 43 — Private Addresses Left Out of "Near Me" Searches (done)
+
+Owner question about the Private Address help text ("It still appears normally everywhere else,
+including 'near me' search"): what does "normally everywhere else" mean? And "near me" shouldn't
+be right for a private address. Phase 17 had deliberately kept private listings in radius searches,
+ranked by their real coordinates and showing "X km away". Searching from a few spots and comparing
+those figures (or just the ranking) could narrow down where a home-based business is. The owner
+chose to leave them out of location searches entirely, over the alternative of treating them as
+located at their city's center.
+
+- **`CD_Search::query()`** adds `d.private_address = 0` whenever the search has a location. So a
+  private-address listing never appears in a "near me" / distance search: the search form's "use
+  my location" and location box, a `[cd_listings]` or REST `/listings` request with lat/lng.
+- It still shows in searches without a location (keyword, category, browsing, archive pages) and on
+  its own page, with only the city/state and no map pin, as before.
+- **`hydrate_row()`** also never returns a `distance_km` for a private listing, as a backstop.
+- **Help text** under the admin screen's Private Address checkbox now says exactly what it does:
+  "Hides the street address (only the city and state show) and the map pin everywhere, and leaves
+  the listing out of 'near me' / distance searches so its location can't be worked out. It still
+  shows in keyword and category searches, category pages and its own page."
+
+`CD_VERSION` 0.39.0 → 0.39.1.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install** with two published listings at the
+same Goliad coordinates, one private:
+- The REST `/listings` search with `lat`/`lng`/`radius=25` returned only the public one (0.3 km).
+- The same search without a location returned both. The private one came back with
+  `lat`/`lng`/`distance_km` null and the address "Goliad TX".
+- The `/listings/` archive page with `cd_lat`/`cd_lng`/`cd_radius` showed only the public listing,
+  and with just a keyword it showed both.
+
+`php -l` was clean on both changed files.
 
 ## Not yet built (later phases)
 

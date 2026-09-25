@@ -61,6 +61,10 @@ class CD_Search {
 			$lng_delta = $radius_km / ( 111.045 * max( 0.01, cos( deg2rad( $lat ) ) ) );
 
 			$where[]        = 'd.lat IS NOT NULL AND d.lng IS NOT NULL';
+			// A private-address listing is never part of a "near me" / radius search: its distance
+			// (and even where it ranks) would give away roughly where it is. It still shows in
+			// keyword, category and browse results, which don't use location.
+			$where[]        = 'd.private_address = 0';
 			$where[]        = 'd.lat BETWEEN %f AND %f';
 			$where_values[] = $lat - $lat_delta;
 			$where_values[] = $lat + $lat_delta;
@@ -170,12 +174,11 @@ class CD_Search {
 	}
 
 	/**
-	 * A private-address listing (CD_DB::is_private_address()) still matches/ranks by its real
-	 * lat/lng server-side (the WHERE/HAVING clauses above already ran before this), but never
-	 * hands the coordinates or exact address to the client — otherwise a visitor could read the
-	 * exact position straight out of the page's own JSON even with no marker plotted, which
-	 * would defeat the point of marking it private. distance_km is unaffected, since a rounded
-	 * "how far away" figure doesn't reveal the address itself.
+	 * A private-address listing (CD_DB::is_private_address()) never hands its coordinates or
+	 * exact address to the client — otherwise a visitor could read the exact position straight out
+	 * of the page's own JSON even with no marker plotted. It also never has a distance: location
+	 * searches leave it out entirely (see query()), so it only ever reaches here from searches
+	 * without a location.
 	 */
 	protected static function hydrate_row( array $row ) {
 		$private = CD_DB::is_private_address( $row );
@@ -189,7 +192,7 @@ class CD_Search {
 			'lng'         => ( ! $private && isset( $row['lng'] ) ) ? (float) $row['lng'] : null,
 			'address'     => $private ? CD_DB::public_area_line( $row ) : trim( $row['address_line1'] . ', ' . $row['city'] ),
 			'phone'       => $row['phone'] ?? '',
-			'distance_km' => isset( $row['distance_km'] ) ? round( (float) $row['distance_km'], 1 ) : null,
+			'distance_km' => ! $private && isset( $row['distance_km'] ) ? round( (float) $row['distance_km'], 1 ) : null,
 			'rating_avg'  => isset( $row['rating_avg'] ) && null !== $row['rating_avg'] ? (float) $row['rating_avg'] : null,
 			'rating_count' => (int) ( $row['rating_count'] ?? 0 ),
 			'featured'    => ! empty( $row['featured'] ),
