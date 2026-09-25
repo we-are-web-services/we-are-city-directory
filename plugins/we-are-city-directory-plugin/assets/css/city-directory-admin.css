@@ -260,3 +260,99 @@
 	margin: 4px 0 0;
 	color: #646970;
 }
+
+/* Custom Fields editor (per type) and Field Master List */
+.cd-fields-editor {
+	display: grid;
+	grid-template-columns: minmax(280px, 1fr) minmax(360px, 1.3fr);
+	gap: 20px;
+	align-items: start;
+	margin-top: 12px;
+}
+@media (max-width: 1100px) {
+	.cd-fields-editor { grid-template-columns: 1fr; }
+}
+.cd-fields-panel {
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	padding: 4px 16px 16px;
+}
+.cd-fields-panel h3 {
+	margin: 18px 0 8px;
+	font-size: 13px;
+	text-transform: uppercase;
+	letter-spacing: .03em;
+	color: #50575e;
+}
+.cd-library-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+	gap: 6px;
+}
+.cd-library-grid form { margin: 0; }
+.cd-library-item {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	padding: 7px 10px;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	background: #f6f7f7;
+	color: #1d2327;
+	text-align: left;
+	cursor: pointer;
+}
+.cd-library-item:hover:not([disabled]),
+.cd-library-item:focus:not([disabled]) {
+	border-color: #2271b1;
+	background: #f0f6fc;
+	outline: none;
+}
+.cd-library-item[disabled] { opacity: .55; cursor: default; }
+.cd-library-item .dashicons { color: #50575e; font-size: 17px; width: 17px; height: 17px; }
+.cd-library-item-label { flex: 1; }
+.cd-library-item-add { font-weight: 700; color: #2271b1; }
+.cd-form-rows { margin: 0; }
+.cd-form-row {
+	margin: 0 0 6px;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	background: #f6f7f7;
+}
+.cd-core-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 10px;
+}
+.cd-core-row input { flex: 1; }
+.cd-custom-row summary {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 10px;
+	cursor: pointer;
+	list-style: none;
+}
+.cd-custom-row summary::-webkit-details-marker { display: none; }
+.cd-custom-row .cd-row-label { flex: 1; }
+.cd-row-type { font-size: 12px; color: #646970; }
+.cd-drag-handle { cursor: move; color: #8c8f94; }
+.cd-row-settings { padding: 4px 14px 10px 38px; border-top: 1px solid #dcdcde; background: #fff; }
+.cd-row-meta { display: flex; justify-content: space-between; align-items: center; color: #646970; }
+.cd-remove-field { color: #b32d2e !important; }
+.cd-required { color: #b32d2e; }
+.cd-form-empty { padding: 10px; color: #646970; }
+.cd-sort-placeholder { height: 38px; border: 1px dashed #2271b1; border-radius: 4px; margin-bottom: 6px; background: #f0f6fc; }
+.cd-field-library-layout {
+	display: grid;
+	grid-template-columns: minmax(420px, 2fr) minmax(300px, 1fr);
+	gap: 20px;
+	align-items: start;
+}
+@media (max-width: 1100px) {
+	.cd-field-library-layout { grid-template-columns: 1fr; }
+}
+.cd-library-table td .dashicons { color: #50575e; }

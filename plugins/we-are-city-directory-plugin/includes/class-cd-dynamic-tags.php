@@ -177,7 +177,7 @@ class CD_Dynamic_Tags {
 		foreach ( CD_Custom_Fields::for_type( $listing->post_type ) as $field ) {
 			if ( $field['field_key'] === $atts['key'] ) {
 				$details = CD_DB::get_details( $listing->ID, $listing->post_type );
-				return CD_Custom_Fields::display_value( $field, $details[ $field['field_key'] ] ?? '' );
+				return CD_Custom_Fields::kses_display( CD_Custom_Fields::display_value( $field, $details[ $field['field_key'] ] ?? '' ) );
 			}
 		}
 		return '';
@@ -211,27 +211,7 @@ class CD_Dynamic_Tags {
 		$exclude = array_filter( array_map( 'trim', explode( ',', $atts['exclude'] ) ) );
 		$details = CD_DB::get_details( $listing->ID, $listing->post_type );
 
-		$html = '';
-		foreach ( CD_Custom_Fields::for_type( $listing->post_type ) as $field ) {
-			if ( in_array( $field['field_key'], $exclude, true ) ) {
-				continue;
-			}
-			$display = CD_Custom_Fields::display_value( $field, $details[ $field['field_key'] ] ?? '' );
-			if ( '' === $display ) {
-				continue;
-			}
-			if ( 'hours' === $field['field_type'] ) {
-				$html .= $display; // already a full <table>, not a label/value line.
-				continue;
-			}
-			$html .= sprintf(
-				'<p class="cd-meta-field cd-meta-field-%1$s"><strong>%2$s:</strong> %3$s</p>',
-				esc_attr( $field['field_key'] ),
-				esc_html( $field['label'] ),
-				wp_kses_post( $display )
-			);
-		}
-		return $html;
+		return CD_Custom_Fields::render_values( CD_Custom_Fields::for_type( $listing->post_type ), (array) $details, true, $exclude );
 	}
 
 	/**

@@ -19,13 +19,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<input type="hidden" name="cd_listing_id" value="<?php echo esc_attr( $post->ID ); ?>" />
 
 	<?php /* translators: %s: directory type singular name, e.g. "Business" */ ?>
-	<label for="cd_title"><?php echo esc_html( sprintf( __( '%s Name', 'city-directory' ), $type['name_singular'] ) ); ?></label>
+	<label for="cd_title"><?php echo esc_html( CD_Directory_Types::core_label( $post_type, 'title' ) ); ?></label>
 	<input type="text" id="cd_title" name="cd_title" value="<?php echo esc_attr( $post->post_title ); ?>" required />
 
-	<label for="cd_description"><?php esc_html_e( 'Description', 'city-directory' ); ?></label>
+	<label for="cd_description"><?php echo esc_html( CD_Directory_Types::core_label( $post_type, 'description' ) ); ?></label>
 	<textarea id="cd_description" name="cd_description" rows="5"><?php echo esc_textarea( $post->post_content ); ?></textarea>
 
-	<label for="cd_category"><?php esc_html_e( 'Category', 'city-directory' ); ?></label>
+	<label for="cd_category"><?php echo esc_html( CD_Directory_Types::core_label( $post_type, 'categories' ) ); ?></label>
 	<select id="cd_category" name="cd_category[]" multiple>
 		<?php foreach ( $categories as $term ) : ?>
 			<option value="<?php echo esc_attr( $term->term_id ); ?>" <?php selected( in_array( $term->term_id, $selected_category_ids, true ) ); ?>><?php echo esc_html( $term->name ); ?></option>
@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</select>
 
 	<fieldset>
-		<legend><?php esc_html_e( 'Location', 'city-directory' ); ?></legend>
+		<legend><?php echo esc_html( CD_Directory_Types::core_label( $post_type, 'location' ) ); ?></legend>
 		<?php if ( CD_Locations::is_configured() ) : ?>
 			<p class="description">
 				<?php
@@ -71,10 +71,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<fieldset>
 			<legend><?php esc_html_e( 'Additional Details', 'city-directory' ); ?></legend>
 			<?php foreach ( $custom_fields as $field ) : ?>
-				<label for="cd_field_<?php echo esc_attr( $field['field_key'] ); ?>">
-					<?php echo esc_html( $field['label'] ); ?><?php echo $field['is_required'] ? ' *' : ''; ?>
-				</label>
-				<?php CD_Custom_Fields::render_field_input( $field, $details[ $field['field_key'] ] ?? '' ); ?>
+				<?php CD_Custom_Fields::render_form_row( $field, $details[ $field['field_key'] ] ?? '' ); ?>
 			<?php endforeach; ?>
 		</fieldset>
 	<?php endif; ?>
@@ -89,14 +86,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php if ( has_post_thumbnail( $post ) ) : ?>
 		<p class="cd-current-photo"><?php echo get_the_post_thumbnail( $post, 'thumbnail' ); ?></p>
 	<?php endif; ?>
-	<label for="cd_featured_image"><?php esc_html_e( 'Replace Photo', 'city-directory' ); ?></label>
+	<label for="cd_featured_image"><?php echo esc_html( CD_Directory_Types::core_label( $post_type, 'photo' ) ); ?></label>
 	<input type="file" id="cd_featured_image" name="cd_featured_image" accept="image/*" />
 
 	<?php
 	$cd_gallery_ids   = CD_Gallery::get_ids( $post->ID );
 	$cd_gallery_limit = CD_Gallery::max_photos_for_listing( $post->ID );
 	?>
-	<label><?php esc_html_e( 'Gallery Photos', 'city-directory' ); ?></label>
+	<label><?php echo esc_html( CD_Directory_Types::core_label( $post_type, 'gallery' ) ); ?></label>
 	<?php if ( $cd_gallery_ids ) : ?>
 		<div class="cd-gallery-current">
 			<?php foreach ( $cd_gallery_ids as $cd_gallery_attachment_id ) : ?>

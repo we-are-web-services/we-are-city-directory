@@ -2,113 +2,188 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-/** @var array $types */
+/** @var array  $types */
 /** @var string $current_post_type */
-/** @var array $fields */
+/** @var array  $fields */
+/** @var array  $library      Section => Master List entries (CD_Field_Library::by_section()). */
+/** @var array  $core_fields  Core form field key => labels (CD_Directory_Types::core_field_labels()). */
+
+$cd_type_row    = $current_post_type ? CD_Directory_Types::get( $current_post_type ) : null;
+$cd_field_types = CD_Custom_Fields::field_types();
+$cd_core_icons  = array(
+	'package'     => 'dashicons-money-alt',
+	'title'       => 'dashicons-editor-textcolor',
+	'description' => 'dashicons-editor-paragraph',
+	'categories'  => 'dashicons-category',
+	'location'    => 'dashicons-location',
+	'photo'       => 'dashicons-format-image',
+	'gallery'     => 'dashicons-format-gallery',
+);
 ?>
-<div class="wrap">
-	<h1><?php esc_html_e( 'Custom Fields', 'city-directory' ); ?></h1>
+<div class="wrap cd-fields-editor-wrap">
+	<h1>
+		<?php
+		echo esc_html(
+			$cd_type_row
+				/* translators: %s: directory type plural name */
+				? sprintf( __( '%s — Custom Fields', 'city-directory' ), $cd_type_row['name_plural'] )
+				: __( 'Custom Fields', 'city-directory' )
+		);
+		?>
+	</h1>
 
 	<?php if ( isset( $_GET['saved'] ) ) : ?>
-		<div class="notice notice-success"><p><?php esc_html_e( 'Field added.', 'city-directory' ); ?></p></div>
+		<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Form saved.', 'city-directory' ); ?></p></div>
+	<?php elseif ( isset( $_GET['added'] ) ) : ?>
+		<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Field added to the form. Rename it and set its options below, then Save Form.', 'city-directory' ); ?></p></div>
 	<?php elseif ( isset( $_GET['deleted'] ) ) : ?>
-		<div class="notice notice-success"><p><?php esc_html_e( 'Field deleted.', 'city-directory' ); ?></p></div>
+		<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Field removed from the form.', 'city-directory' ); ?></p></div>
+	<?php elseif ( isset( $_GET['exists'] ) ) : ?>
+		<div class="notice notice-warning is-dismissible"><p><?php esc_html_e( 'That predefined field is already on this form.', 'city-directory' ); ?></p></div>
 	<?php endif; ?>
 
-	<form method="get">
-		<input type="hidden" name="page" value="<?php echo esc_attr( CD_Custom_Fields::PAGE_SLUG ); ?>" />
-		<label for="cd_type"><?php esc_html_e( 'Directory Type:', 'city-directory' ); ?></label>
-		<select id="cd_type" name="cd_type" onchange="this.form.submit()">
-			<?php foreach ( $types as $type ) : ?>
-				<option value="<?php echo esc_attr( $type['post_type'] ); ?>" <?php selected( $current_post_type, $type['post_type'] ); ?>><?php echo esc_html( $type['name_plural'] ); ?></option>
-			<?php endforeach; ?>
-		</select>
-	</form>
+	<?php if ( count( $types ) > 1 ) : ?>
+		<p class="cd-fields-type-switch">
+			<label for="cd-fields-type-select"><?php esc_html_e( 'Directory Type:', 'city-directory' ); ?></label>
+			<select id="cd-fields-type-select" data-cd-navigate>
+				<?php foreach ( $types as $type ) : ?>
+					<option value="<?php echo esc_url( CD_Custom_Fields::editor_url( $type['post_type'] ) ); ?>" <?php selected( $current_post_type, $type['post_type'] ); ?>><?php echo esc_html( $type['name_plural'] ); ?></option>
+				<?php endforeach; ?>
+			</select>
+		</p>
+	<?php endif; ?>
 
 	<?php if ( ! $current_post_type ) : ?>
 		<p><?php esc_html_e( 'Add a directory type first.', 'city-directory' ); ?></p>
 	<?php else : ?>
 
-	<table class="widefat striped" style="margin-top:16px;">
-		<thead>
-			<tr>
-				<th><?php esc_html_e( 'Label', 'city-directory' ); ?></th>
-				<th><?php esc_html_e( 'Field Key', 'city-directory' ); ?></th>
-				<th><?php esc_html_e( 'Type', 'city-directory' ); ?></th>
-				<th><?php esc_html_e( 'Required', 'city-directory' ); ?></th>
-				<th><?php esc_html_e( 'Searchable', 'city-directory' ); ?></th>
-				<th><?php esc_html_e( 'Actions', 'city-directory' ); ?></th>
-			</tr>
-		</thead>
-		<tbody>
-			<?php if ( empty( $fields ) ) : ?>
-				<tr><td colspan="6"><?php esc_html_e( 'No custom fields yet for this type.', 'city-directory' ); ?></td></tr>
-			<?php endif; ?>
-			<?php foreach ( $fields as $field ) : ?>
-				<tr>
-					<td><?php echo esc_html( $field['label'] ); ?></td>
-					<td><code><?php echo esc_html( $field['field_key'] ); ?></code></td>
-					<td><?php echo esc_html( CD_Custom_Fields::field_types()[ $field['field_type'] ] ?? $field['field_type'] ); ?></td>
-					<td><?php echo $field['is_required'] ? esc_html__( 'Yes', 'city-directory' ) : '—'; ?></td>
-					<td><?php echo $field['is_searchable'] ? esc_html__( 'Yes', 'city-directory' ) : '—'; ?></td>
-					<td>
-						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( __( 'Delete this field? Its stored data is dropped along with it and cannot be recovered.', 'city-directory' ) ); ?>');">
-							<?php wp_nonce_field( 'cd_delete_field' ); ?>
-							<input type="hidden" name="action" value="cd_delete_field" />
-							<input type="hidden" name="id" value="<?php echo esc_attr( $field['id'] ); ?>" />
-							<button type="submit" class="button-link" style="color:#b32d2e;"><?php esc_html_e( 'Delete', 'city-directory' ); ?></button>
+	<div class="cd-fields-editor">
+
+		<?php // Left: the Field Master List — click an entry to copy it onto this type's form. ?>
+		<div class="cd-fields-panel cd-fields-library">
+			<h2><?php esc_html_e( 'Fields', 'city-directory' ); ?></h2>
+			<p class="description">
+				<?php
+				printf(
+					/* translators: %s: link to the Field Master List */
+					wp_kses( __( 'Click a field to add it to this form. Manage this list in the <a href="%s">Field Master List</a>.', 'city-directory' ), array( 'a' => array( 'href' => array() ) ) ),
+					esc_url( admin_url( 'admin.php?page=' . CD_Field_Library::PAGE_SLUG ) )
+				);
+				?>
+			</p>
+			<?php foreach ( CD_Field_Library::section_labels() as $section_key => $section_label ) : ?>
+				<?php if ( empty( $library[ $section_key ] ) ) { continue; } ?>
+				<h3><?php echo esc_html( $section_label ); ?></h3>
+				<div class="cd-library-grid">
+					<?php foreach ( $library[ $section_key ] as $entry ) : ?>
+						<?php $cd_on_form = CD_Field_Library::is_on_type( $entry, $current_post_type ); ?>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+							<?php wp_nonce_field( 'cd_add_library_field_to_type' ); ?>
+							<input type="hidden" name="action" value="cd_add_library_field_to_type" />
+							<input type="hidden" name="post_type" value="<?php echo esc_attr( $current_post_type ); ?>" />
+							<input type="hidden" name="library_id" value="<?php echo esc_attr( $entry['id'] ); ?>" />
+							<button type="submit" class="cd-library-item" <?php disabled( $cd_on_form ); ?> title="<?php echo esc_attr( $cd_on_form ? __( 'Already on this form', 'city-directory' ) : ( $cd_field_types[ $entry['field_type'] ] ?? $entry['field_type'] ) . ( $entry['help_text'] ? ' — ' . $entry['help_text'] : '' ) ); ?>">
+								<span class="dashicons <?php echo esc_attr( CD_Custom_Fields::type_icon( $entry['field_type'] ) ); ?>" aria-hidden="true"></span>
+								<span class="cd-library-item-label"><?php echo esc_html( $entry['label'] ); ?></span>
+								<span class="cd-library-item-add" aria-hidden="true"><?php echo $cd_on_form ? '✓' : '+'; ?></span>
+							</button>
 						</form>
-					</td>
-				</tr>
+					<?php endforeach; ?>
+				</div>
 			<?php endforeach; ?>
-		</tbody>
-	</table>
+		</div>
 
-	<h2><?php esc_html_e( 'Add Field', 'city-directory' ); ?></h2>
-	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-		<?php wp_nonce_field( 'cd_save_field' ); ?>
-		<input type="hidden" name="action" value="cd_save_field" />
-		<input type="hidden" name="post_type" value="<?php echo esc_attr( $current_post_type ); ?>" />
+		<?php // Right: this type's add-listing form. ?>
+		<div class="cd-fields-panel cd-fields-form">
+			<h2>
+				<?php
+				/* translators: %s: directory type singular name */
+				echo esc_html( sprintf( __( 'Add %s Form', 'city-directory' ), $cd_type_row['name_singular'] ) );
+				?>
+			</h2>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="cd-type-form">
+				<?php wp_nonce_field( 'cd_save_type_form' ); ?>
+				<input type="hidden" name="action" value="cd_save_type_form" />
+				<input type="hidden" name="post_type" value="<?php echo esc_attr( $current_post_type ); ?>" />
 
-		<table class="form-table">
-			<tr>
-				<th><label for="label"><?php esc_html_e( 'Label', 'city-directory' ); ?></label></th>
-				<td><input type="text" id="label" name="label" class="regular-text" placeholder="<?php esc_attr_e( 'Field Label', 'city-directory' ); ?>" required /></td>
-			</tr>
-			<tr>
-				<th><label for="field_type"><?php esc_html_e( 'Field Type', 'city-directory' ); ?></label></th>
-				<td>
-					<select id="field_type" name="field_type" required>
-						<?php foreach ( CD_Custom_Fields::field_types() as $value => $label ) : ?>
-							<option value="<?php echo esc_attr( $value ); ?>"><?php echo esc_html( $label ); ?></option>
-						<?php endforeach; ?>
-					</select>
-				</td>
-			</tr>
-			<tr>
-				<th><label for="options"><?php esc_html_e( 'Dropdown Options', 'city-directory' ); ?></label></th>
-				<td>
-					<textarea id="options" name="options" rows="4" class="regular-text" placeholder="<?php esc_attr_e( "One option per line — only used for Dropdown fields", 'city-directory' ); ?>"></textarea>
-				</td>
-			</tr>
-			<tr>
-				<th><?php esc_html_e( 'Required', 'city-directory' ); ?></th>
-				<td><label><input type="checkbox" name="is_required" value="1" /> <?php esc_html_e( 'Must be filled in on submission', 'city-directory' ); ?></label></td>
-			</tr>
-			<tr>
-				<th><?php esc_html_e( 'Searchable', 'city-directory' ); ?></th>
-				<td><label><input type="checkbox" name="is_searchable" value="1" /> <?php esc_html_e( 'Show as a filter on the search form', 'city-directory' ); ?></label>
-					<p class="description"><?php esc_html_e( 'Not available for Checkbox or Weekly Hours fields — there\'s no sensible way to filter by either.', 'city-directory' ); ?></p>
-				</td>
-			</tr>
-			<tr>
-				<th><label for="sort_order"><?php esc_html_e( 'Sort Order', 'city-directory' ); ?></label></th>
-				<td><input type="number" id="sort_order" name="sort_order" value="<?php echo esc_attr( count( $fields ) ); ?>" /></td>
-			</tr>
-		</table>
-		<?php submit_button( __( 'Add Field', 'city-directory' ) ); ?>
-		<p class="description"><?php esc_html_e( 'The field type and internal key can\'t be changed once added — delete and re-add the field instead.', 'city-directory' ); ?></p>
-	</form>
+				<h3><?php esc_html_e( 'Built-in fields', 'city-directory' ); ?></h3>
+				<p class="description"><?php esc_html_e( 'Always on the form, in a fixed place. Rename how each one reads to visitors, or leave it blank for the default.', 'city-directory' ); ?></p>
+				<ul class="cd-form-rows cd-core-rows">
+					<?php foreach ( $core_fields as $core_key => $core ) : ?>
+						<li class="cd-form-row cd-core-row">
+							<span class="dashicons <?php echo esc_attr( $cd_core_icons[ $core_key ] ?? 'dashicons-admin-generic' ); ?>" aria-hidden="true"></span>
+							<label class="screen-reader-text" for="cd-core-<?php echo esc_attr( $core_key ); ?>"><?php echo esc_html( $core['default'] ); ?></label>
+							<input type="text" id="cd-core-<?php echo esc_attr( $core_key ); ?>" name="core_labels[<?php echo esc_attr( $core_key ); ?>]" value="<?php echo esc_attr( $core['custom'] ); ?>" placeholder="<?php echo esc_attr( $core['default'] ); ?>" class="regular-text" />
+							<span class="cd-row-type"><?php esc_html_e( 'built-in', 'city-directory' ); ?></span>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+
+				<h3><?php esc_html_e( 'Custom fields', 'city-directory' ); ?></h3>
+				<p class="description"><?php esc_html_e( 'Drag to reorder. Click a field to rename it and set its options.', 'city-directory' ); ?></p>
+				<ul class="cd-form-rows cd-custom-rows" data-cd-sortable>
+					<?php if ( ! $fields ) : ?>
+						<li class="cd-form-empty"><?php esc_html_e( 'No custom fields yet — click one on the left to add it.', 'city-directory' ); ?></li>
+					<?php endif; ?>
+					<?php foreach ( $fields as $field ) : ?>
+						<?php
+						$fid        = (int) $field['id'];
+						$ftype      = $field['field_type'];
+						$has_value  = CD_Custom_Fields::has_value( $ftype );
+						$just_added = isset( $_GET['added'] ) && (int) $_GET['added'] === $fid;
+						$base       = 'fields[' . $fid . ']';
+						?>
+						<li class="cd-form-row cd-custom-row" id="cd-field-<?php echo esc_attr( $fid ); ?>">
+							<details <?php echo $just_added ? 'open' : ''; ?>>
+								<summary>
+									<span class="cd-drag-handle dashicons dashicons-menu" title="<?php esc_attr_e( 'Drag to reorder', 'city-directory' ); ?>" aria-hidden="true"></span>
+									<span class="dashicons <?php echo esc_attr( CD_Custom_Fields::type_icon( $ftype ) ); ?>" aria-hidden="true"></span>
+									<strong class="cd-row-label"><?php echo esc_html( $field['label'] ); ?></strong>
+									<?php if ( ! empty( $field['is_required'] ) ) : ?><span class="cd-required">*</span><?php endif; ?>
+									<span class="cd-row-type"><?php echo esc_html( $cd_field_types[ $ftype ] ?? $ftype ); ?></span>
+								</summary>
+								<div class="cd-row-settings">
+									<p>
+										<label><?php esc_html_e( 'Label (shown to visitors)', 'city-directory' ); ?><br />
+										<input type="text" name="<?php echo esc_attr( $base ); ?>[label]" value="<?php echo esc_attr( $field['label'] ); ?>" class="regular-text" required /></label>
+									</p>
+									<p>
+										<label><?php esc_html_e( 'Help text (optional)', 'city-directory' ); ?><br />
+										<input type="text" name="<?php echo esc_attr( $base ); ?>[help_text]" value="<?php echo esc_attr( $field['help_text'] ?? '' ); ?>" class="regular-text" /></label>
+									</p>
+									<?php if ( in_array( $ftype, CD_Custom_Fields::OPTION_TYPES, true ) ) : ?>
+										<p>
+											<label><?php esc_html_e( 'Options (one per line)', 'city-directory' ); ?><br />
+											<textarea name="<?php echo esc_attr( $base ); ?>[options]" rows="4" class="regular-text"><?php echo esc_textarea( implode( "\n", (array) $field['options'] ) ); ?></textarea></label>
+										</p>
+									<?php endif; ?>
+									<?php if ( $has_value ) : ?>
+										<p>
+											<label><input type="checkbox" name="<?php echo esc_attr( $base ); ?>[is_required]" value="1" <?php checked( ! empty( $field['is_required'] ) ); ?> /> <?php esc_html_e( 'Required', 'city-directory' ); ?></label>
+											<?php if ( in_array( $ftype, CD_Custom_Fields::SEARCHABLE_TYPES, true ) ) : ?>
+												&nbsp; <label><input type="checkbox" name="<?php echo esc_attr( $base ); ?>[is_searchable]" value="1" <?php checked( ! empty( $field['is_searchable'] ) ); ?> /> <?php esc_html_e( 'Show as a search filter', 'city-directory' ); ?></label>
+											<?php endif; ?>
+										</p>
+									<?php else : ?>
+										<input type="hidden" name="<?php echo esc_attr( $base ); ?>[is_required]" value="" />
+									<?php endif; ?>
+									<p class="cd-row-meta">
+										<?php
+										/* translators: %s: internal field key */
+										printf( esc_html__( 'Field key: %s', 'city-directory' ), '<code>' . esc_html( $field['field_key'] ) . '</code>' );
+										?>
+										<button type="submit" name="delete_field" value="<?php echo esc_attr( $fid ); ?>" class="button-link cd-remove-field" formnovalidate data-confirm="<?php echo esc_attr( $has_value ? __( 'Remove this field? Anything already entered in it on existing listings is deleted and cannot be recovered.', 'city-directory' ) : __( 'Remove this section heading?', 'city-directory' ) ); ?>"><?php esc_html_e( 'Remove', 'city-directory' ); ?></button>
+									</p>
+								</div>
+							</details>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+
+				<?php submit_button( __( 'Save Form', 'city-directory' ) ); ?>
+			</form>
+		</div>
+	</div>
 
 	<?php endif; ?>
 </div>

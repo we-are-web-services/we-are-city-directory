@@ -105,6 +105,9 @@ class CD_Import_Export {
 		);
 
 		foreach ( CD_Custom_Fields::for_type( $post_type ) as $field ) {
+			if ( ! CD_Custom_Fields::has_value( $field['field_type'] ) ) {
+				continue; // A Section Heading holds no data.
+			}
 			$columns[] = array( 'key' => $field['field_key'], 'label' => $field['label'], 'field' => $field );
 		}
 
@@ -219,9 +222,18 @@ class CD_Import_Export {
 					$values[] = CD_Events::split_time( $row['event_end'] ?? '' );
 					break;
 				default:
-					// Base address columns and every custom field store their export-ready
-					// value as-is in the details row (checkbox 0/1, hours already JSON, etc.).
-					$values[] = $row[ $column['key'] ] ?? '';
+					// Base address columns and most custom fields store their export-ready value
+					// as-is in the details row (checkbox 0/1, hours already JSON, etc.). Multi
+					// Select exports as "a|b", and File/Image as the file's URL, so either can be
+					// re-imported.
+					$raw   = $row[ $column['key'] ] ?? '';
+					$ftype = $column['field']['field_type'] ?? '';
+					if ( 'multiselect' === $ftype ) {
+						$raw = implode( '|', (array) json_decode( (string) $raw, true ) );
+					} elseif ( in_array( $ftype, CD_Custom_Fields::UPLOAD_TYPES, true ) ) {
+						$raw = (int) $raw ? (string) wp_get_attachment_url( (int) $raw ) : '';
+					}
+					$values[] = $raw;
 					break;
 			}
 		}
@@ -506,6 +518,18 @@ class CD_Import_Export {
 			self::attach_featured_image_from_url( $post_id, $values['featured_image_url'] );
 		}
 
+		// File/Image custom fields: the cell is a URL, downloaded into the Media Library now that
+		// the listing exists. Best-effort, like the featured image — a bad URL never fails the row.
+		foreach ( CD_Custom_Fields::for_type( $post_type ) as $field ) {
+			if ( in_array( $field['field_type'], CD_Custom_Fields::UPLOAD_TYPES, true ) && ! empty( $values[ $field['field_key'] ] ) ) {
+				$attachment_id = self::sideload_file_from_url( $post_id, $values[ $field['field_key'] ], 'image' === $field['field_type'] );
+				if ( $attachment_id ) {
+					global $wpdb;
+					$wpdb->update( CD_DB::table_name( $post_type ), array( $field['field_key'] => $attachment_id ), array( 'listing_id' => $post_id ) );
+				}
+			}
+		}
+
 		if ( ! empty( $values['gallery_image_urls'] ) ) {
 			self::attach_gallery_images_from_urls( $post_id, $values['gallery_image_urls'] );
 		}
@@ -527,6 +551,37 @@ class CD_Import_Export {
 	 * column existed (see the "CSV import doesn't handle a listing's featured image" gap in
 	 * README.md).
 	 */
+	/**
+	 * Downloads a URL into the Media Library, attached to $post_id. Images go through
+	 * media_sideload_image() (same as the featured image column); other files through
+	 * download_url() + media_handle_sideload(), which applies the site's allowed file types.
+	 *
+	 * @return int Attachment ID, or 0 on any failure.
+	 */
+	protected static function sideload_file_from_url( $post_id, $url, $image_only ) {
+		$url = esc_url_raw( trim( (string) $url ) );
+		if ( '' === $url || ! wp_http_validate_url( $url ) ) {
+			return 0;
+		}
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+		if ( $image_only ) {
+			$id = media_sideload_image( $url, $post_id, null, 'id' );
+			return is_wp_error( $id ) ? 0 : (int) $id;
+		}
+		$tmp = download_url( $url );
+		if ( is_wp_error( $tmp ) ) {
+			return 0;
+		}
+		$id = media_handle_sideload( array( 'name' => basename( (string) wp_parse_url( $url, PHP_URL_PATH ) ), 'tmp_name' => $tmp ), $post_id );
+		if ( is_wp_error( $id ) ) {
+			@unlink( $tmp ); // phpcs:ignore -- temp file cleanup.
+			return 0;
+		}
+		return (int) $id;
+	}
+
 	protected static function attach_featured_image_from_url( $post_id, $url ) {
 		$url = esc_url_raw( trim( $url ) );
 		if ( '' === $url || ! wp_http_validate_url( $url ) ) {

@@ -101,10 +101,10 @@ class CD_Search {
 			// cd_field_x GET param can't be used to query an arbitrary/non-searchable column.
 			// $field_key always comes from our own DB row, never straight from the request, so
 			// it's safe to use as a column identifier the way the ALTER TABLE calls already do.
-			$exact_match_types = array( 'select', 'price_range' );
+			$exact_match_types = array( 'select', 'radio', 'price_range' );
 			foreach ( CD_Custom_Fields::for_type( $args['post_type'] ) as $field ) {
 				$key = $field['field_key'];
-				if ( empty( $field['is_searchable'] ) || 'checkbox' === $field['field_type'] || 'hours' === $field['field_type'] ) {
+				if ( empty( $field['is_searchable'] ) || ! in_array( $field['field_type'], CD_Custom_Fields::SEARCHABLE_TYPES, true ) ) {
 					continue;
 				}
 				if ( ! isset( $args['custom_fields'][ $key ] ) || '' === $args['custom_fields'][ $key ] ) {

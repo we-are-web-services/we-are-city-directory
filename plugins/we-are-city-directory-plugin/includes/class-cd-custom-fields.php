@@ -30,8 +30,45 @@ class CD_Custom_Fields {
 
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ) );
-		add_action( 'admin_post_cd_save_field', array( __CLASS__, 'handle_save' ) );
-		add_action( 'admin_post_cd_delete_field', array( __CLASS__, 'handle_delete' ) );
+		add_action( 'admin_post_cd_save_type_form', array( __CLASS__, 'handle_save_type_form' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
+	}
+
+	/**
+	 * Slug of the "Custom Fields" page under one directory type's own sidebar menu.
+	 */
+	public static function type_page_slug( $post_type ) {
+		return 'cd-fields-' . $post_type;
+	}
+
+	/**
+	 * Where a directory type's Custom Fields editor lives: under that type's own sidebar menu
+	 * (Listings → Custom Fields) when the type is active and so has one, otherwise the shared
+	 * City Directory → Custom Fields page.
+	 */
+	public static function editor_url( $post_type, array $args = array() ) {
+		$type = CD_Directory_Types::get( $post_type );
+		$url  = $type && $type['active']
+			? admin_url( 'edit.php?post_type=' . $post_type . '&page=' . self::type_page_slug( $post_type ) )
+			: admin_url( 'admin.php?page=' . self::PAGE_SLUG . '&cd_type=' . $post_type );
+		return $args ? add_query_arg( $args, $url ) : $url;
+	}
+
+	public static function is_editor_screen() {
+		$page = sanitize_key( $_GET['page'] ?? '' );
+		return self::PAGE_SLUG === $page || 0 === strpos( $page, 'cd-fields-' );
+	}
+
+	public static function enqueue() {
+		if ( CD_Field_Library::PAGE_SLUG === sanitize_key( $_GET['page'] ?? '' ) ) {
+			wp_enqueue_style( 'cd-admin', CD_PLUGIN_URL . 'assets/css/city-directory-admin.css', array( 'dashicons' ), CD_VERSION );
+			return;
+		}
+		if ( ! self::is_editor_screen() ) {
+			return;
+		}
+		wp_enqueue_style( 'cd-admin', CD_PLUGIN_URL . 'assets/css/city-directory-admin.css', array( 'dashicons' ), CD_VERSION );
+		wp_enqueue_script( 'cd-fields-editor', CD_PLUGIN_URL . 'assets/js/city-directory-fields-editor.js', array( 'jquery', 'jquery-ui-sortable' ), CD_VERSION, true );
 	}
 
 	public static function add_menu() {
@@ -41,8 +78,25 @@ class CD_Custom_Fields {
 			__( 'Custom Fields', 'city-directory' ),
 			'manage_options',
 			self::PAGE_SLUG,
-			array( __CLASS__, 'render_page' )
+			static function () {
+				self::render_page();
+			}
 		);
+		// Listings → Custom Fields, Events → Custom Fields, … under each type's own menu.
+		foreach ( CD_Directory_Types::all( true ) as $type ) {
+			$post_type = $type['post_type'];
+			add_submenu_page(
+				'edit.php?post_type=' . $post_type,
+				/* translators: %s: directory type plural name */
+				sprintf( __( '%s Custom Fields', 'city-directory' ), $type['name_plural'] ),
+				__( 'Custom Fields', 'city-directory' ),
+				'manage_options',
+				self::type_page_slug( $post_type ),
+				static function () use ( $post_type ) {
+					self::render_page( $post_type );
+				}
+			);
+		}
 	}
 
 	/**
@@ -54,16 +108,83 @@ class CD_Custom_Fields {
 			'text'        => __( 'Text', 'city-directory' ),
 			'textarea'    => __( 'Text Area', 'city-directory' ),
 			'number'      => __( 'Number', 'city-directory' ),
-			'select'      => __( 'Dropdown (Select)', 'city-directory' ),
 			'checkbox'    => __( 'Checkbox (Yes/No)', 'city-directory' ),
-			'url'         => __( 'URL', 'city-directory' ),
-			'email'       => __( 'Email', 'city-directory' ),
-			'phone'       => __( 'Phone', 'city-directory' ),
+			'radio'       => __( 'Radio Buttons', 'city-directory' ),
+			'select'      => __( 'Dropdown (Select)', 'city-directory' ),
+			'multiselect' => __( 'Multi Select (Checkboxes)', 'city-directory' ),
 			'date'        => __( 'Date', 'city-directory' ),
 			'time'        => __( 'Time', 'city-directory' ),
+			'phone'       => __( 'Phone', 'city-directory' ),
+			'email'       => __( 'Email', 'city-directory' ),
+			'url'         => __( 'URL (Link)', 'city-directory' ),
+			'html'        => __( 'HTML', 'city-directory' ),
+			'file'        => __( 'File Upload', 'city-directory' ),
+			'image'       => __( 'Image Upload', 'city-directory' ),
+			'video'       => __( 'Embedded Video', 'city-directory' ),
+			'fieldset'    => __( 'Section Heading (Fieldset)', 'city-directory' ),
 			'hours'       => __( 'Weekly Hours', 'city-directory' ),
 			'price_range' => __( 'Price Range ($ - $$$$)', 'city-directory' ),
 		);
+	}
+
+	/** Types that choose from the field's own "options" list. */
+	const OPTION_TYPES = array( 'select', 'radio', 'multiselect' );
+
+	/** Types whose value is an uploaded attachment (its ID is stored). */
+	const UPLOAD_TYPES = array( 'file', 'image' );
+
+	/**
+	 * Types that hold no value at all — a Section Heading just groups the fields after it on
+	 * the form and the listing page, so it has no details-table column.
+	 */
+	const NO_VALUE_TYPES = array( 'fieldset' );
+
+	/** Types that make sense as a search-form filter (Searchable). */
+	const SEARCHABLE_TYPES = array( 'text', 'textarea', 'number', 'radio', 'select', 'url', 'email', 'phone', 'date', 'time', 'price_range' );
+
+	/** Types given a column on the wp-admin listings table (CD_Admin_List_Columns). */
+	const ADMIN_COLUMN_TYPES = array( 'text', 'textarea', 'number', 'checkbox', 'radio', 'select', 'multiselect', 'url', 'email', 'phone', 'date', 'time', 'price_range' );
+
+	/** Dashicon per field type, for the Custom Fields editor and Field Master List. */
+	public static function type_icon( $field_type ) {
+		$icons = array(
+			'text'        => 'dashicons-editor-textcolor',
+			'textarea'    => 'dashicons-editor-paragraph',
+			'number'      => 'dashicons-editor-ol',
+			'checkbox'    => 'dashicons-yes-alt',
+			'radio'       => 'dashicons-marker',
+			'select'      => 'dashicons-arrow-down-alt2',
+			'multiselect' => 'dashicons-list-view',
+			'date'        => 'dashicons-calendar-alt',
+			'time'        => 'dashicons-clock',
+			'phone'       => 'dashicons-phone',
+			'email'       => 'dashicons-email',
+			'url'         => 'dashicons-admin-links',
+			'html'        => 'dashicons-editor-code',
+			'file'        => 'dashicons-media-default',
+			'image'       => 'dashicons-format-image',
+			'video'       => 'dashicons-video-alt3',
+			'fieldset'    => 'dashicons-minus',
+			'hours'       => 'dashicons-clock',
+			'price_range' => 'dashicons-money-alt',
+		);
+		return $icons[ $field_type ] ?? 'dashicons-admin-generic';
+	}
+
+	public static function has_value( $field_type ) {
+		return ! in_array( $field_type, self::NO_VALUE_TYPES, true );
+	}
+
+	/**
+	 * Listing-page HTML for a field's value, filtered to post-safe HTML plus the video embed
+	 * tags an Embedded Video field produces (wp_kses_post() alone strips iframes).
+	 */
+	public static function kses_display( $html ) {
+		$allowed           = wp_kses_allowed_html( 'post' );
+		$allowed['iframe'] = array( 'src' => true, 'width' => true, 'height' => true, 'frameborder' => true, 'allow' => true, 'allowfullscreen' => true, 'title' => true, 'loading' => true, 'referrerpolicy' => true, 'style' => true );
+		$allowed['video']  = array( 'src' => true, 'controls' => true, 'width' => true, 'height' => true, 'preload' => true, 'poster' => true, 'class' => true, 'style' => true );
+		$allowed['source'] = array( 'src' => true, 'type' => true );
+		return wp_kses( (string) $html, $allowed );
 	}
 
 	/**
@@ -75,7 +196,12 @@ class CD_Custom_Fields {
 		switch ( $field_type ) {
 			case 'textarea':
 			case 'hours':
+			case 'html':
+			case 'multiselect':
 				return 'LONGTEXT DEFAULT NULL';
+			case 'file':
+			case 'image':
+				return 'BIGINT UNSIGNED DEFAULT NULL';
 			case 'number':
 				return 'DECIMAL(12,2) DEFAULT NULL';
 			case 'checkbox':
@@ -89,6 +215,8 @@ class CD_Custom_Fields {
 			case 'phone':
 				return 'VARCHAR(50) NOT NULL DEFAULT \'\'';
 			case 'select':
+			case 'radio':
+			case 'video':
 			case 'url':
 			case 'email':
 			case 'text':
@@ -157,6 +285,7 @@ class CD_Custom_Fields {
 					'options'       => $field['options'],
 					'is_required'   => $field['is_required'],
 					'is_searchable' => $field['is_searchable'],
+					'help_text'     => $field['help_text'] ?? '',
 					'sort_order'    => $field['sort_order'],
 				)
 			);
@@ -198,11 +327,13 @@ class CD_Custom_Fields {
 			return new WP_Error( 'cd_field_key_taken', __( 'A field with that name already exists on this directory type.', 'city-directory' ) );
 		}
 
-		$table       = CD_DB::table_name( $post_type );
-		$column_type = self::column_type_for( $field_type );
-		$wpdb->query( "ALTER TABLE {$table} ADD COLUMN `{$field_key}` {$column_type}" );
-		if ( ! empty( $wpdb->last_error ) ) {
-			return new WP_Error( 'cd_field_column_failed', sprintf( __( 'Could not add the underlying database column: %s', 'city-directory' ), $wpdb->last_error ) );
+		if ( self::has_value( $field_type ) ) {
+			$table       = CD_DB::table_name( $post_type );
+			$column_type = self::column_type_for( $field_type );
+			$wpdb->query( "ALTER TABLE {$table} ADD COLUMN `{$field_key}` {$column_type}" );
+			if ( ! empty( $wpdb->last_error ) ) {
+				return new WP_Error( 'cd_field_column_failed', sprintf( __( 'Could not add the underlying database column: %s', 'city-directory' ), $wpdb->last_error ) );
+			}
 		}
 
 		$options = ! empty( $field['options'] ) ? array_values( array_filter( array_map( 'trim', (array) $field['options'] ) ) ) : array();
@@ -216,14 +347,84 @@ class CD_Custom_Fields {
 				'field_type'    => $field_type,
 				'options'       => $options ? wp_json_encode( $options ) : null,
 				'is_required'   => ! empty( $field['is_required'] ) ? 1 : 0,
-				'is_searchable' => ! empty( $field['is_searchable'] ) ? 1 : 0,
+				'is_searchable' => ! empty( $field['is_searchable'] ) && in_array( $field_type, self::SEARCHABLE_TYPES, true ) ? 1 : 0,
+				'help_text'     => isset( $field['help_text'] ) && '' !== trim( (string) $field['help_text'] ) ? sanitize_text_field( $field['help_text'] ) : null,
 				'sort_order'    => (int) ( $field['sort_order'] ?? 0 ),
 				'created_at'    => current_time( 'mysql' ),
 				'updated_at'    => current_time( 'mysql' ),
 			)
 		);
 
-		return true;
+		return (int) $wpdb->insert_id;
+	}
+
+	/**
+	 * A field key not yet used on this type, based on $base — so the same master-list entry
+	 * (e.g. the generic "Text" field) can be added to one type more than once: text, text_2, …
+	 */
+	public static function unique_key_for_type( $post_type, $base ) {
+		global $wpdb;
+		$base = substr( str_replace( '-', '_', sanitize_key( $base ) ), 0, 56 ) ?: 'field';
+		if ( in_array( $base, self::RESERVED_KEYS, true ) ) {
+			$base .= '_field';
+		}
+		$key = $base;
+		$n   = 2;
+		while ( $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . self::table_name() . ' WHERE post_type = %s AND field_key = %s', $post_type, $key ) ) ) {
+			$key = $base . '_' . $n++;
+		}
+		return $key;
+	}
+
+	/**
+	 * Saves the editable parts of one of a type's fields from the Custom Fields editor: its
+	 * front-facing label, help text, required/searchable, options and position. The key and
+	 * type can't change once added, since the stored data lives in a column shaped for them.
+	 */
+	public static function update_field( $id, array $changes ) {
+		global $wpdb;
+		$field = self::get( $id );
+		if ( ! $field ) {
+			return false;
+		}
+		$data = array( 'updated_at' => current_time( 'mysql' ) );
+		if ( isset( $changes['label'] ) && '' !== trim( wp_strip_all_tags( $changes['label'] ) ) ) {
+			$data['label'] = trim( wp_strip_all_tags( $changes['label'] ) );
+		}
+		if ( array_key_exists( 'help_text', $changes ) ) {
+			$data['help_text'] = '' !== trim( (string) $changes['help_text'] ) ? sanitize_text_field( $changes['help_text'] ) : null;
+		}
+		if ( array_key_exists( 'is_required', $changes ) ) {
+			$data['is_required'] = ! empty( $changes['is_required'] ) && self::has_value( $field['field_type'] ) ? 1 : 0;
+		}
+		if ( array_key_exists( 'is_searchable', $changes ) ) {
+			$data['is_searchable'] = ! empty( $changes['is_searchable'] ) && in_array( $field['field_type'], self::SEARCHABLE_TYPES, true ) ? 1 : 0;
+		}
+		if ( array_key_exists( 'options', $changes ) && in_array( $field['field_type'], self::OPTION_TYPES, true ) ) {
+			$options         = array_values( array_filter( array_map( 'trim', array_map( 'sanitize_text_field', (array) $changes['options'] ) ) ) );
+			$data['options'] = $options ? wp_json_encode( $options ) : null;
+		}
+		if ( array_key_exists( 'sort_order', $changes ) ) {
+			$data['sort_order'] = max( 0, (int) $changes['sort_order'] );
+		}
+		return false !== $wpdb->update( self::table_name(), $data, array( 'id' => (int) $id ) );
+	}
+
+	/**
+	 * Removes a field from its type: drops its column (and all data stored in it) and its row.
+	 */
+	public static function delete_field( $id ) {
+		global $wpdb;
+		$field = self::get( $id );
+		if ( ! $field ) {
+			return false;
+		}
+		if ( self::has_value( $field['field_type'] ) ) {
+			$table = CD_DB::table_name( $field['post_type'] );
+			$wpdb->query( "ALTER TABLE {$table} DROP COLUMN `{$field['field_key']}`" );
+		}
+		$wpdb->delete( self::table_name(), array( 'id' => (int) $id ) );
+		return $field;
 	}
 
 	protected static function key_from_label( $label ) {
@@ -231,104 +432,173 @@ class CD_Custom_Fields {
 		return substr( $key, 0, 60 );
 	}
 
-	public static function render_page() {
+	public static function render_page( $forced_post_type = '' ) {
 		$types = CD_Directory_Types::all( false );
 		// ?cd_type=, not ?post_type=: since each directory type became its own top-level admin
 		// menu (Phase 30), WordPress treats a post_type in an admin.php?page= URL as "this page
 		// lives under that type's menu", can't find it there, and stops with "Cannot load …".
-		$current_post_type = sanitize_key( $_GET['cd_type'] ?? '' );
+		$current_post_type = $forced_post_type ? $forced_post_type : sanitize_key( $_GET['cd_type'] ?? '' );
 		if ( '' === $current_post_type || ! CD_Directory_Types::get( $current_post_type ) ) {
 			$current_post_type = $types ? $types[0]['post_type'] : '';
 		}
-		$fields = $current_post_type ? self::for_type( $current_post_type, false ) : array();
+		$fields      = $current_post_type ? self::for_type( $current_post_type, false ) : array();
+		$library     = CD_Field_Library::by_section();
+		$core_fields = $current_post_type ? CD_Directory_Types::core_field_labels( $current_post_type ) : array();
 		include CD_PLUGIN_DIR . 'templates/admin/fields-list.php';
 	}
 
-	public static function handle_save() {
+	/**
+	 * Saves the right-hand "form" panel of a type's Custom Fields editor in one go: the core
+	 * fields' front-facing labels, and each custom field's label, help text, required/searchable,
+	 * options and position (the order the rows were posted in, which the drag-and-drop panel
+	 * keeps in step with what's on screen). A "Remove" button in the same form deletes one field
+	 * instead of saving.
+	 */
+	public static function handle_save_type_form() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Not authorized.', 'city-directory' ), '', array( 'response' => 403 ) );
 		}
-		check_admin_referer( 'cd_save_field' );
+		check_admin_referer( 'cd_save_type_form' );
 
 		$post_type = sanitize_key( $_POST['post_type'] ?? '' );
 		if ( ! CD_Directory_Types::get( $post_type ) ) {
 			wp_die( esc_html__( 'Unknown directory type.', 'city-directory' ), '', array( 'response' => 400 ) );
 		}
 
-		$options_raw = wp_unslash( $_POST['options'] ?? '' );
-		$options     = '' !== trim( $options_raw ) ? preg_split( '/\r\n|\r|\n/', $options_raw ) : array();
-
-		$result = self::create_field(
-			$post_type,
-			array(
-				'label'         => wp_unslash( $_POST['label'] ?? '' ),
-				'field_type'    => sanitize_key( $_POST['field_type'] ?? '' ),
-				'options'       => $options,
-				'is_required'   => ! empty( $_POST['is_required'] ),
-				'is_searchable' => ! empty( $_POST['is_searchable'] ),
-				'sort_order'    => (int) ( $_POST['sort_order'] ?? 0 ),
-			)
-		);
-
-		if ( is_wp_error( $result ) ) {
-			wp_die( esc_html( $result->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
+		$delete_id = (int) ( $_POST['delete_field'] ?? 0 );
+		if ( $delete_id ) {
+			$field = self::get( $delete_id );
+			if ( ! $field || $field['post_type'] !== $post_type ) {
+				wp_die( esc_html__( 'Field not found.', 'city-directory' ), '', array( 'response' => 404 ) );
+			}
+			self::delete_field( $delete_id );
+			wp_safe_redirect( self::editor_url( $post_type, array( 'deleted' => 1 ) ) );
+			exit;
 		}
 
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE_SLUG . '&cd_type=' . $post_type . '&saved=1' ) );
+		CD_Directory_Types::save_core_field_labels( $post_type, (array) wp_unslash( $_POST['core_labels'] ?? array() ) );
+
+		$position = 0;
+		foreach ( (array) wp_unslash( $_POST['fields'] ?? array() ) as $id => $posted ) {
+			$field = self::get( (int) $id );
+			if ( ! $field || $field['post_type'] !== $post_type ) {
+				continue;
+			}
+			$options_raw = (string) ( $posted['options'] ?? '' );
+			self::update_field(
+				(int) $id,
+				array(
+					'label'         => (string) ( $posted['label'] ?? '' ),
+					'help_text'     => (string) ( $posted['help_text'] ?? '' ),
+					'is_required'   => ! empty( $posted['is_required'] ),
+					'is_searchable' => ! empty( $posted['is_searchable'] ),
+					'options'       => '' !== trim( $options_raw ) ? preg_split( '/\r\n|\r|\n/', $options_raw ) : array(),
+					'sort_order'    => $position++,
+				)
+			);
+		}
+
+		wp_safe_redirect( self::editor_url( $post_type, array( 'saved' => 1 ) ) );
 		exit;
 	}
 
-	public static function handle_delete() {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Not authorized.', 'city-directory' ), '', array( 'response' => 403 ) );
-		}
-		check_admin_referer( 'cd_delete_field' );
-
-		global $wpdb;
-		$id    = (int) ( $_POST['id'] ?? 0 );
-		$field = self::get( $id );
-		if ( ! $field ) {
-			wp_die( esc_html__( 'Field not found.', 'city-directory' ), '', array( 'response' => 404 ) );
-		}
-
-		$table = CD_DB::table_name( $field['post_type'] );
-		$wpdb->query( "ALTER TABLE {$table} DROP COLUMN `{$field['field_key']}`" );
-		$wpdb->delete( self::table_name(), array( 'id' => $id ) );
-
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE_SLUG . '&cd_type=' . $field['post_type'] . '&deleted=1' ) );
-		exit;
-	}
 
 	/**
 	 * Renders the actual <input>/<select>/etc. for one field's value — shared by the admin
-	 * metabox and the front-end submission form so the two never drift apart on markup.
-	 * Field name is always cd_field_{field_key}, read back by sanitize_submitted() below.
+	 * metabox, the front-end submission/edit forms and the search form, so they never drift
+	 * apart on markup. Field name is always cd_field_{field_key}, read back by
+	 * sanitize_submitted() (and handle_uploads() for File/Image fields).
+	 *
+	 * @param array $args 'required' => add the HTML required attribute (front-end forms only —
+	 *                    never the search form); 'help' => print the field's help text below it.
 	 */
-	public static function render_field_input( array $field, $value ) {
-		$name = 'cd_field_' . $field['field_key'];
-		$id   = 'cd_field_' . $field['field_key'];
+	public static function render_field_input( array $field, $value, array $args = array() ) {
+		$name     = 'cd_field_' . $field['field_key'];
+		$id       = 'cd_field_' . $field['field_key'];
+		$required = ! empty( $args['required'] ) && ! empty( $field['is_required'] ) ? ' required' : '';
 
 		switch ( $field['field_type'] ) {
+			case 'fieldset':
+				break; // A Section Heading has no input; callers print its label as a heading.
+
 			case 'textarea':
-				printf( '<textarea id="%1$s" name="%2$s" rows="4">%3$s</textarea>', esc_attr( $id ), esc_attr( $name ), esc_textarea( $value ) );
+				printf( '<textarea id="%1$s" name="%2$s" rows="4"%4$s>%3$s</textarea>', esc_attr( $id ), esc_attr( $name ), esc_textarea( $value ), $required );
+				break;
+
+			case 'html':
+				printf( '<textarea id="%1$s" name="%2$s" rows="6" class="cd-html-field"%4$s>%3$s</textarea>', esc_attr( $id ), esc_attr( $name ), esc_textarea( $value ), $required );
 				break;
 
 			case 'number':
-				printf( '<input type="number" step="any" id="%1$s" name="%2$s" value="%3$s" />', esc_attr( $id ), esc_attr( $name ), esc_attr( $value ) );
+				printf( '<input type="number" step="any" id="%1$s" name="%2$s" value="%3$s"%4$s />', esc_attr( $id ), esc_attr( $name ), esc_attr( $value ), $required );
 				break;
 
 			case 'checkbox':
 				printf(
-					'<label><input type="checkbox" id="%1$s" name="%2$s" value="1" %3$s /> %4$s</label>',
+					'<label><input type="checkbox" id="%1$s" name="%2$s" value="1" %3$s%5$s /> %4$s</label>',
 					esc_attr( $id ),
 					esc_attr( $name ),
 					checked( 1, (int) $value, false ),
-					esc_html__( 'Yes', 'city-directory' )
+					esc_html__( 'Yes', 'city-directory' ),
+					$required
 				);
 				break;
 
+			case 'radio':
+				echo '<span class="cd-choice-group" id="' . esc_attr( $id ) . '">';
+				foreach ( (array) $field['options'] as $i => $option ) {
+					printf(
+						'<label class="cd-choice"><input type="radio" name="%1$s" value="%2$s" %3$s%4$s /> %2$s</label>',
+						esc_attr( $name ),
+						esc_attr( $option ),
+						checked( (string) $value, (string) $option, false ),
+						0 === $i ? $required : ''
+					);
+				}
+				echo '</span>';
+				break;
+
+			case 'multiselect':
+				$chosen = is_array( $value ) ? $value : ( $value ? (array) json_decode( (string) $value, true ) : array() );
+				echo '<span class="cd-choice-group" id="' . esc_attr( $id ) . '">';
+				foreach ( (array) $field['options'] as $option ) {
+					printf(
+						'<label class="cd-choice"><input type="checkbox" name="%1$s[]" value="%2$s" %3$s /> %2$s</label>',
+						esc_attr( $name ),
+						esc_attr( $option ),
+						checked( in_array( (string) $option, array_map( 'strval', (array) $chosen ), true ), true, false )
+					);
+				}
+				echo '</span>';
+				break;
+
+			case 'file':
+			case 'image':
+				$attachment_id = (int) $value;
+				if ( $attachment_id && get_post( $attachment_id ) ) {
+					echo '<span class="cd-upload-current">';
+					if ( 'image' === $field['field_type'] ) {
+						echo wp_get_attachment_image( $attachment_id, array( 100, 100 ), false );
+					} else {
+						printf( '<a href="%1$s" target="_blank" rel="noopener">%2$s</a>', esc_url( wp_get_attachment_url( $attachment_id ) ), esc_html( basename( (string) get_attached_file( $attachment_id ) ) ) );
+					}
+					printf( ' <label><input type="checkbox" name="%1$s_remove" value="1" /> %2$s</label></span><br />', esc_attr( $name ), esc_html__( 'Remove', 'city-directory' ) );
+				}
+				printf(
+					'<input type="file" id="%1$s" name="%2$s"%3$s%4$s />',
+					esc_attr( $id ),
+					esc_attr( $name ),
+					'image' === $field['field_type'] ? ' accept="image/*"' : '',
+					$attachment_id ? '' : $required
+				);
+				break;
+
+			case 'video':
+				printf( '<input type="url" id="%1$s" name="%2$s" value="%3$s" placeholder="%4$s"%5$s />', esc_attr( $id ), esc_attr( $name ), esc_attr( $value ), esc_attr__( 'YouTube or Vimeo link', 'city-directory' ), $required );
+				break;
+
 			case 'select':
-				printf( '<select id="%1$s" name="%2$s"><option value="">%3$s</option>', esc_attr( $id ), esc_attr( $name ), esc_html__( '— None —', 'city-directory' ) );
+				printf( '<select id="%1$s" name="%2$s"%4$s><option value="">%3$s</option>', esc_attr( $id ), esc_attr( $name ), esc_html__( '— None —', 'city-directory' ), $required );
 				foreach ( (array) $field['options'] as $option ) {
 					printf( '<option value="%1$s" %2$s>%1$s</option>', esc_attr( $option ), selected( $value, $option, false ) );
 				}
@@ -344,11 +614,11 @@ class CD_Custom_Fields {
 				break;
 
 			case 'date':
-				printf( '<input type="date" id="%1$s" name="%2$s" value="%3$s" />', esc_attr( $id ), esc_attr( $name ), esc_attr( $value ) );
+				printf( '<input type="date" id="%1$s" name="%2$s" value="%3$s"%4$s />', esc_attr( $id ), esc_attr( $name ), esc_attr( $value ), $required );
 				break;
 
 			case 'time':
-				printf( '<input type="time" id="%1$s" name="%2$s" value="%3$s" />', esc_attr( $id ), esc_attr( $name ), esc_attr( $value ) );
+				printf( '<input type="time" id="%1$s" name="%2$s" value="%3$s"%4$s />', esc_attr( $id ), esc_attr( $name ), esc_attr( $value ), $required );
 				break;
 
 			case 'hours':
@@ -356,19 +626,52 @@ class CD_Custom_Fields {
 				break;
 
 			case 'url':
-				printf( '<input type="url" id="%1$s" name="%2$s" value="%3$s" />', esc_attr( $id ), esc_attr( $name ), esc_attr( $value ) );
+				printf( '<input type="url" id="%1$s" name="%2$s" value="%3$s"%4$s />', esc_attr( $id ), esc_attr( $name ), esc_attr( $value ), $required );
 				break;
 
 			case 'email':
-				printf( '<input type="email" id="%1$s" name="%2$s" value="%3$s" />', esc_attr( $id ), esc_attr( $name ), esc_attr( $value ) );
+				printf( '<input type="email" id="%1$s" name="%2$s" value="%3$s"%4$s />', esc_attr( $id ), esc_attr( $name ), esc_attr( $value ), $required );
 				break;
 
 			case 'phone':
+				printf( '<input type="tel" id="%1$s" name="%2$s" value="%3$s"%4$s />', esc_attr( $id ), esc_attr( $name ), esc_attr( $value ), $required );
+				break;
+
 			case 'text':
 			default:
-				printf( '<input type="text" id="%1$s" name="%2$s" value="%3$s" />', esc_attr( $id ), esc_attr( $name ), esc_attr( $value ) );
+				printf( '<input type="text" id="%1$s" name="%2$s" value="%3$s"%4$s />', esc_attr( $id ), esc_attr( $name ), esc_attr( $value ), $required );
 				break;
 		}
+
+		if ( ! empty( $args['help'] ) && ! empty( $field['help_text'] ) ) {
+			echo '<p class="description cd-field-help">' . esc_html( $field['help_text'] ) . '</p>';
+		}
+	}
+
+	/**
+	 * The one shared way a form prints a field: its label (with a * when required) and input —
+	 * or, for a Section Heading, just the heading. Used by the submission form, the front-end
+	 * edit form and the admin metabox.
+	 *
+	 * @param bool $front_end Required attributes and help text are only added on the front end.
+	 */
+	public static function render_form_row( array $field, $value, $front_end = true ) {
+		if ( 'fieldset' === $field['field_type'] ) {
+			echo '<h4 class="cd-form-section-heading">' . esc_html( $field['label'] ) . '</h4>';
+			if ( ! empty( $field['help_text'] ) ) {
+				echo '<p class="description cd-field-help">' . esc_html( $field['help_text'] ) . '</p>';
+			}
+			return;
+		}
+		$is_group = in_array( $field['field_type'], array( 'radio', 'multiselect', 'hours' ), true );
+		printf(
+			'<%1$s class="cd-field-label"%2$s>%3$s%4$s</%1$s>',
+			$is_group ? 'span' : 'label',
+			$is_group ? '' : ' for="cd_field_' . esc_attr( $field['field_key'] ) . '"',
+			esc_html( $field['label'] ),
+			! empty( $field['is_required'] ) ? ' <span class="cd-required">*</span>' : ''
+		);
+		self::render_field_input( $field, $value, array( 'required' => $front_end, 'help' => true ) );
 	}
 
 	protected static function render_hours_input( $name, $value ) {
@@ -422,9 +725,93 @@ class CD_Custom_Fields {
 				continue;
 			}
 
+			// No value to save (Section Heading), or saved separately by handle_uploads() once the
+			// listing exists — leaving the key out keeps save_details() from blanking it.
+			if ( ! self::has_value( $field['field_type'] ) || in_array( $field['field_type'], self::UPLOAD_TYPES, true ) ) {
+				continue;
+			}
+
+			if ( 'multiselect' === $field['field_type'] ) {
+				$values[ $key ] = self::sanitize_value( $field, array_map( 'sanitize_text_field', (array) wp_unslash( $_POST[ $name ] ?? array() ) ) );
+				continue;
+			}
+
 			$values[ $key ] = self::sanitize_value( $field, wp_unslash( $_POST[ $name ] ?? '' ) );
 		}
 		return $values;
+	}
+
+	/**
+	 * Saves File/Image fields for a listing that now exists: a new upload replaces the stored
+	 * attachment, a ticked "Remove" clears it. Called right after CD_DB::save_details() by the
+	 * submission form, the front-end edit form and the admin metabox. The attachment is created
+	 * through media_handle_upload(), so the site's allowed file types and size limit apply; an
+	 * Image field additionally rejects anything that isn't an image.
+	 */
+	public static function handle_uploads( $post_id, $post_type ) {
+		global $wpdb;
+		$fields = array_filter( self::for_type( $post_type ), static fn( $f ) => in_array( $f['field_type'], self::UPLOAD_TYPES, true ) );
+		if ( ! $fields ) {
+			return;
+		}
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+
+		$table = CD_DB::table_name( $post_type );
+		foreach ( $fields as $field ) {
+			$name = 'cd_field_' . $field['field_key'];
+			$set  = null;
+			if ( ! empty( $_POST[ $name . '_remove' ] ) ) {
+				$set = array( 'value' => null );
+			}
+			if ( ! empty( $_FILES[ $name ]['name'] ) && UPLOAD_ERR_OK === (int) ( $_FILES[ $name ]['error'] ?? UPLOAD_ERR_NO_FILE ) ) {
+				if ( 'image' === $field['field_type'] ) {
+					$check = wp_check_filetype_and_ext( $_FILES[ $name ]['tmp_name'], $_FILES[ $name ]['name'] );
+					if ( empty( $check['type'] ) || 0 !== strpos( $check['type'], 'image/' ) ) {
+						continue;
+					}
+				}
+				$attachment_id = media_handle_upload( $name, $post_id );
+				if ( ! is_wp_error( $attachment_id ) ) {
+					$set = array( 'value' => (int) $attachment_id );
+				}
+			}
+			if ( null !== $set ) {
+				$wpdb->update( $table, array( $field['field_key'] => $set['value'] ), array( 'listing_id' => (int) $post_id ) );
+			}
+		}
+	}
+
+	/**
+	 * Labels of required fields left empty in the current front-end submission ($_POST/$_FILES).
+	 * For File/Image fields, an attachment already stored on the listing ($details) counts.
+	 *
+	 * @return string[]
+	 */
+	public static function missing_required( $post_type, array $details = array() ) {
+		$missing = array();
+		foreach ( self::for_type( $post_type ) as $field ) {
+			if ( empty( $field['is_required'] ) || ! self::has_value( $field['field_type'] ) ) {
+				continue;
+			}
+			$name = 'cd_field_' . $field['field_key'];
+			if ( in_array( $field['field_type'], self::UPLOAD_TYPES, true ) ) {
+				$has_new  = ! empty( $_FILES[ $name ]['name'] );
+				$has_kept = ! empty( $details[ $field['field_key'] ] ) && empty( $_POST[ $name . '_remove' ] );
+				$filled   = $has_new || $has_kept;
+			} elseif ( 'hours' === $field['field_type'] ) {
+				$filled = '' !== implode( '', array_map( 'trim', (array) wp_unslash( $_POST[ $name ] ?? array() ) ) );
+			} elseif ( 'multiselect' === $field['field_type'] ) {
+				$filled = ! empty( $_POST[ $name ] );
+			} else {
+				$filled = '' !== trim( (string) wp_unslash( $_POST[ $name ] ?? '' ) );
+			}
+			if ( ! $filled ) {
+				$missing[] = $field['label'];
+			}
+		}
+		return $missing;
 	}
 
 	/**
@@ -439,6 +826,15 @@ class CD_Custom_Fields {
 		switch ( $field['field_type'] ) {
 			case 'textarea':
 				return sanitize_textarea_field( (string) $raw );
+			case 'html':
+				return wp_kses_post( (string) $raw );
+			case 'multiselect':
+				$picked = array_values( array_intersect( array_map( 'strval', (array) $field['options'] ), array_map( 'strval', (array) $raw ) ) );
+				return $picked ? wp_json_encode( $picked ) : null;
+			case 'video':
+				return esc_url_raw( (string) $raw );
+			case 'radio':
+				return in_array( (string) $raw, array_map( 'strval', (array) $field['options'] ), true ) ? (string) $raw : '';
 			case 'number':
 				return ( '' === $raw || null === $raw ) ? null : (float) $raw;
 			case 'price_range':
@@ -480,6 +876,15 @@ class CD_Custom_Fields {
 			}
 			return wp_json_encode( $clean );
 		}
+		if ( 'multiselect' === $field['field_type'] ) {
+			// Exported as "a|b"; a JSON array or a comma-separated cell is accepted too.
+			$decoded = json_decode( (string) $raw, true );
+			$parts   = is_array( $decoded ) ? $decoded : preg_split( '/\s*[|,]\s*/', trim( (string) $raw ) );
+			return self::sanitize_value( $field, array_filter( (array) $parts, 'strlen' ) );
+		}
+		if ( in_array( $field['field_type'], self::UPLOAD_TYPES, true ) || ! self::has_value( $field['field_type'] ) ) {
+			return null; // Uploads come in as a URL and are sideloaded after the row exists (CD_Import_Export).
+		}
 		return self::sanitize_value( $field, $raw );
 	}
 
@@ -493,8 +898,25 @@ class CD_Custom_Fields {
 		}
 
 		switch ( $field['field_type'] ) {
+			case 'fieldset':
+				return '';
 			case 'checkbox':
 				return $value ? __( 'Yes', 'city-directory' ) : '';
+			case 'textarea':
+				return nl2br( esc_html( $value ) );
+			case 'html':
+				return wp_kses_post( $value );
+			case 'multiselect':
+				$picked = (array) json_decode( (string) $value, true );
+				return $picked ? esc_html( implode( ', ', $picked ) ) : '';
+			case 'image':
+				return (int) $value ? (string) wp_get_attachment_image( (int) $value, 'medium', false, array( 'class' => 'cd-field-image' ) ) : '';
+			case 'file':
+				$url = (int) $value ? wp_get_attachment_url( (int) $value ) : '';
+				return $url ? sprintf( '<a href="%1$s" target="_blank" rel="noopener">%2$s</a>', esc_url( $url ), esc_html( basename( (string) get_attached_file( (int) $value ) ) ) ) : '';
+			case 'video':
+				$embed = wp_oembed_get( $value );
+				return $embed ? '<div class="cd-field-video">' . $embed . '</div>' : sprintf( '<a href="%1$s" target="_blank" rel="noopener">%1$s</a>', esc_url( $value ) );
 			case 'url':
 				return sprintf( '<a href="%1$s" target="_blank" rel="noopener">%1$s</a>', esc_url( $value ) );
 			case 'email':
@@ -512,6 +934,49 @@ class CD_Custom_Fields {
 			default:
 				return esc_html( $value );
 		}
+	}
+
+	/**
+	 * A listing's field values as HTML, in form order — shared by single-listing.php and the
+	 * [cd_listing_fields] tag. A Section Heading prints only if a field after it (before the next
+	 * heading) actually has a value, so an empty section never leaves a stray heading. Weekly
+	 * Hours are skipped here when $skip_hours (single-listing.php shows them separately).
+	 *
+	 * @param bool $with_labels "Label: value" lines (the tag) vs. bare values (listing sidebar).
+	 */
+	public static function render_values( array $fields, array $details, $with_labels, array $exclude = array(), $skip_hours = false ) {
+		$html    = '';
+		$pending = '';
+		foreach ( $fields as $field ) {
+			if ( in_array( $field['field_key'], $exclude, true ) || ( $skip_hours && 'hours' === $field['field_type'] ) ) {
+				continue;
+			}
+			if ( 'fieldset' === $field['field_type'] ) {
+				$pending = '<h4 class="cd-meta-section">' . esc_html( $field['label'] ) . '</h4>';
+				continue;
+			}
+			$display = self::display_value( $field, $details[ $field['field_key'] ] ?? '' );
+			if ( '' === $display ) {
+				continue;
+			}
+			$html   .= $pending;
+			$pending = '';
+			$block   = in_array( $field['field_type'], array( 'hours', 'html', 'image', 'video', 'textarea' ), true );
+			$label   = $with_labels ? '<strong>' . esc_html( $field['label'] ) . ':</strong> ' : '';
+			if ( 'hours' === $field['field_type'] ) {
+				$html .= ( $with_labels ? '<p class="cd-meta-field-label"><strong>' . esc_html( $field['label'] ) . '</strong></p>' : '' ) . $display;
+				continue;
+			}
+			$html .= sprintf(
+				'<%1$s class="cd-meta-field cd-meta-field-%2$s cd-meta-type-%3$s">%4$s%5$s</%1$s>',
+				$block ? 'div' : 'p',
+				esc_attr( $field['field_key'] ),
+				esc_attr( $field['field_type'] ),
+				$block && $with_labels ? '<strong>' . esc_html( $field['label'] ) . '</strong><br />' : $label,
+				self::kses_display( $display )
+			);
+		}
+		return $html;
 	}
 
 	protected static function hours_table_html( $json ) {

@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 $categories        = get_terms( array( 'taxonomy' => CD_Directory_Types::category_tax( $post_type ), 'hide_empty' => false ) );
 $searchable_fields = array_filter(
 	CD_Custom_Fields::for_type( $post_type ),
-	static fn( $f ) => ! empty( $f['is_searchable'] ) && ! in_array( $f['field_type'], array( 'checkbox', 'hours' ), true )
+	static fn( $f ) => ! empty( $f['is_searchable'] ) && in_array( $f['field_type'], CD_Custom_Fields::SEARCHABLE_TYPES, true )
 );
 ?>
 <form class="cd-search-form" method="get">

@@ -19,7 +19,7 @@ something ships without being fully checked out, remove an item once it's actual
 
 - **Very little real browser testing has happened.** Most phases (map/search, reviews, paid
   packages) have only been verified via `curl`/`wp-cli` against the real dev environment — never
-  clicked through in an actual browser. Exceptions so far: Phases 27, 29 and 30 were driven in
+  clicked through in an actual browser. Exceptions so far: Phases 27, 29, 30 and 38 were driven in
   headless Chromium via Playwright (Phase 27 against a stand-in for Google), and the owner confirmed
   the plugin's GitHub auto-update works on a real site in a real browser (see Phase 23). In particular the Google Maps
   integration (map rendering, marker clustering, and every Places Autocomplete search box —
@@ -33,6 +33,10 @@ something ships without being fully checked out, remove an item once it's actual
   checkout page markup are all verified — but actual payment confirmation, 3D Secure, and the
   proration math on plan changes need real Stripe test-mode keys in Settings → Stripe (Paid
   Packages), plus the webhook URL shown there added to the Stripe Dashboard.
+- **Phase 38's Embedded Video field has never embedded a real video.** It uses WordPress's own
+  oEmbed (`wp_oembed_get()`), which needs outbound access to YouTube/Vimeo; this test environment
+  has none, so only the fallback (a plain link when a URL can't be embedded) was seen working. See
+  Phase 38 below.
 - **Phase 24's Google Places import and AI descriptions are unverified against real APIs.** No
   real Google Maps or Anthropic API key exists in this environment — every request/response shape
   was traced against real code paths, but an actual search-preview-import round trip, and whether
@@ -2562,6 +2566,108 @@ again at the owner's request (0.34.2):** the placeholder is now simply "Field La
 **Verified:** `php -l` clean on the template, and rendering the real Custom Fields page
 (`CD_Custom_Fields::render_page()` via `wp eval` on the WordPress 6.8.3 test install) output the
 Label box with `placeholder="e.g. Parking Details"`.
+
+## Phase 38 — A Field Master List and a Per-Type Form Editor (GeoDirectory-Style) (done)
+
+Owner request: a master list of custom fields to choose from for each directory type, and a link
+to each type's own custom fields editor. After the first answers (copy rather than link, pre-fill
+the list, link from each type's sidebar menu) the owner paused and showed GeoDirectory's
+screen as the model: a list of every available field on one side, click one to add it to that
+type's add-listing form, rename it there (a generic Text field becomes "Business Tagline", a
+generic Textarea becomes "Business Description"), plus a master list where new fields can be
+added and given a type: radio, dropdown, checkbox, text, image upload, URL, file upload, HTML,
+email, phone, time, date, embedded video, and so on. Two follow-up answers: the built-in form fields
+(title, description, category, location, photos) are **rename only**: they keep their fixed
+places and can't be removed. GeoDirectory's predefined fields form the starter list, minus the
+property- and job-specific ones.
+
+**Field Master List** (City Directory → Field Master List, new `wp_cd_field_library` table,
+`CD_Field_Library`), seeded once (flag `cd_field_library_seeded`) with three sections:
+- **Field Types**: one generic entry per type: Text, Textarea, Number, Checkbox, Radio,
+  Dropdown, Multi Select, Date, Time, Phone, Email, URL, HTML, File Upload, Image Upload, Embedded
+  Video, and Section Heading.
+- **Predefined Fields**: ready-made ones with sensible labels and help text: Business
+  Hours, Contact Email, Website, Company Logo, Facebook, X, Instagram, TikTok, Video, Price, Price
+  Range, Special Offers, Temporarily Closed, and Terms & Conditions.
+- **Your Fields**: anything the admin adds with the form on that page (label, type, options, help
+  text). Entries can be edited or removed. Removing one never touches fields already copied onto a
+  type.
+
+**Per-type Custom Fields editor**: every active type's sidebar menu now has a **Custom Fields**
+link (e.g. Listings → Custom Fields, `edit.php?post_type=cd_listing&page=cd-fields-cd_listing`).
+The old City Directory → Custom Fields page and the Directory Types list's link still work and
+open the same editor. Two panels:
+- **Left: the master list.** Clicking an entry **copies** it onto this type's form as a real column
+  on that type's details table, then opens it so it can be renamed. A generic type can be added any
+  number of times, and repeat keys get a suffix (`text`, `text_2`). A predefined field already on
+  the form shows a ✓ and is disabled.
+- **Right: this type's add-listing form.** The built-in fields each have a rename box, with the
+  default label as its placeholder, stored in a new `field_labels` column on the types table
+  (`CD_Directory_Types::core_label()`). "Choose a Package", "%s Name", Description, Category,
+  Location, Photo, and Gallery Photos can all be renamed. Below them, the custom fields are
+  drag-to-reorder rows (jQuery UI Sortable). Each row expands to show its label, help text (a new
+  `help_text` column on the fields table), options for Radio/Dropdown/Multi Select, Required, "Show
+  as a search filter" (for types that can be searched), the field key, and Remove (with a warning
+  that data already entered is deleted). One **Save Form** saves labels, settings and order
+  together.
+- Phase 37.1's "Field Label" placeholder now lives on the Master List's add form, since the editor
+  no longer has a blank Label box.
+
+**New field types, end to end.** These are Radio, Multi Select (stored as JSON, shown as a
+comma-separated list), HTML (`wp_kses_post`), File Upload and Image Upload (stored as a Media
+Library attachment ID via `media_handle_upload()`, with images checked against their MIME type),
+Embedded Video (a URL shown through WordPress oEmbed, falling back to a link), and Section Heading
+(no column; it prints a heading on forms, and on the listing page only when a field under it has a
+value). Every form uses one renderer, `CD_Custom_Fields::render_form_row()`: the front-end
+submission and edit forms and the admin Listing Details box, which is now `multipart`. On edit
+forms, uploads show the current file with a "Remove" checkbox, and a new file replaces the old one.
+**Required fields are now enforced**: the browser's `required` attribute, plus a server check
+(`missing_required()`) in the submission and edit handlers that returns a 400 naming the missing
+fields. The listing page, `[cd_listing_fields]`/dynamic tags, search filters, admin list columns,
+and CSV export/import all handle the new types. Export writes Multi Select as `a|b` and uploads as
+their URL. Import accepts `a|b`, JSON or commas, and downloads upload URLs into the Media Library.
+
+`CD_VERSION` 0.34.2 → 0.35.0, `CD_DB_VERSION` 16 → 17.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install**, upgraded from 0.34.2. The upgrade
+created the master-list table with 31 entries and set `cd_db_version` to 17. The existing Listings
+fields (phone, website, email, price range, hours) came through untouched.
+
+A 27-check browser run (Playwright + headless Chromium) passed in full:
+- Listings and Events each had a Custom Fields sidebar link, and the editor opened under Listings
+  with all 31 entries. Website, Contact Email and Business Hours showed as already on the form.
+- Adding Text, Radio, Multi Select, Image Upload, File Upload, Embedded Video, Section Heading,
+  Facebook, and a second Text created every column, with keys `text` and `text_2`.
+- Renaming, options, help text, Required, renaming two built-in fields, and dragging the section
+  heading to the top all survived Save Form and a reload. Remove deleted `text_2`.
+- A "Pet Friendly" checkbox added on the Master List page appeared in the editor.
+- As a subscriber on `/submit-listing/`:
+  - The renamed built-in labels, section heading, radio and multi-select choices, image picker,
+    help text and `required` attribute all showed.
+  - A hand-built POST missing the required field got a 400.
+  - A real submission with an image, a PDF, radio/multi-select choices and a video URL was
+    accepted.
+  - Its listing page showed the heading, "Catering only", "Wi-Fi, Patio", the image, a link to the
+    PDF, and the fallback video link.
+- No JavaScript errors from plugin pages. The only error seen is in WordPress core's own
+  `profile.php`, where subscribers land after logging in.
+
+Separately:
+- The front-end edit form showed the current image with Remove. Ticking Remove and changing the
+  multi-select saved correctly: the image was cleared, and the choices became `["Parking","Patio"]`.
+- In the **block editor**, a file picked in the Listing Details box and saved with the editor's
+  own Save stored a new attachment ID. Gutenberg sends meta boxes as `FormData`, so files arrive
+  even without a multipart form.
+- CSV export gave `Catering only`, `Wi-Fi|Patio`, the image and PDF URLs, and no column for the
+  section heading.
+- `php -l` was clean on every changed PHP file, and `node --check` was clean on the new editor
+  script.
+
+**Not verified:**
+- A real YouTube/Vimeo embed. There's no outbound network here, so only the link fallback was seen
+  (added to Known gaps).
+- CSV import of upload URLs, which downloads from the URL (code-traced only, for the same reason).
+- The classic editor's metabox upload. Only the block editor was driven.
 
 ## Not yet built (later phases)
 
