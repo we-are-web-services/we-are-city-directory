@@ -295,6 +295,17 @@ class CD_Directory_Types {
 		$single_page_id  = (int) ( $_POST['single_page_id'] ?? 0 ) ?: null;
 		$facebook_autopost = ! empty( $_POST['facebook_autopost'] ) ? 1 : 0;
 
+		// Packages checklist: every box ticked (or no packages exist yet) saves NULL = "all
+		// packages, including ones created later"; anything narrower saves the exact list.
+		$package_ids = null;
+		if ( ! empty( $_POST['cd_packages_submitted'] ) ) {
+			$all_ids = array_map( 'intval', wp_list_pluck( CD_Packages::all(), 'id' ) );
+			$picked  = array_values( array_intersect( $all_ids, array_map( 'intval', (array) ( $_POST['package_ids'] ?? array() ) ) ) );
+			if ( count( $picked ) !== count( $all_ids ) ) {
+				$package_ids = wp_json_encode( $picked );
+			}
+		}
+
 		if ( '' === $name_singular || '' === $name_plural || '' === $slug ) {
 			wp_die( esc_html__( 'Singular name, plural name, and slug are all required.', 'city-directory' ), '', array( 'response' => 400 ) );
 		}
@@ -318,6 +329,7 @@ class CD_Directory_Types {
 					'archive_page_id' => $archive_page_id,
 					'single_page_id'  => $single_page_id,
 					'facebook_autopost' => $facebook_autopost,
+					'package_ids'       => $package_ids,
 					'updated_at'      => current_time( 'mysql' ),
 				),
 				array( 'id' => $id )
@@ -342,6 +354,7 @@ class CD_Directory_Types {
 					'single_page_id'  => $single_page_id,
 					'supports_events' => 0, // no form control for this anymore — only the seeded Events type has it.
 					'facebook_autopost' => $facebook_autopost,
+					'package_ids'       => $package_ids,
 					'created_at'      => current_time( 'mysql' ),
 					'updated_at'      => current_time( 'mysql' ),
 				)

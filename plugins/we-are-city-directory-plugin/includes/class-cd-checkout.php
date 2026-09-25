@@ -220,7 +220,7 @@ class CD_Checkout {
 			return new WP_Error( 'cd_no_subscription', __( 'No billable subscription found for this listing.', 'city-directory' ), array( 'status' => 400 ) );
 		}
 		$new_package = CD_Packages::get( $new_package_id );
-		if ( ! $new_package || ! $new_package['stripe_price_id'] ) {
+		if ( ! $new_package || ! $new_package['stripe_price_id'] || ! CD_Packages::is_offered_for_type( $new_package_id, get_post_type( $listing_id ) ) ) {
 			return new WP_Error( 'cd_invalid_package', __( 'That package is not available.', 'city-directory' ), array( 'status' => 400 ) );
 		}
 
@@ -277,7 +277,7 @@ class CD_Checkout {
 		}
 
 		$new_package = CD_Packages::get( $new_package_id );
-		if ( ! $new_package || ! $new_package['active'] || CD_Packages::is_free( $new_package ) ) {
+		if ( ! $new_package || ! $new_package['active'] || CD_Packages::is_free( $new_package ) || ! CD_Packages::is_offered_for_type( $new_package_id, get_post_type( $listing_id ) ) ) {
 			return new WP_Error( 'cd_invalid_package', __( 'That package is not available to upgrade to.', 'city-directory' ), array( 'status' => 400 ) );
 		}
 
@@ -405,7 +405,7 @@ class CD_Checkout {
 		if ( ! $sub_row ) {
 			return '<p>' . esc_html__( 'No pending payment found for this listing.', 'city-directory' ) . '</p>';
 		}
-		if ( in_array( $sub_row['status'], array( 'active', 'free' ), true ) ) {
+		if ( in_array( $sub_row['status'], array( 'active', 'free', 'manual' ), true ) ) {
 			return '<p>' . esc_html__( 'This listing is already active — there is nothing to pay.', 'city-directory' ) . '</p>';
 		}
 

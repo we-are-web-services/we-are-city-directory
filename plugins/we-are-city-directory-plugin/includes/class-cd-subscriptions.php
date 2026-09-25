@@ -5,7 +5,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * One row per listing (a listing has exactly one package/subscription at a time).
- * Status vocabulary: 'free' (no Stripe involved), 'incomplete' (awaiting first payment
+ * Status vocabulary: 'manual' (package set by an admin on the listing's edit screen — perks
+ * apply, nothing is billed, Stripe is never involved), 'free' (no Stripe involved), 'incomplete' (awaiting first payment
  * confirmation), 'active', 'past_due', 'canceled' — mapped from Stripe's own richer status
  * set in update_from_stripe_subscription(). 'featured'/'package_id' are also cached onto
  * wp_cd_listing_details (CD_DB) so search sorting never has to join this table at query time.
@@ -37,6 +38,7 @@ class CD_Subscriptions {
 
 	public static function status_label( $status ) {
 		$labels = array(
+			'manual'     => __( 'Set by admin', 'city-directory' ),
 			'free'       => __( 'Free', 'city-directory' ),
 			'incomplete' => __( 'Awaiting payment', 'city-directory' ),
 			'active'     => __( 'Active', 'city-directory' ),
@@ -61,6 +63,47 @@ class CD_Subscriptions {
 				'user_id'    => $user_id,
 				'package_id' => $package_id,
 				'status'     => 'free',
+			)
+		);
+		self::sync_listing_columns( $listing_id );
+	}
+
+	/**
+	 * True when Stripe is actually billing (or trying to bill) this listing — then its package
+	 * can only change through Stripe (the owner's Change Plan / Cancel), never the admin dropdown,
+	 * so what's billed and what the listing gets can't drift apart.
+	 */
+	public static function is_billed_by_stripe( $row ) {
+		return $row && ! empty( $row['stripe_subscription_id'] ) && in_array( $row['status'], array( 'incomplete', 'active', 'past_due' ), true );
+	}
+
+	/**
+	 * Package chosen by an admin on the listing's edit screen (CD_Packages' "Package" box).
+	 * A free package is stored as an ordinary 'free' row (so the owner can still self-upgrade
+	 * later); a paid one as 'manual' — its perks apply without any charge. $package_id 0 removes
+	 * the listing's package entirely, clearing its package badges and featured flag.
+	 */
+	public static function assign_by_admin( $listing_id, $package_id ) {
+		global $wpdb;
+		$listing_id = (int) $listing_id;
+		if ( ! $package_id ) {
+			$wpdb->delete( self::table_name(), array( 'listing_id' => $listing_id ) );
+			wp_set_object_terms( $listing_id, array(), CD_Badges::TAXONOMY );
+			CD_DB::set_featured_package( $listing_id, null, false );
+			return;
+		}
+		$package = CD_Packages::get( $package_id );
+		if ( ! $package ) {
+			return;
+		}
+		self::upsert(
+			$listing_id,
+			array(
+				'user_id'                => (int) get_post_field( 'post_author', $listing_id ),
+				'package_id'             => (int) $package_id,
+				'status'                 => CD_Packages::is_free( $package ) ? 'free' : 'manual',
+				'fallback_package_id'    => null,
+				'stripe_subscription_id' => null,
 			)
 		);
 		self::sync_listing_columns( $listing_id );
@@ -226,7 +269,7 @@ class CD_Subscriptions {
 			return;
 		}
 		$package   = CD_Packages::get( $row['package_id'] );
-		$is_active = in_array( $row['status'], array( 'free', 'active' ), true );
+		$is_active = in_array( $row['status'], array( 'free', 'active', 'manual' ), true );
 
 		$badge_term_ids = array();
 		if ( $is_active && $package && ! empty( $package['badge_term_ids'] ) ) {
@@ -323,7 +366,7 @@ class CD_Subscriptions {
 		}
 
 		$new_package = CD_Packages::get( $new_package_id );
-		if ( ! $new_package || ! $new_package['stripe_price_id'] ) {
+		if ( ! $new_package || ! $new_package['stripe_price_id'] || ! CD_Packages::is_offered_for_type( $new_package_id, get_post_type( $listing_id ) ) ) {
 			return new WP_Error( 'cd_invalid_package', __( 'That package is not available.', 'city-directory' ) );
 		}
 

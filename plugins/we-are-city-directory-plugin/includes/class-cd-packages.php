@@ -16,6 +16,81 @@ class CD_Packages {
 		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ) );
 		add_action( 'admin_post_cd_save_package', array( __CLASS__, 'handle_save' ) );
 		add_action( 'admin_post_cd_delete_package', array( __CLASS__, 'handle_delete' ) );
+		add_action( 'add_meta_boxes', array( __CLASS__, 'add_listing_package_metabox' ) );
+		// After CD_Metabox::save() (priority 10), which creates the listing's details row that
+		// the package's featured flag is written to.
+		add_action( 'save_post', array( __CLASS__, 'save_listing_package_metabox' ), 20 );
+	}
+
+	public static function add_listing_package_metabox( $post_type ) {
+		if ( ! CD_Directory_Types::is_registered( $post_type ) || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		add_meta_box( 'cd_listing_package', __( 'Package', 'city-directory' ), array( __CLASS__, 'render_listing_package_metabox' ), $post_type, 'side', 'default' );
+	}
+
+	public static function render_listing_package_metabox( $post ) {
+		$row     = CD_Subscriptions::get_by_listing( $post->ID );
+		$current = $row ? self::get( $row['package_id'] ) : null;
+
+		if ( CD_Subscriptions::is_billed_by_stripe( $row ) ) {
+			printf(
+				'<p><strong>%1$s</strong><br />%2$s</p><p class="description">%3$s</p>',
+				esc_html( $current ? $current['name'] : __( '(deleted package)', 'city-directory' ) ),
+				esc_html( CD_Subscriptions::status_label( $row['status'] ) ),
+				esc_html__( 'Billed through Stripe, so it can only change through Stripe: the owner\'s Change Plan or Cancel in their My Listings dashboard.', 'city-directory' )
+			);
+			return;
+		}
+
+		$options = self::for_type( $post->post_type, false );
+		if ( $current && ! in_array( (int) $current['id'], array_map( 'intval', wp_list_pluck( $options, 'id' ) ), true ) ) {
+			$options[] = $current; // Keep showing a package this type no longer offers, so saving doesn't silently drop it.
+		}
+
+		wp_nonce_field( 'cd_save_listing_package', 'cd_listing_package_nonce' );
+		echo '<select name="cd_listing_package_id" style="width:100%"><option value="0">' . esc_html__( '— No package —', 'city-directory' ) . '</option>';
+		foreach ( $options as $option ) {
+			$price = self::is_free( $option )
+				? __( 'Free', 'city-directory' )
+				: '$' . number_format_i18n( $option['price_cents'] / 100, 2 ) . '/' . ( 'year' === $option['billing_interval'] ? __( 'yr', 'city-directory' ) : __( 'mo', 'city-directory' ) );
+			printf(
+				'<option value="%1$d" %2$s>%3$s (%4$s)%5$s</option>',
+				(int) $option['id'],
+				selected( $current && (int) $current['id'] === (int) $option['id'], true, false ),
+				esc_html( $option['name'] ),
+				esc_html( $price ),
+				$option['active'] ? '' : esc_html__( ' — inactive', 'city-directory' )
+			);
+		}
+		echo '</select>';
+		if ( $row ) {
+			/* translators: %s: status label, e.g. "Set by admin" */
+			echo '<p class="description">' . esc_html( sprintf( __( 'Status: %s', 'city-directory' ), CD_Subscriptions::status_label( $row['status'] ) ) ) . '</p>';
+		}
+		echo '<p class="description">' . esc_html__( 'Gives this listing that package\'s photo limit, badges and featured placement. Choosing a paid package here charges no one; it\'s for comping a business or setting up listings you add or import.', 'city-directory' ) . '</p>';
+	}
+
+	public static function save_listing_package_metabox( $post_id ) {
+		if ( ! isset( $_POST['cd_listing_package_nonce'] ) || ! wp_verify_nonce( $_POST['cd_listing_package_nonce'], 'cd_save_listing_package' ) ) {
+			return;
+		}
+		if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_revision( $post_id ) || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$row = CD_Subscriptions::get_by_listing( $post_id );
+		if ( CD_Subscriptions::is_billed_by_stripe( $row ) ) {
+			return;
+		}
+		$new_id     = (int) ( $_POST['cd_listing_package_id'] ?? 0 );
+		$current_id = $row ? (int) $row['package_id'] : 0;
+		if ( $new_id === $current_id ) {
+			return;
+		}
+		if ( $new_id && ( ! self::get( $new_id ) || ! self::is_offered_for_type( $new_id, get_post_type( $post_id ) ) ) ) {
+			return;
+		}
+		CD_Subscriptions::assign_by_admin( $post_id, $new_id );
 	}
 
 	public static function add_menu() {
@@ -42,6 +117,38 @@ class CD_Packages {
 	public static function get( $id ) {
 		global $wpdb;
 		return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table_name() . ' WHERE id = %d', $id ), ARRAY_A );
+	}
+
+	/**
+	 * The package IDs a directory type offers, or null for "every package" — the default for a
+	 * type that has never had its Packages checklist narrowed (and what a type saves when every
+	 * box is ticked), so a package created later shows up on it automatically.
+	 *
+	 * @return int[]|null
+	 */
+	public static function ids_for_type( $post_type ) {
+		$type = CD_Directory_Types::get( $post_type );
+		if ( ! $type || null === $type['package_ids'] || '' === $type['package_ids'] ) {
+			return null;
+		}
+		return array_map( 'intval', (array) json_decode( $type['package_ids'], true ) );
+	}
+
+	/**
+	 * The packages a directory type offers, in the usual order.
+	 */
+	public static function for_type( $post_type, $active_only = true ) {
+		$ids = self::ids_for_type( $post_type );
+		$all = self::all( $active_only );
+		if ( null === $ids ) {
+			return $all;
+		}
+		return array_values( array_filter( $all, static fn( $p ) => in_array( (int) $p['id'], $ids, true ) ) );
+	}
+
+	public static function is_offered_for_type( $package_id, $post_type ) {
+		$ids = self::ids_for_type( $post_type );
+		return null === $ids || in_array( (int) $package_id, $ids, true );
 	}
 
 	public static function is_free( array $package ) {
