@@ -102,7 +102,8 @@ class CD_Packages {
 
 	/**
 	 * The admin edit screen's package choice: one radio per package the type offers (each with
-	 * its price and description), plus "No package". Read-only while Stripe bills the listing.
+	 * its price and description); there's no "No package" option. Read-only while Stripe bills
+	 * the listing.
 	 * Choosing one shows or hides the fields that package includes, like the front-end form.
 	 */
 	public static function render_admin_package_choices( $post ) {
@@ -125,8 +126,10 @@ class CD_Packages {
 			$options[] = $current; // Keep showing a package this type no longer offers, so saving doesn't silently drop it.
 		}
 		$current_id = $current ? (int) $current['id'] : 0;
-		// A listing being added right now starts on the default package, like the front-end form.
-		if ( ! $row && 'auto-draft' === $post->post_status ) {
+		// Every listing has a package: one without any yet (a new one, or an older one added or
+		// imported before it had one) shows the default package selected, like the front-end form,
+		// and saving puts it on that package.
+		if ( ! $current_id ) {
 			$current_id = self::initial_id_for_type( $post->post_type );
 		}
 
@@ -143,11 +146,6 @@ class CD_Packages {
 				$option['description'] ? '<span class="cd-package-description">' . esc_html( $option['description'] ) . '</span>' : ''
 			);
 		}
-		printf(
-			'<label class="cd-package-choice"><input type="radio" name="cd_listing_package_id" value="0" data-cd-package-input %1$s /> %2$s</label>',
-			checked( $current_id, 0, false ),
-			esc_html__( 'No package', 'city-directory' )
-		);
 		echo '</div>';
 		$status = $row ? ' ' . sprintf( /* translators: %s: status label, e.g. "Set by admin" */ __( 'Status: %s.', 'city-directory' ), CD_Subscriptions::status_label( $row['status'] ) ) : '';
 		echo '<p class="description">' . esc_html( __( 'Gives this listing that package\'s fields, badges and featured placement. Choosing a paid package here charges no one; it\'s for comping a business or setting up listings you add or import.', 'city-directory' ) . $status ) . '</p>';
@@ -166,7 +164,8 @@ class CD_Packages {
 		}
 		$new_id     = (int) ( $_POST['cd_listing_package_id'] ?? 0 );
 		$current_id = $row ? (int) $row['package_id'] : 0;
-		if ( $new_id === $current_id ) {
+		// No "No package" choice any more: a missing or 0 value never removes a listing's package.
+		if ( ! $new_id || $new_id === $current_id ) {
 			return;
 		}
 		if ( $new_id && ( ! self::get( $new_id ) || ! self::is_offered_for_type( $new_id, get_post_type( $post_id ) ) ) ) {

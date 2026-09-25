@@ -2907,6 +2907,31 @@ $0.00) alongside the existing Basic and Premium and set it as the default. An 11
 `php -l` was clean on every changed file. **Not verified:** nothing here needs an outside service.
 This change doesn't touch the Stripe checkout path, since Standard is free.
 
+## Phase 40.1 — No "No package" Option on the Admin Screen (done)
+
+Owner report: the admin add form still offered "No package". Phase 37 added that choice so an admin
+could leave a listing without one. Now that every site has the free default "Standard" package, the
+choice is gone:
+- The Package row lists only the type's packages.
+- A listing with no package yet (a new one, or an older one added or imported before it had one)
+  shows the default package selected. If the type doesn't offer Standard, it shows the type's
+  first package. Saving then puts the listing on that package.
+- The save handler also ignores a posted 0, so nothing can remove a listing's package from this
+  screen.
+
+Package-dependent fields still treat "no package on file" as "show everything", for any listing
+that's never been saved since. `CD_VERSION` 0.37.0 → 0.37.1.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install** with a 6-check browser run
+(Playwright + headless Chromium):
+- Add New Listing listed only Basic, Standard and Premium, with Standard selected.
+- A published listing created with no package opened with Standard selected, and Update put it on
+  Standard.
+- A hand-edited radio posting 0 left it on Standard.
+- No JavaScript errors.
+
+`php -l` was clean.
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on
