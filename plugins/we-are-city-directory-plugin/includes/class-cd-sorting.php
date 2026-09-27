@@ -234,7 +234,7 @@ class CD_Sorting {
 			'random'   => __( 'Random', 'city-directory' ),
 			'distance' => __( 'Distance (after a location search)', 'city-directory' ),
 		);
-		if ( CD_Reviews::enabled() ) {
+		if ( CD_Reviews::ratings_on( $post_type ) ) {
 			$general['rating']  = __( 'Rating', 'city-directory' );
 			$general['reviews'] = __( 'Number of reviews', 'city-directory' );
 		}
@@ -283,7 +283,7 @@ class CD_Sorting {
 			return true;
 		}
 		if ( in_array( $source, array( 'rating', 'reviews' ), true ) ) {
-			return CD_Reviews::enabled();
+			return CD_Reviews::ratings_on( $post_type );
 		}
 		if ( 'event_date' === $source ) {
 			return CD_Events::type_supports_events( $post_type );

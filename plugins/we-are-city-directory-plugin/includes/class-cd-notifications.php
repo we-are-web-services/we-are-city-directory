@@ -73,6 +73,31 @@ class CD_Notifications {
 		);
 	}
 
+	/** A visitor reported a listing (Phase 49, CD_Reports). Sent even when other admin emails are off: it's a direct request for attention. */
+	public static function listing_reported( WP_Post $post, $reason, $message, $name, $email ) {
+		$title = html_entity_decode( $post->post_title, ENT_QUOTES, 'UTF-8' );
+		$lines = array(
+			/* translators: %s: listing title */
+			sprintf( __( 'Someone reported "%s".', 'city-directory' ), $title ),
+			'',
+			/* translators: %s: report reason */
+			sprintf( __( 'Reason: %s', 'city-directory' ), $reason ),
+		);
+		if ( '' !== $message ) {
+			$lines[] = '';
+			$lines[] = $message;
+		}
+		$lines[] = '';
+		/* translators: 1: reporter name, 2: reporter email */
+		$lines[] = sprintf( __( 'From: %1$s <%2$s>', 'city-directory' ), $name ?: '—', $email );
+		/* translators: %s: URL */
+		$lines[] = sprintf( __( 'Listing: %s', 'city-directory' ), get_permalink( $post ) );
+		/* translators: %s: URL */
+		$lines[] = sprintf( __( 'All reports: %s', 'city-directory' ), admin_url( 'admin.php?page=' . CD_Reports::PAGE_SLUG ) );
+		/* translators: %s: listing title */
+		return self::send( self::admin_address(), sprintf( __( 'Listing reported: %s', 'city-directory' ), $title ), implode( "\n", $lines ) );
+	}
+
 	protected static function send_to_admin( $subject, $body ) {
 		if ( ! self::admin_enabled() ) {
 			return false;

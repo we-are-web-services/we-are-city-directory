@@ -141,7 +141,7 @@ class CD_Search {
 			$where[]    = 'p.ID IN (' . ( $open ? implode( ', ', $open ) : '0' ) . ')';
 		}
 
-		if ( ! empty( $args['min_rating'] ) && CD_Reviews::enabled() ) {
+		if ( ! empty( $args['min_rating'] ) && CD_Reviews::ratings_on( $args['post_type'] ) ) {
 			$where[]        = 'd.rating_avg >= %f';
 			$where_values[] = (float) $args['min_rating'];
 		}

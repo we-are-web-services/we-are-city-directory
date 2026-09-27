@@ -201,9 +201,75 @@
 		}
 	}
 
+	/**
+	 * Recently Viewed (Phase 49): the visitor's own history, kept only in their browser. Each
+	 * listing page adds itself (window.cdCurrentListing, printed by CD_Widgets); each Recently
+	 * Viewed block asks the /recent route for those cards and appears only when there are some.
+	 */
+	var RECENT_KEY = 'cd_recently_viewed';
+
+	function readRecent() {
+		try {
+			var list = JSON.parse( window.localStorage.getItem( RECENT_KEY ) || '[]' );
+			return Array.isArray( list ) ? list : [];
+		} catch ( e ) {
+			return [];
+		}
+	}
+
+	function recordView() {
+		var current = window.cdCurrentListing;
+		if ( ! current || ! current.id ) {
+			return;
+		}
+		var list = readRecent().filter( function ( entry ) {
+			return entry && entry.id !== current.id;
+		} );
+		list.unshift( { id: current.id, type: current.type } );
+		try {
+			window.localStorage.setItem( RECENT_KEY, JSON.stringify( list.slice( 0, 20 ) ) );
+		} catch ( e ) {
+			// Blocked storage: nothing is remembered.
+		}
+	}
+
+	function loadRecent( section ) {
+		var atts = {};
+		try {
+			atts = JSON.parse( section.getAttribute( 'data-cd-recent' ) || '{}' );
+		} catch ( e ) {
+			atts = {};
+		}
+		var current = window.cdCurrentListing ? window.cdCurrentListing.id : 0;
+		var ids = readRecent().filter( function ( entry ) {
+			return entry && entry.id !== current && ( ! atts.post_type || entry.type === atts.post_type );
+		} ).map( function ( entry ) {
+			return entry.id;
+		} );
+		var base = window.cdListingsI18n && window.cdListingsI18n.restBase;
+		if ( ! ids.length || ! base || ! window.fetch ) {
+			return;
+		}
+		// With plain permalinks the REST base is "…/?rest_route=/city-directory/v1/", which already
+		// has a query string.
+		var url = base + 'recent' + ( base.indexOf( '?' ) === -1 ? '?' : '&' ) + 'ids=' + encodeURIComponent( ids.join( ',' ) ) + '&atts=' + encodeURIComponent( JSON.stringify( atts ) );
+		window.fetch( url, { credentials: 'same-origin' } ).then( function ( r ) {
+			return r.ok ? r.json() : { html: '' };
+		} ).then( function ( data ) {
+			if ( ! data || ! data.html ) {
+				return;
+			}
+			section.querySelector( '[data-cd-recent-items]' ).innerHTML = data.html;
+			section.hidden = false;
+			section.querySelectorAll( '.cd-carousel' ).forEach( bindCarousel );
+		} ).catch( function () {} );
+	}
+
 	function init() {
 		document.querySelectorAll( '[data-cd-listings]' ).forEach( bindLayoutButtons );
 		document.querySelectorAll( '.cd-carousel' ).forEach( bindCarousel );
+		document.querySelectorAll( '[data-cd-recent]' ).forEach( loadRecent );
+		recordView();
 	}
 
 	if ( 'loading' === document.readyState ) {

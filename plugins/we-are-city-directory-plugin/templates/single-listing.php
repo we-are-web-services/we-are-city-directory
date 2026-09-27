@@ -17,7 +17,7 @@ while ( have_posts() ) :
 			<?php echo CD_Badge_Display::page_html( $cd_badges, 'above_title' ); // phpcs:ignore -- escaped in CD_Badge_Display. ?>
 			<h1><?php the_title(); ?></h1>
 			<?php echo CD_Badge_Display::page_html( $cd_badges, 'below_title' ); // phpcs:ignore -- escaped in CD_Badge_Display. ?>
-			<?php if ( CD_Reviews::enabled() ) : ?>
+			<?php if ( CD_Reviews::ratings_on( $post_type ) ) : ?>
 				<?php echo CD_Reviews::stars_html( $details['rating_avg'], $details['rating_count'] ); ?>
 			<?php endif; ?>
 			<?php echo get_the_term_list( get_the_ID(), CD_Directory_Types::category_tax( $post_type ), '<div class="cd-listing-categories">', ', ', '</div>' ); ?>
@@ -87,12 +87,13 @@ while ( have_posts() ) :
 
 				<?php echo CD_Claims::render_claim_box( get_post() ); // phpcs:ignore -- already escaped internally. ?>
 				<?php echo CD_Contact::render_box( get_post() ); // phpcs:ignore -- already escaped internally. ?>
+				<?php echo CD_Reports::render_box( get_post() ); // phpcs:ignore -- already escaped internally. ?>
 			</aside>
 		</div>
 
 		<?php echo CD_Listing_Links::render_linked_section( get_the_ID() ); // phpcs:ignore -- already escaped internally. ?>
 
-		<?php if ( CD_Reviews::enabled() && ( comments_open() || get_comments_number() ) ) : ?>
+		<?php if ( CD_Reviews::reviews_on( $post_type ) && ( comments_open() || get_comments_number() ) ) : ?>
 			<?php comments_template(); ?>
 		<?php endif; ?>
 	</article>

@@ -52,6 +52,7 @@ class CD_Blocks {
 				'map'                => 'map',
 				'categories'         => 'categories',
 				'tags'               => 'tags',
+				'recently-viewed'    => 'recent',
 			)[ basename( $dir ) ] ?? null;
 			if ( $kind ) {
 				register_block_type( $dir, array( 'attributes' => self::display_attributes( $dir, $kind ) ) );

@@ -111,6 +111,10 @@ class CD_Shortcode_Builder {
 				'label'  => __( 'Categories', 'city-directory' ),
 				'fields' => self::display_fields( 'categories' ),
 			),
+			'cd_recently_viewed'  => array(
+				'label'  => __( 'Recently Viewed', 'city-directory' ),
+				'fields' => self::display_fields( 'recent' ),
+			),
 			'cd_tags'             => array(
 				'label'  => __( 'Tags', 'city-directory' ),
 				'fields' => self::display_fields( 'tags' ),
@@ -141,6 +145,7 @@ class CD_Shortcode_Builder {
 			'cd_listing_badges'     => array( 'label' => __( 'Listing: Badges', 'city-directory' ), 'fields' => array() ),
 			'cd_listing_hours'      => array( 'label' => __( 'Listing: Hours (Open now)', 'city-directory' ), 'fields' => array() ),
 			'cd_listing_directions' => array( 'label' => __( 'Listing: Get Directions', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_report'     => array( 'label' => __( 'Listing: Report This Listing', 'city-directory' ), 'fields' => array() ),
 			'cd_listing_linked'     => array(
 				'label'  => __( 'Listing: Linked Listings', 'city-directory' ),
 				'fields' => array(

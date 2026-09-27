@@ -1,0 +1,14 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "city-directory/recently-viewed",
+	"title": "CD: Recently Viewed",
+	"category": "widgets",
+	"icon": "backup",
+	"description": "The listings this visitor looked at most recently, kept only in their own browser — same as the [cd_recently_viewed] shortcode.",
+	"attributes": {},
+	"supports": { "html": false },
+	"textdomain": "city-directory",
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php"
+}

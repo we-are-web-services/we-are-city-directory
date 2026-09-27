@@ -33,6 +33,7 @@ class CD_Dynamic_Tags {
 		add_shortcode( 'cd_listing_badges', array( __CLASS__, 'tag_badges' ) );
 		add_shortcode( 'cd_listing_hours', array( __CLASS__, 'tag_hours' ) );
 		add_shortcode( 'cd_listing_directions', array( __CLASS__, 'tag_directions' ) );
+		add_shortcode( 'cd_listing_report', array( __CLASS__, 'tag_report' ) );
 	}
 
 	public static function set_current_listing( $post ) {
@@ -100,6 +101,12 @@ class CD_Dynamic_Tags {
 		}
 		$url = CD_Listing_Card::directions_url( $details['lat'] ?? null, $details['lng'] ?? null );
 		return $url ? '<p class="cd-get-directions"><a class="cd-button" href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html__( 'Get Directions', 'city-directory' ) . '</a></p>' : '';
+	}
+
+	/** "Report this listing" (Phase 49). */
+	public static function tag_report() {
+		$listing = self::current_listing();
+		return $listing ? CD_Reports::render_box( $listing ) : '';
 	}
 
 	public static function tag_title() {
@@ -182,7 +189,7 @@ class CD_Dynamic_Tags {
 
 	public static function tag_rating() {
 		$listing = self::current_listing();
-		if ( ! $listing || ! CD_Reviews::enabled() ) {
+		if ( ! $listing || ! CD_Reviews::ratings_on( $listing->post_type ) ) {
 			return '';
 		}
 		$details = CD_DB::get_details( $listing->ID, $listing->post_type );
@@ -197,7 +204,7 @@ class CD_Dynamic_Tags {
 	 */
 	public static function tag_reviews() {
 		$listing = self::current_listing();
-		if ( ! $listing || ! CD_Reviews::enabled() ) {
+		if ( ! $listing || ! CD_Reviews::reviews_on( $listing->post_type ) ) {
 			return '';
 		}
 

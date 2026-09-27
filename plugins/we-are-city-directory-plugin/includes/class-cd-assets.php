@@ -53,7 +53,10 @@ class CD_Assets {
 			'cd-listings',
 			'cdListingsI18n',
 			/* translators: %d: slide number */
-			array( 'slide' => __( 'Slide %d', 'city-directory' ) )
+			array(
+				'slide'    => __( 'Slide %d', 'city-directory' ),
+				'restBase' => esc_url_raw( rest_url( 'city-directory/v1/' ) ),
+			)
 		);
 
 		// The MarkerClusterer library (Google's own official clustering package, no bundler in
@@ -107,7 +110,7 @@ class CD_Assets {
 		// (CD_Contact). Only loaded when reCAPTCHA is actually configured, matching this
 		// plugin's no-op-until-configured convention for Maps/Stripe/Facebook above.
 		$needs_recaptcha = self::has_shortcode( 'cd_submit_listing' ) || self::has_shortcode( 'cd_login' )
-			|| ( CD_Contact::enabled() && is_singular( wp_list_pluck( CD_Directory_Types::all( true ), 'post_type' ) ) );
+			|| ( ( CD_Contact::enabled() || CD_Reports::enabled() ) && is_singular( wp_list_pluck( CD_Directory_Types::all( true ), 'post_type' ) ) );
 		if ( CD_Recaptcha::is_configured() && $needs_recaptcha ) {
 			wp_enqueue_script(
 				'cd-recaptcha-api',
@@ -233,6 +236,7 @@ class CD_Assets {
 			|| self::has_shortcode( 'cd_map' )
 			|| self::has_shortcode( 'cd_categories' )
 			|| self::has_shortcode( 'cd_tags' )
+			|| self::has_shortcode( 'cd_recently_viewed' )
 			|| self::has_plugin_block();
 	}
 
@@ -265,6 +269,7 @@ class CD_Assets {
 		'cd_map'                => 'cd_divi_map',
 		'cd_categories'         => 'cd_divi_categories',
 		'cd_tags'               => 'cd_divi_tags',
+		'cd_recently_viewed'    => 'cd_divi_recently_viewed',
 	);
 
 	protected static function has_shortcode( $tag ) {

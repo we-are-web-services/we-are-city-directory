@@ -22,6 +22,7 @@ const tagOptions = [
 	{ label: 'Badges', value: 'badges' },
 	{ label: 'Hours (Open now)', value: 'hours' },
 	{ label: 'Get Directions', value: 'directions' },
+	{ label: 'Report This Listing', value: 'report' },
 ];
 
 const imageSizeOptions = [

@@ -14,6 +14,84 @@ class CD_Widgets {
 		add_shortcode( 'cd_map', array( __CLASS__, 'render_map' ) );
 		add_shortcode( 'cd_categories', array( __CLASS__, 'render_categories' ) );
 		add_shortcode( 'cd_tags', array( __CLASS__, 'render_tags' ) );
+		add_shortcode( 'cd_recently_viewed', array( __CLASS__, 'render_recent' ) );
+		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
+		add_action( 'wp_footer', array( __CLASS__, 'output_current_listing' ) );
+	}
+
+	/* ------------------------------------------------------------------ *
+	 * [cd_recently_viewed]
+	 * ------------------------------------------------------------------ */
+
+	/**
+	 * The listings this visitor looked at most recently (Phase 49). Which ones is kept only in the
+	 * visitor's own browser (localStorage, written on each listing page by
+	 * city-directory-listings.js) — nothing is stored on the server. The block prints an empty,
+	 * hidden shell; the script asks the /recent route for those cards and shows the shell only
+	 * when there's something to show.
+	 */
+	public static function render_recent( $atts ) {
+		$s = CD_Listing_Display::normalize( (array) $atts, 'recent' );
+		return sprintf(
+			'<section class="cd-recently-viewed" data-cd-recent="%s" hidden>%s<div data-cd-recent-items></div></section>',
+			esc_attr( wp_json_encode( $s ) ),
+			'' !== $s['heading'] ? '<h2 class="cd-recently-viewed-heading">' . esc_html( $s['heading'] ) . '</h2>' : ''
+		);
+	}
+
+	/** Tells the script which listing this page is, so it can be added to the visitor's history. */
+	public static function output_current_listing() {
+		$post = is_singular() ? CD_Dynamic_Tags::current_listing() : null;
+		if ( ! $post || 'publish' !== $post->post_status ) {
+			return;
+		}
+		printf( '<script>window.cdCurrentListing=%s;</script>' . "\n", wp_json_encode( array( 'id' => $post->ID, 'type' => $post->post_type ) ) );
+	}
+
+	public static function register_routes() {
+		register_rest_route(
+			'city-directory/v1',
+			'/recent',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => '__return_true',
+				'callback'            => array( __CLASS__, 'rest_recent' ),
+				'args'                => array(
+					'ids'  => array( 'type' => 'string', 'required' => true ),
+					'atts' => array( 'type' => 'string' ),
+				),
+			)
+		);
+	}
+
+	/** Cards for the given listing IDs, in that order — published listings only. */
+	public static function rest_recent( WP_REST_Request $request ) {
+		$atts = json_decode( (string) $request->get_param( 'atts' ), true );
+		$s    = CD_Listing_Display::normalize( is_array( $atts ) ? $atts : array(), 'recent' );
+		$ids  = array_slice( array_unique( array_filter( array_map( 'absint', explode( ',', (string) $request->get_param( 'ids' ) ) ) ) ), 0, 30 );
+		$count = max( 1, min( 20, (int) ( $s['count'] ?: 4 ) ) );
+		$types = wp_list_pluck( CD_Directory_Types::all( true ), 'post_type' );
+		$items = array();
+		foreach ( $ids as $id ) {
+			$post = get_post( $id );
+			if ( ! $post || 'publish' !== $post->post_status || ! in_array( $post->post_type, $types, true ) || ( $s['post_type'] && $post->post_type !== $s['post_type'] ) ) {
+				continue;
+			}
+			$item = CD_Listing_Card::item_from_post( $id );
+			if ( $item ) {
+				$items[] = $item;
+			}
+			if ( count( $items ) >= $count ) {
+				break;
+			}
+		}
+		if ( ! $items ) {
+			return rest_ensure_response( array( 'html' => '' ) );
+		}
+		$display = CD_Listing_Display::display_vars( $s, 'spotlight' );
+		ob_start();
+		include CD_PLUGIN_DIR . 'templates/listing-items.php';
+		return rest_ensure_response( array( 'html' => ob_get_clean() ) );
 	}
 
 	protected static function list_value( $value ) {

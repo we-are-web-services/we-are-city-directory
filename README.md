@@ -3656,6 +3656,93 @@ overrides in term meta).
   follows schema.org's property names, and it was checked as valid JSON.
 - Real Yoast or Rank Math installs, beyond the stand-in above.
 
+## Phase 49 — Per-Type Reviews and Ratings, Recently Viewed, Report a Listing (done)
+
+From the agreed roadmap (see "Planned roadmap" below).
+
+**Reviews and star ratings are switched per type** (Settings → Reviews & Ratings)
+- **The site-wide checkbox is replaced by a table:** one row per type, with **Allow reviews**
+  and **Show star ratings**. Both are off by default: the owner wants to avoid friction from bad
+  reviews, so nothing shows for a type unless it's switched on. Star ratings need reviews on.
+- **What each switch controls:**
+  - **Reviews:** the review list and form on the listing page, the `[cd_listing_reviews]` tag,
+    and whether a review sent straight to `wp-comments-post.php` is accepted (403 when off).
+  - **Ratings:**
+    - the stars on the form (required when on, not shown when off)
+    - the stars on the listing, on cards and in reviews
+    - the Rating and Number of reviews sort options, and the Minimum rating filter
+    - `aggregateRating` in the structured data
+
+  So a type can take written reviews without stars.
+- **API:** `CD_Reviews::reviews_on( $type )` and `ratings_on( $type )`. `enabled()` with no type
+  now means "any type has ratings on" (for settings offered site-wide).
+- **Migration:** a site that had the old site-wide switch on gets both switches on for every
+  type, once. A site that had it off (every site so far) stays off everywhere.
+
+**Recently Viewed block, `[cd_recently_viewed]`**
+- **Settings:** a heading, the type (or all types), how many, and the Spotlight's layout,
+  carousel and card settings. It has a block, a Divi module and a Shortcode Builder entry.
+- **History lives only in the visitor's browser** (localStorage, the last 20). Each listing page
+  adds itself; the page tells the script which listing it is through a small `wp_footer` line,
+  which works with custom listing-page templates too.
+- **How it draws:** the block prints a hidden shell. The script asks a new public REST route,
+  `city-directory/v1/recent`, to render those cards (published listings only, at most 30 IDs,
+  in the visitor's order), leaving out the listing being viewed. The block appears only when
+  there's something to show.
+- There's no editor preview, since what shows depends on each visitor.
+
+**Report this listing** (`CD_Reports`, new `wp_cd_reports` table, `CD_DB_VERSION` 21 → 22)
+- **The form:** a folded "Report this listing" link on listing pages (and a
+  `[cd_listing_report]` tag).
+  - **Reasons:** wrong details, permanently closed, duplicate, spam or scam, offensive, or
+    something else. "Something else" needs details.
+  - Name and email are asked only when logged out. The listing's own owner doesn't see it.
+- **Protections,** the same as the contact form: nonce, honeypot, reCAPTCHA when configured, 5
+  reports an hour per visitor, and one open report per person per listing.
+- **Listings → Reports:**
+  - New/Resolved/Dismissed/All tabs, a count bubble for new reports, and Resolve, Dismiss,
+    Reopen and Delete (nonce-checked).
+  - Each new report is emailed to the admin address.
+  - A listing deleted for good takes its reports with it.
+- **It can be switched off** in Settings → Listing Claims ("Report This Listing", on by default).
+
+**Also fixed:** the Recently Viewed script found that with plain permalinks the REST base
+already has a query string (`?rest_route=…`). Its URL is now built with `&` when needed.
+
+`CD_VERSION` 0.44.0 → 0.45.0.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install, over HTTP and in headless
+Chromium:**
+- **Database:** the upgrade created `wp_cd_reports`, and `cd_db_version` became 22.
+- **Reviews and ratings over real HTTP:**
+  - With Businesses on for both and Events on for reviews only: the business page showed the
+    star field, reviews and the rating summary, and the event page showed reviews without stars.
+  - A 4-star business review was saved with its rating. A business review without stars was
+    refused (400). An event review without stars was accepted and stored with no rating.
+  - With Events switched off, an event review was refused (403).
+  - "Highest Rated" was offered for Businesses only.
+
+  WordPress's own flood control (one IP, several posts) had to be switched off for the test run.
+- **Recently Viewed, in the browser:**
+  - The block stayed hidden before any views.
+  - After four listing pages, history held them newest first, and the block showed the last
+    three (Frontier Feed, Cactus Coffee, Dune Hardware).
+- **Reports, in the browser:**
+  - A "permanently closed" report with details was saved and showed the thank-you.
+  - The same person reporting again got a 400 with "You've already reported this listing".
+- **Admin:**
+  - Reports showed the report with its reason and a count bubble of 1.
+  - Resolve moved it to resolved (count 0), and a forged nonce got a 403.
+  - Settings showed the per-type table and the new toggle without errors.
+
+`php -l` was clean on every PHP file, `node --check` on every script, and `npm run build`
+compiled.
+
+**Not verified:**
+- The report email being received (the standing mail-transport gap); the call site was checked
+  only by reading the code.
+- reCAPTCHA on the report form (no keys here).
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,
@@ -3752,7 +3839,7 @@ copied. Each phase gets its own write-up below when it ships.
 - **SEO title and description templates** per type and category page, e.g.
   `%%category%% in %%city%% | %%sitename%%`. They work alongside Yoast or Rank Math.
 
-**Phase 49 — Reviews switches, recently viewed, report a listing**
+**Phase 49 — Reviews switches, recently viewed, report a listing** — *done, see Phase 49 above.*
 - **Reviews and star ratings get separate on/off switches per type**, both off by default. The
   owner wants to avoid friction from bad reviews, so nothing shows unless it's switched on for a
   type.

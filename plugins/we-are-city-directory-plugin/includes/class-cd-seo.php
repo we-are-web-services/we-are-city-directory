@@ -335,7 +335,7 @@ class CD_SEO {
 			$data['logo'] = $logo;
 		}
 
-		if ( CD_Reviews::enabled() && ! empty( $details['rating_count'] ) && null !== ( $details['rating_avg'] ?? null ) && 'Event' !== $type ) {
+		if ( CD_Reviews::ratings_on( $post->post_type ) && ! empty( $details['rating_count'] ) && null !== ( $details['rating_avg'] ?? null ) && 'Event' !== $type ) {
 			$data['aggregateRating'] = array(
 				'@type'       => 'AggregateRating',
 				'ratingValue' => round( (float) $details['rating_avg'], 1 ),

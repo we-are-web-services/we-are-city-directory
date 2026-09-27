@@ -22,7 +22,7 @@ class CD_Listing_Display {
 	const ARCHIVE_OPTION = 'cd_archive_display';
 
 	/** Every kind of display schema() describes. */
-	const KINDS = array( 'listings', 'spotlight', 'search', 'map', 'categories', 'tags' );
+	const KINDS = array( 'listings', 'spotlight', 'search', 'map', 'categories', 'tags', 'recent' );
 
 	/** Visitor-selectable layouts, in button order. */
 	const LAYOUTS = array( 'list', 'grid1', 'grid2', 'grid3', 'grid4', 'grid5' );
@@ -40,6 +40,18 @@ class CD_Listing_Display {
 	public static function schema( $for = 'listings' ) {
 		if ( in_array( $for, array( 'search', 'map', 'categories', 'tags' ), true ) ) {
 			return self::finish_fields( self::widget_schema( $for ) );
+		}
+		if ( 'recent' === $for ) {
+			// Recently Viewed (Phase 49): its own content settings, then the Spotlight's layout,
+			// carousel and card settings.
+			$style = array_filter( self::schema( 'spotlight' ), static fn( $f ) => 'content' !== $f['group'] );
+			return self::finish_fields(
+				array(
+					'heading'   => array( 'label' => __( 'Heading', 'city-directory' ), 'type' => 'text', 'default' => __( 'Recently viewed', 'city-directory' ), 'group' => 'content' ),
+					'post_type' => array( 'label' => __( 'Custom post type', 'city-directory' ), 'type' => 'select', 'source' => 'post_types', 'default' => '', 'group' => 'content', 'empty' => __( 'All types', 'city-directory' ) ),
+					'count'     => array( 'label' => __( 'How many', 'city-directory' ), 'type' => 'number', 'default' => '4', 'group' => 'content' ),
+				) + $style
+			);
 		}
 		$yes_no  = array( 'yes' => __( 'Yes', 'city-directory' ), 'no' => __( 'No', 'city-directory' ) );
 		$columns = array( '1' => '1', '2' => '2', '3' => '3', '4' => '4', '5' => '5' );
@@ -583,7 +595,7 @@ class CD_Listing_Display {
 			'card'     => __( 'Cards', 'city-directory' ),
 			'map'      => __( 'Map', 'city-directory' ),
 		);
-		if ( 'spotlight' === $for ) {
+		if ( in_array( $for, array( 'spotlight', 'recent' ), true ) ) {
 			unset( $groups['results'], $groups['map'] );
 		}
 		if ( 'search' === $for ) {

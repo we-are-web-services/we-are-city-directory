@@ -147,7 +147,7 @@ class CD_Admin_Settings {
 		register_setting( self::OPTION_GROUP, 'cd_cluster_radius', array( 'sanitize_callback' => 'absint', 'default' => 60 ) );
 		register_setting( self::OPTION_GROUP, 'cd_results_per_page', array( 'sanitize_callback' => 'absint', 'default' => 20 ) );
 		register_setting( self::OPTION_GROUP, 'cd_require_moderation', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
-		register_setting( self::OPTION_GROUP, 'cd_reviews_enabled', array( 'sanitize_callback' => 'absint', 'default' => 0 ) );
+		register_setting( self::OPTION_GROUP, CD_Reviews::TYPES_OPTION, array( 'sanitize_callback' => array( 'CD_Reviews', 'sanitize_types' ), 'default' => array() ) );
 		register_setting( self::OPTION_GROUP, 'cd_claims_require_admin_review', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
 		register_setting( self::OPTION_GROUP, 'cd_terms_page_id', array( 'sanitize_callback' => 'absint', 'default' => 0 ) );
 		register_setting( self::OPTION_GROUP, 'cd_contact_enabled', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
@@ -242,9 +242,9 @@ class CD_Admin_Settings {
 			'cd_main'
 		);
 		add_settings_field(
-			'cd_reviews_enabled',
-			__( 'Reviews & Ratings', 'city-directory' ),
-			array( __CLASS__, 'field_reviews_enabled' ),
+			CD_Reviews::TYPES_OPTION,
+			__( 'Reviews and Star Ratings', 'city-directory' ),
+			array( __CLASS__, 'field_reviews_types' ),
 			self::PAGE_SLUG,
 			'cd_reviews'
 		);
@@ -485,6 +485,13 @@ class CD_Admin_Settings {
 				'default' => 1,
 				'help'    => __( "A map further down the page isn't drawn until the visitor scrolls near it, which makes pages quicker to open.", 'city-directory' ),
 			),
+			'cd_reports_enabled'     => array(
+				'section' => 'cd_claims',
+				'label'   => __( 'Report This Listing', 'city-directory' ),
+				'type'    => 'checkbox',
+				'default' => 1,
+				'help'    => __( 'A small "Report this listing" form on every listing page (wrong details, closed, duplicate, spam…). Reports appear under Reports and are emailed to the admin address below.', 'city-directory' ),
+			),
 			'cd_default_marker_icon' => array(
 				'section'     => 'cd_main',
 				'label'       => __( 'Default Map Marker Image', 'city-directory' ),
@@ -674,14 +681,24 @@ class CD_Admin_Settings {
 		);
 	}
 
-	public static function field_reviews_enabled() {
-		printf(
-			'<label><input type="checkbox" name="cd_reviews_enabled" value="1" %s /> %s</label>
-			<p class="description">%s</p>',
-			checked( 1, (int) get_option( 'cd_reviews_enabled', 0 ), false ),
-			esc_html__( 'Enable star ratings & reviews across the directory', 'city-directory' ),
-			esc_html__( 'When off, the review form and existing reviews are hidden on every listing, and new review submissions are rejected even if sent directly. To close reviews on just one listing instead, use that listing\'s own Discussion setting in the editor.', 'city-directory' )
-		);
+	/** One row per type: its own Reviews and Star ratings switches (Phase 49). */
+	public static function field_reviews_types() {
+		echo '<table class="widefat striped" style="max-width:560px"><thead><tr><th>' . esc_html__( 'Custom post type', 'city-directory' ) . '</th><th>' . esc_html__( 'Reviews', 'city-directory' ) . '</th><th>' . esc_html__( 'Star ratings', 'city-directory' ) . '</th></tr></thead><tbody>';
+		foreach ( CD_Directory_Types::all( false ) as $type ) {
+			$settings = CD_Reviews::type_settings( $type['post_type'] );
+			$name     = CD_Reviews::TYPES_OPTION . '[' . $type['post_type'] . ']';
+			printf(
+				'<tr><td>%1$s</td><td><label><input type="checkbox" name="%2$s[reviews]" value="1" %3$s /> %4$s</label></td><td><label><input type="checkbox" name="%2$s[ratings]" value="1" %5$s /> %6$s</label></td></tr>',
+				esc_html( $type['name_plural'] ),
+				esc_attr( $name ),
+				checked( $settings['reviews'], true, false ),
+				esc_html__( 'Allow reviews', 'city-directory' ),
+				checked( $settings['ratings'], true, false ),
+				esc_html__( 'Show star ratings', 'city-directory' )
+			);
+		}
+		echo '</tbody></table>';
+		echo '<p class="description">' . esc_html__( 'Both are off unless you switch them on for a type. Star ratings need reviews on. With reviews off, the review form and existing reviews are hidden and new ones are refused even if sent directly. To close reviews on just one listing, use that listing\'s own Discussion setting in the editor.', 'city-directory' ) . '</p>';
 	}
 
 	public static function field_claims_require_admin_review() {

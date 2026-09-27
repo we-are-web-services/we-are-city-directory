@@ -1282,3 +1282,38 @@ a.cd-card-action {
 .cd-listing-card:has(> .cd-card-badge-corner-ribbon-left) > .cd-card-badge-corner-top-left { left: 64px; }
 .cd-listing-card :has(> .cd-card-badge-corner-ribbon-right) > .cd-card-badge-corner-top-right,
 .cd-listing-card:has(> .cd-card-badge-corner-ribbon-right) > .cd-card-badge-corner-top-right { right: 64px; }
+
+/* Recently Viewed (Phase 49) */
+.cd-recently-viewed {
+	margin: 24px 0;
+}
+.cd-recently-viewed-heading {
+	margin: 0 0 12px;
+}
+
+/* Report this listing (Phase 49) */
+.cd-report-box {
+	margin-top: 16px;
+	font-size: 14px;
+}
+.cd-report-box summary {
+	cursor: pointer;
+	color: #666;
+}
+.cd-report-form {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-top: 8px;
+}
+.cd-report-form fieldset {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.cd-report-reason {
+	display: block;
+}
+.cd-report-thanks {
+	color: #1e7e34;
+}

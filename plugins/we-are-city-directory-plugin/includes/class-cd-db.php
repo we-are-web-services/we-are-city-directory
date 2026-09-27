@@ -364,6 +364,24 @@ class CD_DB {
 			UNIQUE KEY place_id (place_id)
 		) {$charset_collate};";
 
+		// "Report this listing" (Phase 49, CD_Reports).
+		$reports_table = CD_Reports::table_name();
+		$sql          .= "CREATE TABLE {$reports_table} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			listing_id BIGINT UNSIGNED NOT NULL,
+			reason VARCHAR(20) NOT NULL,
+			message TEXT DEFAULT NULL,
+			reporter_name VARCHAR(150) NOT NULL DEFAULT '',
+			reporter_email VARCHAR(190) NOT NULL DEFAULT '',
+			user_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			status VARCHAR(20) NOT NULL DEFAULT 'new',
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			resolved_at DATETIME DEFAULT NULL,
+			PRIMARY KEY  (id),
+			KEY listing_id (listing_id),
+			KEY status (status)
+		) {$charset_collate};";
+
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta( $sql );
 

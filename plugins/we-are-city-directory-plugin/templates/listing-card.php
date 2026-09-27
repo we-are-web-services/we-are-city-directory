@@ -39,7 +39,7 @@ $classes  = 'cd-listing-card' . ( $item['featured'] ? ' cd-listing-featured' : '
 			</span>
 		<?php endif; ?>
 		<h3><a class="cd-listing-card-link" href="<?php echo esc_url( $item['permalink'] ); ?>"><?php echo esc_html( $item['title'] ); ?></a></h3>
-		<?php if ( $card['show_rating'] ) : ?>
+		<?php if ( $card['show_rating'] && CD_Reviews::ratings_on( $item['post_type'] ?? '' ) ) : ?>
 			<?php echo CD_Reviews::stars_html( $item['rating_avg'], $item['rating_count'] ); ?>
 		<?php endif; ?>
 		<?php if ( $card['show_hours'] && ! empty( $item['hours_status'] ) ) : ?>

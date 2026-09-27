@@ -49,6 +49,7 @@ class CD_Divi {
 		require_once $dir . 'class-cd-divi-map.php';
 		require_once $dir . 'class-cd-divi-categories.php';
 		require_once $dir . 'class-cd-divi-tags.php';
+		require_once $dir . 'class-cd-divi-recently-viewed.php';
 
 		new CD_Divi_Listings();
 		new CD_Divi_Search_Form();
@@ -60,6 +61,7 @@ class CD_Divi {
 		new CD_Divi_Map();
 		new CD_Divi_Categories();
 		new CD_Divi_Tags();
+		new CD_Divi_Recently_Viewed();
 	}
 
 	/**
