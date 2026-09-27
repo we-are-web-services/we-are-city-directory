@@ -24,7 +24,7 @@ $grid = 'grid' === $s['layout'];
 					<img class="cd-category-image" src="<?php echo esc_url( $image ); ?>" alt="" loading="lazy" />
 				<?php endif; ?>
 				<?php if ( 'yes' === $s['show_icon'] && $icon ) : ?>
-					<span class="cd-category-icon dashicons <?php echo esc_attr( $icon ); ?>" aria-hidden="true"></span>
+					<?php echo CD_Icons::html( $icon, 'cd-category-icon' ); // phpcs:ignore -- escaped in CD_Icons. ?>
 				<?php endif; ?>
 				<span class="cd-category-name"><?php echo esc_html( $term->name ); ?></span>
 				<?php if ( 'yes' === $s['show_count'] ) : ?>

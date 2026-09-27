@@ -4,9 +4,10 @@
  * typing a Dashicons class name.
  *
  * Each menu item gets an "Icon" row (a preview, "Choose icon", "Remove icon") in both places menus
- * are edited: Appearance → Menus and Customizer → Menus. "Choose icon" opens one shared grid of
- * every Dashicon this WordPress ships (read from core's dashicons.css, so new icons appear by
- * themselves). Picking one writes it into the item's own CSS Classes box, which is what
+ * are edited: Appearance → Menus and Customizer → Menus. "Choose icon" opens one shared,
+ * searchable grid of every Dashicon this WordPress ships (read from core's dashicons.css) and
+ * every Font Awesome Free icon (fonts/font-awesome, loaded as JSON when first opened), with set
+ * filters. Picking one writes it into the item's own CSS Classes box, which is what
  * inc/bottom-nav.php already turns into the icon, and which both editors save natively. That box
  * can stay hidden under Screen Options; typing a class by hand there still works too.
  *
@@ -69,29 +70,38 @@ function we_are_city_directory_theme_menu_icon_dialog() {
 				<h2 id="cd-menu-icon-dialog-title"><?php esc_html_e( 'Choose an icon', 'we-are-city-directory-theme' ); ?></h2>
 				<button type="button" class="button-link cd-menu-icon-close" aria-label="<?php esc_attr_e( 'Close', 'we-are-city-directory-theme' ); ?>"><span class="dashicons dashicons-no-alt" aria-hidden="true"></span></button>
 			</div>
-			<input type="search" class="cd-menu-icon-search" placeholder="<?php esc_attr_e( 'Search icons (e.g. home, list, plus, calendar)…', 'we-are-city-directory-theme' ); ?>" aria-label="<?php esc_attr_e( 'Search icons', 'we-are-city-directory-theme' ); ?>" />
-			<div class="cd-menu-icon-grid" role="listbox" aria-label="<?php esc_attr_e( 'Icons', 'we-are-city-directory-theme' ); ?>">
-				<?php foreach ( we_are_city_directory_theme_dashicon_names() as $icon ) : ?>
-					<button type="button" class="cd-menu-icon-option" role="option" aria-selected="false" data-icon="<?php echo esc_attr( $icon ); ?>" title="<?php echo esc_attr( str_replace( '-', ' ', substr( $icon, 10 ) ) ); ?>">
-						<span class="dashicons <?php echo esc_attr( $icon ); ?>" aria-hidden="true"></span>
-					</button>
-				<?php endforeach; ?>
-			</div>
-			<p class="cd-menu-icon-empty" hidden><?php esc_html_e( 'No icons match that search.', 'we-are-city-directory-theme' ); ?></p>
+			<input type="search" class="cd-menu-icon-search" placeholder="<?php esc_attr_e( 'Search icons (e.g. home, list, plus, coffee)…', 'we-are-city-directory-theme' ); ?>" aria-label="<?php esc_attr_e( 'Search icons', 'we-are-city-directory-theme' ); ?>" />
+			<div class="cd-menu-icon-sets" role="group" aria-label="<?php esc_attr_e( 'Icon set', 'we-are-city-directory-theme' ); ?>"></div>
+			<div class="cd-menu-icon-grid" role="listbox" aria-label="<?php esc_attr_e( 'Icons', 'we-are-city-directory-theme' ); ?>"></div>
+			<p class="cd-menu-icon-empty" hidden></p>
 		</div>
 	</div>
 	<?php
 }
 
 function we_are_city_directory_theme_menu_icon_assets() {
+	we_are_city_directory_theme_register_font_awesome(); // No-op when the plugin's copy is already registered.
 	wp_enqueue_style( 'dashicons' );
+	wp_enqueue_style( 'cd-font-awesome' );
 	wp_enqueue_style( 'we-are-city-directory-theme-menu-icons', get_template_directory_uri() . '/css/menu-icon-picker.css', array( 'dashicons' ), WE_ARE_CITY_DIRECTORY_THEME_VERSION );
 	wp_enqueue_script( 'we-are-city-directory-theme-menu-icons', get_template_directory_uri() . '/js/menu-icon-picker.js', array(), WE_ARE_CITY_DIRECTORY_THEME_VERSION, true );
 	wp_localize_script(
 		'we-are-city-directory-theme-menu-icons',
 		'cdMenuIcons',
 		array(
-			'none' => __( 'No icon', 'we-are-city-directory-theme' ),
+			'dashicons' => we_are_city_directory_theme_dashicon_names(),
+			'faUrl'     => get_template_directory_uri() . '/fonts/font-awesome/icons.json?ver=7.3.1',
+			'i18n'      => array(
+				'none'      => __( 'No icon', 'we-are-city-directory-theme' ),
+				'all'       => __( 'All', 'we-are-city-directory-theme' ),
+				'dashicons' => __( 'WordPress', 'we-are-city-directory-theme' ),
+				'solid'     => __( 'Solid', 'we-are-city-directory-theme' ),
+				'regular'   => __( 'Outline', 'we-are-city-directory-theme' ),
+				'brands'    => __( 'Brands', 'we-are-city-directory-theme' ),
+				'more'      => __( 'Showing the first %d. Search to find more.', 'we-are-city-directory-theme' ),
+				'noMatch'   => __( 'No icons match that search.', 'we-are-city-directory-theme' ),
+				'loading'   => __( 'Loading icons…', 'we-are-city-directory-theme' ),
+			),
 		)
 	);
 }

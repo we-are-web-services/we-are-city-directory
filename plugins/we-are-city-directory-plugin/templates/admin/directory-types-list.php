@@ -98,24 +98,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<th><label for="icon"><?php esc_html_e( 'Menu Icon', 'city-directory' ); ?></label></th>
 				<td>
 					<?php $cd_current_icon = $editing['icon'] ?? 'dashicons-location-alt'; ?>
-					<div class="cd-icon-picker" data-cd-icon-picker>
-						<span class="cd-icon-preview dashicons <?php echo esc_attr( $cd_current_icon ); ?>" aria-hidden="true"></span>
-						<input type="text" id="icon" name="icon" class="regular-text" placeholder="dashicons-store" value="<?php echo esc_attr( $cd_current_icon ); ?>" />
-						<button type="button" class="button cd-icon-toggle" aria-expanded="false" aria-controls="cd-icon-panel"><?php esc_html_e( 'Choose Icon', 'city-directory' ); ?></button>
-						<div class="cd-icon-panel" id="cd-icon-panel" hidden>
-							<input type="search" class="cd-icon-search" placeholder="<?php esc_attr_e( 'Search icons (e.g. store, calendar, food)…', 'city-directory' ); ?>" aria-label="<?php esc_attr_e( 'Search icons', 'city-directory' ); ?>" />
-							<div class="cd-icon-grid" role="listbox" aria-label="<?php esc_attr_e( 'Dashicons', 'city-directory' ); ?>">
-								<?php foreach ( CD_Directory_Types::dashicon_names() as $cd_icon ) : ?>
-									<?php $cd_icon_label = str_replace( '-', ' ', substr( $cd_icon, strlen( 'dashicons-' ) ) ); ?>
-									<button type="button" class="cd-icon-option<?php echo $cd_icon === $cd_current_icon ? ' is-selected' : ''; ?>" role="option" aria-selected="<?php echo $cd_icon === $cd_current_icon ? 'true' : 'false'; ?>" data-icon="<?php echo esc_attr( $cd_icon ); ?>" title="<?php echo esc_attr( $cd_icon ); ?>" aria-label="<?php echo esc_attr( $cd_icon_label ); ?>">
-										<span class="dashicons <?php echo esc_attr( $cd_icon ); ?>" aria-hidden="true"></span>
-									</button>
-								<?php endforeach; ?>
-							</div>
-							<p class="cd-icon-empty" hidden><?php esc_html_e( 'No icons match that search.', 'city-directory' ); ?></p>
-						</div>
-					</div>
-					<p class="description"><?php esc_html_e( 'Click "Choose Icon" to pick from every Dashicon, or type a class name such as dashicons-store.', 'city-directory' ); ?></p>
+					<?php CD_Directory_Types::render_icon_picker( 'icon', 'icon', $cd_current_icon, false, 'dashicons' ); ?>
+					<p class="description"><?php esc_html_e( 'Click "Choose Icon" to pick one. The WordPress admin menu can only show WordPress (Dashicons) icons, so Font Awesome isn\'t offered here.', 'city-directory' ); ?></p>
 				</td>
 			</tr>
 			<?php if ( ! $editing && $types ) : ?>

@@ -1429,3 +1429,31 @@ a.cd-card-action {
 	text-decoration: underline;
 	font: inherit;
 }
+
+/* Font Awesome icons (Phase 55, CD_Icons::html()): the same places and sizes as Dashicons. */
+.cd-fa {
+	display: inline-block;
+	width: 1.25em;
+	line-height: 1;
+	text-align: center;
+}
+.cd-card-category .cd-fa {
+	font-size: 13px;
+}
+.cd-category-icon.cd-fa {
+	width: 32px;
+	font-size: 28px;
+	color: var(--cd-category-color, var(--cd-primary-color, #185fa5));
+}
+.cd-badge .cd-fa {
+	font-size: 1em;
+}
+.cd-card-field .cd-fa {
+	font-size: 14px;
+}
+.cd-field-icon.cd-fa {
+	font-size: 16px;
+}
+.cd-listing-features .cd-fa {
+	color: var(--cd-primary-color, #185fa5);
+}

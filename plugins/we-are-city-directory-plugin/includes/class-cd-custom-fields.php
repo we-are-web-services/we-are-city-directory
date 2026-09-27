@@ -69,7 +69,7 @@ class CD_Custom_Fields {
 		}
 		wp_enqueue_style( 'cd-admin', CD_PLUGIN_URL . 'assets/css/city-directory-admin.css', array( 'dashicons' ), CD_VERSION );
 		wp_enqueue_script( 'cd-fields-editor', CD_PLUGIN_URL . 'assets/js/city-directory-fields-editor.js', array( 'jquery', 'jquery-ui-sortable' ), CD_VERSION, true );
-		wp_enqueue_script( 'cd-icon-picker', CD_PLUGIN_URL . 'assets/js/city-directory-icon-picker.js', array(), CD_VERSION, true );
+		CD_Icons::enqueue_picker();
 	}
 
 	public static function add_menu() {
@@ -380,7 +380,7 @@ class CD_Custom_Fields {
 			$out[ $key ] = sanitize_text_field( (string) ( $raw[ $key ] ?? '' ) );
 		}
 		$icon        = (string) ( $raw['icon'] ?? '' );
-		$out['icon'] = preg_match( '/^dashicons-[a-z0-9-]+$/', $icon ) ? $icon : '';
+		$out['icon'] = CD_Icons::sanitize( $icon );
 		// A pattern is only kept when it's a valid regular expression.
 		$pattern        = trim( (string) ( $raw['pattern'] ?? '' ) );
 		$out['pattern'] = '' !== $pattern && false !== @preg_match( '/^(?:' . str_replace( '/', '\/', $pattern ) . ')$/u', '' ) ? $pattern : '';
@@ -596,6 +596,7 @@ class CD_Custom_Fields {
 		}
 		if ( array_key_exists( 'settings', $changes ) && is_array( $changes['settings'] ) ) {
 			$data['settings'] = wp_json_encode( self::sanitize_settings( $changes['settings'], $field ) );
+			do_action( 'cd_custom_fields_changed' ); // The field's icon may have changed (CD_Icons).
 		}
 		return false !== $wpdb->update( self::table_name(), $data, array( 'id' => (int) $id ) );
 	}
@@ -1250,7 +1251,7 @@ class CD_Custom_Fields {
 			$html   .= $pending;
 			$pending = '';
 			$block   = in_array( $field['field_type'], array( 'hours', 'html', 'image', 'video', 'textarea' ), true );
-			$icon    = self::setting( $field, 'icon' ) ? '<span class="cd-field-icon dashicons ' . esc_attr( self::setting( $field, 'icon' ) ) . '" aria-hidden="true"></span> ' : '';
+			$icon    = self::setting( $field, 'icon' ) ? CD_Icons::html( self::setting( $field, 'icon' ), 'cd-field-icon' ) . ' ' : '';
 			$label   = $icon . ( $with_labels ? '<strong>' . esc_html( $field['label'] ) . ':</strong> ' : '' );
 			if ( 'hours' === $field['field_type'] ) {
 				$html .= ( $with_labels ? '<p class="cd-meta-field-label"><strong>' . esc_html( $field['label'] ) . '</strong></p>' : '' ) . $display;

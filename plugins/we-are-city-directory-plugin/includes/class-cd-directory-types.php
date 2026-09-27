@@ -304,31 +304,31 @@ class CD_Directory_Types {
 			return;
 		}
 		wp_enqueue_style( 'cd-admin', CD_PLUGIN_URL . 'assets/css/city-directory-admin.css', array( 'dashicons' ), CD_VERSION );
-		wp_enqueue_script( 'cd-icon-picker', CD_PLUGIN_URL . 'assets/js/city-directory-icon-picker.js', array(), CD_VERSION, true );
+		CD_Icons::enqueue_picker();
 	}
 
 	/**
-	 * The Dashicon picker (city-directory-icon-picker.js) for any form field — used for category
-	 * icons (Phase 46) and badge icons (Phase 47). The text field is the submitted value; the
-	 * picker only fills it in. $allow_none leaves the field optional (blank = no icon).
+	 * The icon picker (city-directory-icon-picker.js, Phase 55) for any form field: category,
+	 * badge and custom field icons, and a type's menu icon. The text field is the submitted value;
+	 * the picker only fills it in, from a searchable grid of Dashicons and Font Awesome that the
+	 * script builds when it's first opened (CD_Icons::enqueue_picker() supplies the lists).
+	 *
+	 * @param bool   $allow_none Blank is allowed (no icon).
+	 * @param string $sets       'all', or 'dashicons' where only WordPress's own icons work (a
+	 *                           type's admin menu icon).
 	 */
-	public static function render_icon_picker( $name, $id, $current, $allow_none = true ) {
+	public static function render_icon_picker( $name, $id, $current, $allow_none = true, $sets = 'all' ) {
 		$current = (string) $current;
 		?>
-		<div class="cd-icon-picker" data-cd-icon-picker<?php echo $allow_none ? ' data-cd-icon-default=""' : ''; ?>>
-			<span class="cd-icon-preview dashicons <?php echo esc_attr( $current ); ?>" aria-hidden="true"></span>
-			<input type="text" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" data-cd-icon-input class="regular-text" placeholder="dashicons-store" value="<?php echo esc_attr( $current ); ?>" />
+		<div class="cd-icon-picker" data-cd-icon-picker data-cd-icon-sets="<?php echo esc_attr( 'dashicons' === $sets ? 'dashicons' : 'all' ); ?>"<?php echo $allow_none ? ' data-cd-icon-default=""' : ''; ?>>
+			<span class="cd-icon-preview" aria-hidden="true"><?php echo CD_Icons::html( $current ); // phpcs:ignore -- escaped in CD_Icons. ?></span>
+			<input type="text" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" data-cd-icon-input class="regular-text" placeholder="<?php echo esc_attr( 'dashicons' === $sets ? 'dashicons-store' : 'fa-solid fa-store' ); ?>" value="<?php echo esc_attr( $current ); ?>" />
 			<button type="button" class="button cd-icon-toggle" aria-expanded="false" aria-controls="<?php echo esc_attr( $id ); ?>-panel"><?php esc_html_e( 'Choose Icon', 'city-directory' ); ?></button>
 			<div class="cd-icon-panel" id="<?php echo esc_attr( $id ); ?>-panel" hidden>
-				<input type="search" class="cd-icon-search" placeholder="<?php esc_attr_e( 'Search icons (e.g. store, calendar, food)…', 'city-directory' ); ?>" aria-label="<?php esc_attr_e( 'Search icons', 'city-directory' ); ?>" />
-				<div class="cd-icon-grid" role="listbox" aria-label="<?php esc_attr_e( 'Dashicons', 'city-directory' ); ?>">
-					<?php foreach ( self::dashicon_names() as $icon ) : ?>
-						<button type="button" class="cd-icon-option<?php echo $icon === $current ? ' is-selected' : ''; ?>" role="option" aria-selected="<?php echo $icon === $current ? 'true' : 'false'; ?>" data-icon="<?php echo esc_attr( $icon ); ?>" title="<?php echo esc_attr( $icon ); ?>" aria-label="<?php echo esc_attr( str_replace( '-', ' ', substr( $icon, strlen( 'dashicons-' ) ) ) ); ?>">
-							<span class="dashicons <?php echo esc_attr( $icon ); ?>" aria-hidden="true"></span>
-						</button>
-					<?php endforeach; ?>
-				</div>
-				<p class="cd-icon-empty" hidden><?php esc_html_e( 'No icons match that search.', 'city-directory' ); ?></p>
+				<input type="search" class="cd-icon-search" placeholder="<?php esc_attr_e( 'Search icons (e.g. store, coffee, calendar)…', 'city-directory' ); ?>" aria-label="<?php esc_attr_e( 'Search icons', 'city-directory' ); ?>" />
+				<div class="cd-icon-sets" role="group" aria-label="<?php esc_attr_e( 'Icon set', 'city-directory' ); ?>"></div>
+				<div class="cd-icon-grid" role="listbox" aria-label="<?php esc_attr_e( 'Icons', 'city-directory' ); ?>"></div>
+				<p class="cd-icon-empty" hidden></p>
 			</div>
 		</div>
 		<?php

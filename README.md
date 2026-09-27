@@ -4321,6 +4321,76 @@ everything, and its sticky map pins to the top.
 - A real iPhone's home-bar area (the headless browser reports it as 0).
 - The theme under a real mobile browser's collapsing address bar.
 
+## Phase 55 — Font Awesome Icons Alongside Dashicons (plugin 0.50.0, theme 1.1.0, done)
+
+Asked for by the owner on 2026-09-27. Until now every icon (categories, badges, custom fields, the
+theme's bottom menu) was a Dashicon: about 350 icons made for the WordPress admin, which WordPress
+no longer adds to. GeoDirectory uses Font Awesome.
+
+**What's new**
+- **Font Awesome Free 7.3.1** (1,992 icons in Solid, Outline and Brands) is bundled, alongside
+  Dashicons, which all keep working.
+  - Plugin copy: `assets/vendor/font-awesome`. Theme copy: `fonts/font-awesome`.
+  - Each holds `css/all.min.css`, the `.woff2` fonts, `LICENSE.txt` and `icons.json`, a compact
+    list of the free icons made from the package's `metadata/icon-families.json` for the pickers.
+  - Licences: icons CC BY 4.0, fonts SIL OFL 1.1, code MIT, all GPL-compatible.
+- **Every icon picker offers both sets:** category, badge and custom field icons in the plugin,
+  and menu items in the theme.
+  - The picker has search (Font Awesome's own search words too, so "coffee" finds the mugs),
+    filters (All / WordPress / Solid / Outline / Brands), and the current icon shown first.
+  - The grid is built the first time a picker opens. Font Awesome's list is fetched once as JSON
+    and cached by the browser, so a screen with a picker on every custom field stays quick. It
+    shows 300 at a time, and search reaches the rest.
+- **A directory type's own icon stays WordPress-only.** It's the icon in the WordPress admin
+  sidebar, which can't show Font Awesome. That picker says so and only offers Dashicons, all of
+  them.
+- **One helper decides and draws** (`CD_Icons`):
+  - An icon is stored as its classes: `dashicons-store`, or `fa-solid fa-mug-hot` (also
+    `fa-regular`, `fa-brands`).
+  - `CD_Icons::sanitize()` accepts only those two shapes, and replaces the Dashicons-only checks
+    in categories, badges, custom fields and the settings import.
+  - `CD_Icons::html()` draws either kind: cards, the Categories block, badges (and the badge
+    editor's live preview), field icons and the features list.
+- **Loaded once, and only when used:**
+  - Both the plugin and the theme register Font Awesome under the same handle,
+    `cd-font-awesome`. The plugin registers first, and WordPress keeps the first registration,
+    so a page never loads two copies. The theme's copy is used only when the plugin isn't active.
+  - The plugin loads it on visitor pages only when a category, badge or field actually uses a
+    Font Awesome icon (`CD_Icons::fa_in_use()`, cached until one of them changes). The theme
+    loads it only when its menu uses one.
+  - Browsers then download only the font file for the styles a page shows.
+- **Theme menu:** a menu item's CSS Classes can hold `fa-solid fa-bars` just like
+  `dashicons-list-view`. The bar draws it above the label, and the icon classes are kept off the
+  `<li>`. Choosing a new icon replaces whichever kind was there before.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install, in headless Chromium:**
+- **Category picker** (Food):
+  - The filters appeared, and it showed the first 300 with the note and the current icon first.
+  - "coffee" found `fa-brands fa-java`, `fa-solid fa-mug-hot`, `fa-solid fa-mug-saucer` and
+    `dashicons-coffee`. Brands + "facebook" found the Facebook icons.
+  - Picking the hot mug previewed in the Font Awesome font and saved.
+  - On the site, cards showed `<i class="cd-fa fa-solid fa-mug-hot">`, and Font Awesome's
+    stylesheet loaded once. Before any Font Awesome icon was used, it didn't load at all.
+- **Type picker:** no filters, WordPress icons only, and none from Font Awesome.
+- **Badges and fields:** a Font Awesome flag on the Veteran Owned badge and a medal on the
+  Veteran Owned field both drew on the listing page and card (screenshots checked). Only
+  `fa-solid-900.woff2` was downloaded.
+- **Bad values rejected:** a value with an injected attribute, and an unsupported style
+  (`fa-duotone`).
+- **Theme menu, with the plugin active:**
+  - The picker had the same filters.
+  - Menu → Solid "bars" saved `fa-solid fa-bars`. Listings went to `fa-solid fa-store`, then back
+    to `dashicons-list-view`, with the Font Awesome classes removed.
+  - The site's bar drew the Font Awesome bars next to two Dashicons, loading only the plugin's
+    copy of Font Awesome (one stylesheet, one font). No icon classes landed on the `<li>`s.
+- **Theme menu, with the plugin deactivated:** the same, loading the theme's own copy.
+- **Regression:** the bottom-menu pop-up tests (12 checks) and the Android profiles still passed.
+
+`php -l` was clean and `node --check` passed.
+
+**Not verified:** nothing specific to this phase beyond the standing gaps (a real phone). The
+admin sidebar can't show Font Awesome, which is why type icons stay WordPress-only.
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,

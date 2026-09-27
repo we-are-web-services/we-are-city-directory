@@ -41,7 +41,7 @@ class CD_Category_Meta {
 		wp_enqueue_media();
 		wp_enqueue_style( 'wp-color-picker' );
 		wp_enqueue_style( 'cd-admin', CD_PLUGIN_URL . 'assets/css/city-directory-admin.css', array( 'dashicons' ), CD_VERSION );
-		wp_enqueue_script( 'cd-icon-picker', CD_PLUGIN_URL . 'assets/js/city-directory-icon-picker.js', array(), CD_VERSION, true );
+		CD_Icons::enqueue_picker();
 		wp_enqueue_script( 'cd-term-meta', CD_PLUGIN_URL . 'assets/js/city-directory-term-meta.js', array( 'jquery', 'wp-color-picker' ), CD_VERSION, true );
 		wp_localize_script(
 			'cd-term-meta',
@@ -115,7 +115,7 @@ class CD_Category_Meta {
 		$icon  = sanitize_text_field( wp_unslash( $_POST['cd_icon'] ?? '' ) );
 		$color = sanitize_hex_color( wp_unslash( $_POST['cd_color'] ?? '' ) );
 		$image = absint( $_POST['cd_image_id'] ?? 0 );
-		self::put( $term_id, self::ICON, preg_match( '/^dashicons-[a-z0-9-]+$/', $icon ) ? $icon : '' );
+		self::put( $term_id, self::ICON, CD_Icons::sanitize( $icon ) );
 		self::put( $term_id, self::COLOR, $color ?: '' );
 		self::put( $term_id, self::IMAGE, $image && wp_attachment_is_image( $image ) ? $image : '' );
 	}
@@ -130,7 +130,7 @@ class CD_Category_Meta {
 
 	public static function icon( $term_id ) {
 		$icon = (string) get_term_meta( $term_id, self::ICON, true );
-		return preg_match( '/^dashicons-[a-z0-9-]+$/', $icon ) ? $icon : '';
+		return CD_Icons::sanitize( $icon );
 	}
 
 	public static function color( $term_id ) {
