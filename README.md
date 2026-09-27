@@ -3161,6 +3161,153 @@ point to change the key itself and not just the labels.
 files. Both were code-traced only. The content replacement covers anything stored as post content,
 but not theme PHP files; the companion theme has no `cd_listing` references.
 
+## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
+
+Goal: match GeoDirectory's block settings and listing features as closely as its code shows,
+leaving out what doesn't fit a single-city directory. GeoDirectory 2.8.185's public source
+(`AyeCode/geodirectory` on GitHub, GPLv3) was read as a **reference only**. Every feature here is
+written fresh for this plugin's own structure (per-type details tables, packages, Divi modules), not
+copied. Each phase gets its own write-up below when it ships.
+
+**Phase 45 — Listings block settings and a per-type Sorting screen**
+- **A Sorting screen for each type**, replacing the four hard-coded sort choices:
+  - Built-in options are date added, date updated, title, rating (only when reviews are on for the
+    type), random, distance (nearest or farthest, after a "near me" search), and next event date
+    for Events. Any badge can be an option ("Featured first", "Veteran Owned first"), and so can a
+    sortable custom field (number, price, date).
+  - You drag options into order, rename them, turn them on or off, and mark one as the default.
+  - An option can have tie-breakers, e.g. "Featured first → then Newest".
+  - The visitor Sort dropdown, archive and category pages, Listings blocks, Divi modules and the
+    Shortcode Builder all read from this list.
+  - Existing sites start with "Featured first → then Newest", which is how they behave today.
+    Events default to next event date, soonest first.
+- **"Boost to Top" is removed from badges**, along with the hidden featured-first rule in search.
+  Badges become sort options instead.
+- **Listings block, Content settings:**
+  - One type per block.
+  - Categories picked from a checklist (several allowed), and tags.
+  - Sort, chosen from the type's list or "type default".
+  - How many to show, and pagination on or off.
+  - Filters: badge, with photos only, minimum rating (only when reviews are on), and specific
+    listings by ID.
+  - "Use the type or category of the page it's on", "Hide if empty", and a "View all" link.
+- **Listings block, Style settings:**
+  - Layout: List, Grid with 1–5 columns (with tablet and phone drop-offs), or Carousel.
+  - Carousel options: autoplay, speed, arrows, dots, and slides visible.
+  - Card options: image shape, description length, a "Read more" link, and which parts show.
+  - Column and row gaps, card border and shadow.
+  - "Let visitors switch view", off by default on blocks.
+- **A results-bar block** for archive and search pages: the sort dropdown, layout buttons (with a
+  "Hide layouts" setting) and "Showing 1–20 of 84". Pagination can go at the top, the bottom or
+  both. The default layout is set per type, and a visitor's choice is still remembered in their
+  browser.
+- **The same settings in the Divi Listings module and the Shortcode Builder.** Existing shortcodes
+  and blocks with none of the new settings render exactly as before.
+- **Featured Spotlight:**
+  - Its settings pick which badge(s) it shows, defaulting to Featured.
+  - It gets the Style settings, including the carousel.
+  - It gets a **reshuffle interval** you set: hourly, every few hours, daily at a chosen time, or
+    weekly. The order stays the same for every visitor until the next reshuffle, so paid spots
+    rotate fairly.
+- **A GPL license line** in the plugin header.
+
+**Phase 46 — Map block, Categories block, Tags block, map and search settings**
+- **A standalone Map block:**
+  - Pick one or more types, and visitors can switch each type on or off on the map.
+  - Category filter on the map itself.
+  - Height, starting zoom, sticky map, scroll-wheel zoom, clustering on or off.
+  - A "Show on map" link on cards that opens that listing's marker.
+- **Categories can have an icon, a color and an image**, used as their own map markers and on
+  cards.
+- **A Categories block** (grid or list, with icons, images and counts) and **a Tags block**.
+- **Map settings:** default marker icon, map language, and loading the map only when it's
+  scrolled into view.
+- **Search form options:** hide the keyword box or the "near" box, custom placeholder text, a
+  default search radius, and miles or kilometres.
+
+**Phase 47 — Hours, Open now, badges, directions**
+- **"Open now / Closed now" and today's hours** on cards and listing pages, using the site's
+  timezone. An "Open now" search filter.
+- **Temporarily Closed** hides the hours and shows a notice.
+- **Badges get full styling:**
+  - Text and/or icon (using the Phase 29 icon picker), colors, badge or pill shape, and size.
+  - Shadow, and position on the card and on the listing page (corners, angled ribbons, or in a
+    row under the title).
+  - An optional link or tooltip, and a live preview on the badge's edit screen.
+- **Built-in badges:** Featured, New and **Claimed**.
+  - Claimed is added when a claim is approved and removed if the owner is taken off.
+  - All three can be restyled like any other badge.
+- **Three badge sources**, and each badge can be limited to some of them:
+  - **package**
+  - **admin** (per listing)
+  - **field condition**, e.g. a "Veteran Owned" checkbox field; the rule can be is checked,
+    equals, is not empty or contains.
+
+  There's no admin approval: a field-condition badge shows as soon as the owner ticks the box, and
+  goes away if they untick it. **No other automatic badges** (nothing like "added in the last 30
+  days").
+- **Fix:** badges added by hand are no longer wiped when the package is re-applied.
+- **Badges actually show** on cards and listing pages. Today only a hard-coded "Featured" label
+  does.
+- **Get Directions** button and **distance from you** on cards.
+
+**Phase 48 — Structured data and SEO**
+- **schema.org LocalBusiness data** on listing pages: name, address, coordinates, phone, hours,
+  price range and photos. Ratings are included only when reviews are on.
+- **SEO title and description templates** per type and category page, e.g.
+  `%%category%% in %%city%% | %%sitename%%`. They work alongside Yoast or Rank Math.
+
+**Phase 49 — Reviews switches, recently viewed, report a listing**
+- **Reviews and star ratings get separate on/off switches per type**, both off by default. The
+  owner wants to avoid friction from bad reviews, so nothing shows unless it's switched on for a
+  type.
+- **A Recently Viewed block.**
+- **Report this listing:** reasons, an admin "Reported" list, and an email to the admin.
+
+**Phase 50 — Field options, conditional fields, emails, privacy**
+- **Choose where each field shows:** card, map pop-up, or listing page only.
+- **More options on each field:**
+  - Placeholder text, a default value, and a custom "required" message.
+  - **Admin-only fields**, protected with the same safeguard the Phase 17 Private Address checkbox
+    uses.
+  - An icon per field.
+  - Validation (e.g. a 5-digit ZIP), and date range limits.
+- **Conditional fields**, e.g. show "End time" only if "Multi-day" is checked. These combine with
+  the Phase 39 fields-per-package rules.
+- **Editable email text** with tags like `[#listing_title#]`, and a **Plain / Branded** setting
+  (logo and brand color), defaulting to Plain.
+- **Privacy export and erase** through WordPress's built-in tools.
+
+**Phase 51 — Listing page extras and admin conveniences**
+- **Listing page blocks:** next and previous listing links, a features list (tags or checkbox
+  fields shown as icons), and show-if-field content.
+- **Photo slider options:** slider or grid, autoplay, captions.
+- **Owners can delete their own listings**, as a setting (admins can always delete).
+  - It asks the owner to confirm, cancels any active Stripe subscription first, and emails the
+    admin.
+- **A default image per type** for listings without a photo.
+- **An admin email when an owner edits a live listing.**
+- **Import and export of categories and settings**, never including API keys, Stripe keys or the
+  update token.
+- **Custom-field revision history** (a small history store, since details live in per-type tables
+  rather than postmeta).
+- **Redirects when a listing's web address changes**, added on top of WordPress's own
+  guess-the-moved-post redirect.
+
+**Considered and left out:**
+- **Favorites.** The owner doesn't want the extra user features.
+- **Automatic rule-based badges** other than Claimed.
+- **Listing limits per user.** There's no limit, which is what the owner wants.
+- **Admin approval for field-condition badges.**
+- **The OpenStreetMap fallback.** Real sites will have a Google key.
+- **Review-only extras**, held until reviews are actually switched on for a type: a Recent Reviews
+  block, rating star styles, and one review per user.
+- **Posting while logged out**, which contradicts Phase 7.
+- **GeoDirectory's setup wizard, sample data and maintenance tools.**
+- **Location-based permalinks and multi-city settings** (out of scope).
+- **Classifieds statuses, "Big Data" mode, an API-key REST API, Elementor/Bricks support, and a
+  details-tab builder.**
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on
