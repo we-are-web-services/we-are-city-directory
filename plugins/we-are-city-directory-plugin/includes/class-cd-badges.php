@@ -323,7 +323,7 @@ class CD_Badges {
 		wp_enqueue_style( 'wp-color-picker' );
 		wp_enqueue_style( 'cd-city-directory', CD_PLUGIN_URL . 'assets/css/city-directory.css', array( 'dashicons' ), CD_VERSION );
 		wp_enqueue_style( 'cd-admin', CD_PLUGIN_URL . 'assets/css/city-directory-admin.css', array( 'dashicons' ), CD_VERSION );
-		wp_enqueue_script( 'cd-icon-picker', CD_PLUGIN_URL . 'assets/js/city-directory-icon-picker.js', array(), CD_VERSION, true );
+		CD_Icons::enqueue_picker();
 		wp_enqueue_script( 'cd-badge-admin', CD_PLUGIN_URL . 'assets/js/city-directory-badge-admin.js', array( 'jquery', 'wp-color-picker' ), CD_VERSION, true );
 	}
 

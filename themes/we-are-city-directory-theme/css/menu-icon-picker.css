@@ -9,16 +9,40 @@
 .cd-menu-icon-label {
 	min-width: 32px;
 }
-.cd-menu-icon-preview.dashicons {
-	width: 28px;
-	height: 28px;
-	font-size: 28px;
+.cd-menu-icon-preview {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
 	border: 1px dashed #c3c4c7;
 	border-radius: 4px;
 	color: #1d2327;
 }
 .cd-menu-icon-field.has-icon .cd-menu-icon-preview {
 	border-style: solid;
+}
+.cd-menu-icon-preview .dashicons {
+	width: 24px;
+	height: 24px;
+	font-size: 24px;
+}
+.cd-menu-icon-preview .cd-fa {
+	font-size: 18px;
+}
+.cd-menu-icon-sets {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-bottom: 10px;
+}
+.cd-menu-icon-set.is-active {
+	background: #2271b1;
+	border-color: #2271b1;
+	color: #fff;
+}
+.cd-menu-icon-option .cd-fa {
+	font-size: 20px;
 }
 .cd-menu-icon-name {
 	color: #50575e;
@@ -106,6 +130,10 @@
 	width: 24px;
 	height: 24px;
 	font-size: 24px;
+}
+.cd-menu-icon-empty {
+	margin: 8px 0 0;
+	color: #646970;
 }
 .cd-menu-icon-empty[hidden] {
 	display: none;

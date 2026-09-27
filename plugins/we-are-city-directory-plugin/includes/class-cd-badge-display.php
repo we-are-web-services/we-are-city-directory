@@ -103,7 +103,7 @@ class CD_Badge_Display {
 			} elseif ( in_array( $key, array( 'bg', 'color' ), true ) ) {
 				$value = sanitize_hex_color( $value ) ?: $field['default'];
 			} elseif ( 'icon' === $key ) {
-				$value = preg_match( '/^dashicons-[a-z0-9-]+$/', (string) $value ) ? $value : '';
+				$value = CD_Icons::sanitize( $value );
 			} elseif ( 'link' === $key ) {
 				$value = esc_url_raw( trim( (string) $value ) );
 			} elseif ( 'new_tab' === $key ) {
@@ -142,7 +142,7 @@ class CD_Badge_Display {
 
 		$inner = '';
 		if ( $style['icon'] && 'text' !== $style['show'] ) {
-			$inner .= '<span class="dashicons ' . esc_attr( $style['icon'] ) . '" aria-hidden="true"></span>';
+			$inner .= CD_Icons::html( $style['icon'] );
 		}
 		if ( 'icon' === $style['show'] && $style['icon'] ) {
 			$inner .= '<span class="screen-reader-text">' . esc_html( $text ) . '</span>';
@@ -225,7 +225,7 @@ class CD_Badge_Display {
 						<strong><?php esc_html_e( 'Sample Business', 'city-directory' ); ?></strong>
 					</div>
 				</div>
-				<span class="cd-badge" data-cd-badge-preview data-cd-badge-name="<?php echo esc_attr( $name ); ?>"><span class="dashicons" aria-hidden="true"></span><span class="cd-badge-text"></span></span>
+				<span class="cd-badge" data-cd-badge-preview data-cd-badge-name="<?php echo esc_attr( $name ); ?>"><span class="cd-badge-icon-slot" aria-hidden="true"></span><span class="cd-badge-text"></span></span>
 			</div>
 			<table class="form-table" role="presentation">
 				<?php foreach ( self::fields() as $key => $field ) : ?>

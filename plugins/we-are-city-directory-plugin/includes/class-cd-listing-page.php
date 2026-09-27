@@ -281,7 +281,7 @@ class CD_Listing_Page {
 			if ( ! empty( $item['url'] ) && ! is_wp_error( $item['url'] ) ) {
 				$label = '<a href="' . esc_url( $item['url'] ) . '">' . $label . '</a>';
 			}
-			$html .= '<li><span class="dashicons ' . esc_attr( $item['icon'] ) . '" aria-hidden="true"></span> ' . $label . '</li>';
+			$html .= '<li>' . CD_Icons::html( $item['icon'] ) . ' ' . $label . '</li>';
 		}
 		return $html . '</ul>';
 	}

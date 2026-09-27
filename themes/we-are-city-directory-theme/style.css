@@ -1045,6 +1045,13 @@ body.cd-bottom-nav-all .cd-app-nav .cd-nav-icon {
 	width: 22px;
 	height: 22px;
 	font-size: 22px;
+	line-height: 22px;
+	text-align: center;
+}
+
+/* Font Awesome glyphs sit a little larger in their box than Dashicons; this evens them out. */
+body.cd-bottom-nav-all .cd-app-nav .cd-nav-icon.cd-fa {
+	font-size: 19px;
 }
 
 body.cd-bottom-nav-all .cd-app-nav .cd-nav-label {
@@ -1212,6 +1219,13 @@ body.cd-bottom-nav-all .cd-app-nav li.cd-open > .sub-menu a .cd-nav-label::after
 		width: 22px;
 		height: 22px;
 		font-size: 22px;
+		line-height: 22px;
+		text-align: center;
+	}
+
+	/* Font Awesome glyphs sit a little larger in their box than Dashicons; this evens them out. */
+	body.cd-bottom-nav-phones .cd-app-nav .cd-nav-icon.cd-fa {
+		font-size: 19px;
 	}
 
 	body.cd-bottom-nav-phones .cd-app-nav .cd-nav-label {

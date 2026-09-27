@@ -470,7 +470,7 @@ class CD_Site_Setup {
 					$icon   = (string) ( $row['icon'] ?? '' );
 					$color  = sanitize_hex_color( (string) ( $row['color'] ?? '' ) );
 					$schema_type = (string) ( $row['schema_type'] ?? '' );
-					self::put_meta( $term_id, CD_Category_Meta::ICON, preg_match( '/^dashicons-[a-z0-9-]+$/', $icon ) ? $icon : '' );
+					self::put_meta( $term_id, CD_Category_Meta::ICON, CD_Icons::sanitize( $icon ) );
 					self::put_meta( $term_id, CD_Category_Meta::COLOR, $color ?: '' );
 					self::put_meta( $term_id, 'cd_schema_type', isset( $schema[ $schema_type ] ) ? $schema_type : '' );
 				}

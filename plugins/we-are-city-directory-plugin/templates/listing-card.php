@@ -33,7 +33,7 @@ $classes  = 'cd-listing-card' . ( $item['featured'] ? ' cd-listing-featured' : '
 		<?php if ( $category ) : ?>
 			<span class="cd-card-category"<?php echo $category['color'] ? ' style="--cd-category-color:' . esc_attr( $category['color'] ) . '"' : ''; ?>>
 				<?php if ( $category['icon'] ) : ?>
-					<span class="dashicons <?php echo esc_attr( $category['icon'] ); ?>" aria-hidden="true"></span>
+					<?php echo CD_Icons::html( $category['icon'] ); // phpcs:ignore -- escaped in CD_Icons. ?>
 				<?php endif; ?>
 				<?php echo esc_html( $category['name'] ); ?>
 			</span>
@@ -56,7 +56,7 @@ $classes  = 'cd-listing-card' . ( $item['featured'] ? ' cd-listing-featured' : '
 				<?php foreach ( $item['card_fields'] as $cd_field ) : ?>
 					<li class="cd-card-field cd-card-field-<?php echo esc_attr( $cd_field['key'] ); ?>">
 						<?php if ( $cd_field['icon'] ) : ?>
-							<span class="dashicons <?php echo esc_attr( $cd_field['icon'] ); ?>" aria-hidden="true"></span>
+							<?php echo CD_Icons::html( $cd_field['icon'] ); // phpcs:ignore -- escaped in CD_Icons. ?>
 							<span class="screen-reader-text"><?php echo esc_html( $cd_field['label'] ); ?>:</span>
 						<?php else : ?>
 							<span class="cd-card-field-label"><?php echo esc_html( $cd_field['label'] ); ?>:</span>

@@ -80,6 +80,12 @@ deleting it, matching the convention already used throughout.
   the Shortcode Builder and archive pages) reads one settings list, `CD_Listing_Display::schema()`
   (Phase 45) — add a display setting there, not in one of those places. Sorting comes from each
   type's Sorting & Layout screen (`CD_Sorting`), never from hard-coded ORDER BY clauses.
+- Icons (Phase 55): store an icon as its classes (`dashicons-store` or `fa-solid fa-mug-hot`), check
+  it with `CD_Icons::sanitize()` and draw it with `CD_Icons::html()` — never hand-write
+  `<span class="dashicons …">` for a user-chosen icon, or Font Awesome ones won't show. Pickers use
+  `CD_Directory_Types::render_icon_picker()` + `CD_Icons::enqueue_picker()`. Font Awesome is
+  bundled in both the plugin and the theme under the shared style handle `cd-font-awesome`, so
+  only one copy ever loads.
 - Bump `CD_VERSION`/`CD_DB_VERSION` in `city-directory.php`'s header when shipping a schema or
   version-relevant change — `CD_DB_VERSION` gates the table-migration path.
 

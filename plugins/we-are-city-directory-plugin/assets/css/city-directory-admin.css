@@ -273,11 +273,35 @@
 	gap: 8px;
 	max-width: 640px;
 }
-.cd-icon-preview.dashicons {
+.cd-icon-preview {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	color: #1d2327;
+}
+.cd-icon-preview .dashicons {
 	width: 32px;
 	height: 32px;
 	font-size: 32px;
-	color: #1d2327;
+}
+.cd-icon-preview .cd-fa {
+	font-size: 26px;
+}
+.cd-icon-sets {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-bottom: 8px;
+}
+.cd-icon-set.is-active {
+	background: #2271b1;
+	border-color: #2271b1;
+	color: #fff;
+}
+.cd-icon-option .cd-fa {
+	font-size: 18px;
 }
 .cd-icon-panel {
 	flex-basis: 100%;
