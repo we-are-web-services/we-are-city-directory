@@ -1,0 +1,112 @@
+/* Menu icon picker (theme 1.1.0, inc/menu-icon-picker.php) — Appearance → Menus and Customizer → Menus. */
+.cd-menu-icon-field {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 10px;
+	margin: 8px 0 10px;
+}
+.cd-menu-icon-label {
+	min-width: 32px;
+}
+.cd-menu-icon-preview.dashicons {
+	width: 28px;
+	height: 28px;
+	font-size: 28px;
+	border: 1px dashed #c3c4c7;
+	border-radius: 4px;
+	color: #1d2327;
+}
+.cd-menu-icon-field.has-icon .cd-menu-icon-preview {
+	border-style: solid;
+}
+.cd-menu-icon-name {
+	color: #50575e;
+	text-transform: capitalize;
+}
+.cd-menu-icon-remove {
+	color: #b32d2e;
+}
+.cd-menu-icon-remove[hidden] {
+	display: none;
+}
+.cd-menu-icon-dialog {
+	position: fixed;
+	inset: 0;
+	z-index: 500000; /* above the Customizer and the admin bar */
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 16px;
+	background: rgba(0, 0, 0, 0.5);
+}
+.cd-menu-icon-dialog[hidden] {
+	display: none;
+}
+.cd-menu-icon-dialog-box {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	max-width: 640px;
+	max-height: calc(100vh - 32px);
+	background: #fff;
+	border-radius: 8px;
+	box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+	padding: 16px;
+}
+.cd-menu-icon-dialog-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 10px;
+}
+.cd-menu-icon-dialog-head h2 {
+	margin: 0;
+	font-size: 1.2em;
+}
+.cd-menu-icon-close {
+	color: #50575e;
+}
+.cd-menu-icon-search {
+	width: 100%;
+	margin-bottom: 10px;
+}
+.cd-menu-icon-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+	gap: 4px;
+	overflow-y: auto;
+	min-height: 120px;
+}
+.cd-menu-icon-option {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 44px;
+	border: 1px solid transparent;
+	border-radius: 4px;
+	background: #f6f7f7;
+	cursor: pointer;
+	padding: 0;
+}
+.cd-menu-icon-option[hidden] {
+	display: none;
+}
+.cd-menu-icon-option:hover,
+.cd-menu-icon-option:focus-visible {
+	border-color: #2271b1;
+	background: #fff;
+}
+.cd-menu-icon-option.is-selected {
+	border-color: #2271b1;
+	background: #f0f6fc;
+	box-shadow: inset 0 0 0 1px #2271b1;
+}
+.cd-menu-icon-option .dashicons {
+	width: 24px;
+	height: 24px;
+	font-size: 24px;
+}
+.cd-menu-icon-empty[hidden] {
+	display: none;
+}
