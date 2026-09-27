@@ -88,7 +88,7 @@ class CD_Listing_Editor {
 
 		$sub = CD_Subscriptions::get_by_listing( $post_id );
 		if ( $sub && ! empty( $sub['stripe_subscription_id'] ) && 'canceled' !== $sub['status'] ) {
-			$canceled = CD_Subscriptions::cancel( $post_id );
+			$canceled = CD_Subscriptions::cancel_now( $post_id );
 			if ( is_wp_error( $canceled ) ) {
 				wp_die(
 					/* translators: %s: error from Stripe */

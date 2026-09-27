@@ -178,33 +178,111 @@ class CD_Stripe {
 	}
 
 	/**
-	 * Swaps a subscription to a new price with Stripe computing proration automatically.
-	 * `proration_behavior: always_invoice` charges/credits the difference immediately
-	 * rather than silently rolling it into the next regular invoice — the customer should
-	 * always see what happened to their card right away, not be surprised later.
+	 * Ends a subscription when its current paid period runs out (true), or takes that back
+	 * (false). Stripe then sends customer.subscription.deleted at the end of the period.
+	 */
+	public static function set_cancel_at_period_end( $subscription_id, $cancel ) {
+		return self::request( 'POST', "subscriptions/{$subscription_id}", array( 'cancel_at_period_end' => $cancel ? 'true' : 'false' ) );
+	}
+
+	/**
+	 * Moves a subscription to a more expensive price now, charging the difference straight
+	 * away (Phase 53). `pending_if_incomplete` means the change only happens once that charge
+	 * succeeds: if the card is declined (or needs the owner to confirm with their bank), Stripe
+	 * keeps the subscription as it was and returns it with a `pending_update`, so an unpaid
+	 * upgrade never takes effect.
 	 */
 	public static function change_subscription_price( $subscription_id, $item_id, $new_price_id ) {
 		return self::request(
 			'POST',
 			"subscriptions/{$subscription_id}",
 			array(
-				'items'               => array( array( 'id' => $item_id, 'price' => $new_price_id ) ),
-				'proration_behavior'  => 'always_invoice',
+				'items'              => array( array( 'id' => $item_id, 'price' => $new_price_id ) ),
+				'proration_behavior' => 'always_invoice',
+				'payment_behavior'   => 'pending_if_incomplete',
+				'expand'             => array( 'latest_invoice.payment_intent' ),
 			)
 		);
 	}
 
+	/**
+	 * What an upgrade would charge today. Stripe replaced the "upcoming invoice" endpoint with
+	 * "create preview invoice" (API version 2025-03-31); the new one is tried first and the old one
+	 * only if that fails, so either kind of account works.
+	 */
 	public static function preview_upcoming_invoice( $customer_id, $subscription_id, $item_id, $new_price_id ) {
-		return self::request(
+		$preview = self::request(
+			'POST',
+			'invoices/create_preview',
+			array(
+				'customer'             => $customer_id,
+				'subscription'         => $subscription_id,
+				'subscription_details' => array(
+					'items'              => array( array( 'id' => $item_id, 'price' => $new_price_id ) ),
+					'proration_behavior' => 'always_invoice',
+				),
+			)
+		);
+		if ( ! is_wp_error( $preview ) ) {
+			return $preview;
+		}
+		$legacy = self::request(
 			'GET',
 			'invoices/upcoming',
 			array(
-				'customer'                     => $customer_id,
-				'subscription'                 => $subscription_id,
-				'subscription_items'           => array( array( 'id' => $item_id, 'price' => $new_price_id ) ),
+				'customer'                        => $customer_id,
+				'subscription'                    => $subscription_id,
+				'subscription_items'              => array( array( 'id' => $item_id, 'price' => $new_price_id ) ),
 				'subscription_proration_behavior' => 'always_invoice',
 			)
 		);
+		return is_wp_error( $legacy ) ? $preview : $legacy;
+	}
+
+	/**
+	 * Schedules a move to a cheaper price for when the current paid period ends (Phase 53), with
+	 * no proration: a subscription schedule whose first phase is the current period on the
+	 * current price and whose second is one period on the new price, after which the schedule
+	 * lets go and the subscription carries on at the new price.
+	 *
+	 * @return array|WP_Error The schedule.
+	 */
+	public static function schedule_price_change( $subscription_id, $new_price_id ) {
+		$schedule = self::request( 'POST', 'subscription_schedules', array( 'from_subscription' => $subscription_id ) );
+		if ( is_wp_error( $schedule ) ) {
+			return $schedule;
+		}
+		$current = $schedule['phases'][0] ?? array();
+		$price   = $current['items'][0]['price'] ?? '';
+		$price   = is_array( $price ) ? ( $price['id'] ?? '' ) : $price;
+		$updated = self::request(
+			'POST',
+			'subscription_schedules/' . $schedule['id'],
+			array(
+				'end_behavior'       => 'release',
+				'proration_behavior' => 'none',
+				'phases'             => array(
+					array(
+						'items'      => array( array( 'price' => $price, 'quantity' => 1 ) ),
+						'start_date' => (int) ( $current['start_date'] ?? 0 ),
+						'end_date'   => (int) ( $current['end_date'] ?? 0 ),
+					),
+					array(
+						'items'      => array( array( 'price' => $new_price_id, 'quantity' => 1 ) ),
+						'iterations' => 1,
+					),
+				),
+			)
+		);
+		if ( is_wp_error( $updated ) ) {
+			self::release_schedule( $schedule['id'] ); // Don't leave a half-made schedule attached.
+		}
+		return $updated;
+	}
+
+	/** Detaches a schedule: the subscription simply carries on as it is now. */
+	public static function release_schedule( $schedule_id ) {
+		return self::request( 'POST', 'subscription_schedules/' . $schedule_id . '/release' );
 	}
 
 	public static function list_invoices( $customer_id, $limit = 10 ) {

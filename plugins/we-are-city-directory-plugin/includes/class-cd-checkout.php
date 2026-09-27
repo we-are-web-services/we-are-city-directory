@@ -64,6 +64,24 @@ class CD_Checkout {
 		);
 		register_rest_route(
 			'city-directory/v1',
+			'/keep-plan',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'keep_plan_route' ),
+				'permission_callback' => 'is_user_logged_in',
+			)
+		);
+		register_rest_route(
+			'city-directory/v1',
+			'/resume-subscription',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'resume_subscription_route' ),
+				'permission_callback' => 'is_user_logged_in',
+			)
+		);
+		register_rest_route(
+			'city-directory/v1',
 			'/update-payment-method',
 			array(
 				'methods'             => 'POST',
@@ -224,6 +242,20 @@ class CD_Checkout {
 			return new WP_Error( 'cd_invalid_package', __( 'That package is not available.', 'city-directory' ), array( 'status' => 400 ) );
 		}
 
+		// A downgrade waits for the end of the paid period (Phase 53): nothing is charged today,
+		// so there's nothing to ask Stripe.
+		$current = CD_Packages::get( $sub_row['package_id'] );
+		if ( $current && CD_Subscriptions::is_downgrade( $current, $new_package ) ) {
+			return new WP_REST_Response(
+				array(
+					'kind'  => 'scheduled',
+					'date'  => CD_Subscriptions::period_end_label( $sub_row ),
+					'price' => $new_package['name'] . ' (' . CD_Packages::price_label( $new_package ) . ')',
+				),
+				200
+			);
+		}
+
 		$subscription = CD_Stripe::retrieve_subscription( $sub_row['stripe_subscription_id'] );
 		if ( is_wp_error( $subscription ) ) {
 			return $subscription;
@@ -237,6 +269,7 @@ class CD_Checkout {
 
 		return new WP_REST_Response(
 			array(
+				'kind'       => 'now',
 				'amount_due' => $preview['amount_due'],
 				'currency'   => $preview['currency'],
 			),
@@ -254,6 +287,26 @@ class CD_Checkout {
 		}
 
 		$result = CD_Subscriptions::change_package( $listing_id, $new_package_id );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		if ( 'requires_action' === $result['result'] ) {
+			$result['publishable_key'] = CD_Stripe::publishable_key();
+		}
+		return new WP_REST_Response( array( 'success' => true ) + $result, 200 );
+	}
+
+	/** Takes back a downgrade waiting for the end of the period (Phase 53). */
+	public static function keep_plan_route( WP_REST_Request $request ) {
+		$listing_id = (int) $request->get_param( 'listing_id' );
+
+		$auth = self::authorize_listing_owner( $listing_id );
+		if ( is_wp_error( $auth ) ) {
+			return $auth;
+		}
+
+		$result = CD_Subscriptions::keep_current_plan( $listing_id );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
@@ -314,6 +367,23 @@ class CD_Checkout {
 		}
 
 		$result = CD_Subscriptions::cancel( $listing_id );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		return new WP_REST_Response( array( 'success' => true ), 200 );
+	}
+
+	/** "Keep My Plan": takes back a scheduled switch to free (Phase 52). */
+	public static function resume_subscription_route( WP_REST_Request $request ) {
+		$listing_id = (int) $request->get_param( 'listing_id' );
+
+		$auth = self::authorize_listing_owner( $listing_id );
+		if ( is_wp_error( $auth ) ) {
+			return $auth;
+		}
+
+		$result = CD_Subscriptions::resume( $listing_id );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
