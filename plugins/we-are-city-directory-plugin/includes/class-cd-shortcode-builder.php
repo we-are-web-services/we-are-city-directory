@@ -95,8 +95,8 @@ class CD_Shortcode_Builder {
 				'label'  => __( 'Listings (grid, list or carousel, with map)', 'city-directory' ),
 				'fields' => self::display_fields( 'listings' ),
 			),
-			'cd_featured_spotlight' => array(
-				'label'  => __( 'Featured Spotlight', 'city-directory' ),
+			'cd_featured_listing' => array(
+				'label'  => __( 'Featured Listing', 'city-directory' ),
 				'fields' => self::display_fields( 'spotlight' ),
 			),
 			'cd_search_form'      => array(

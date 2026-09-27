@@ -21,6 +21,8 @@
 				return ( sources.categories || {} )[ type ] || [];
 			case 'categories_all':
 				return sources.categories_all || [];
+			case 'categories_typed':
+				return sources.categories_typed || [];
 			case 'tags':
 				return ( sources.tags || {} )[ type ] || [];
 			case 'badges':

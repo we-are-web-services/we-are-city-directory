@@ -4,7 +4,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Divi module wrapping [cd_featured_spotlight], with the same settings as its block and
+ * Divi module wrapping [cd_featured_listing] (the Featured Spotlight before Phase 56), with the
+ * same settings as its block and
  * shortcode (CD_Listing_Display::schema( 'spotlight' )). See CD_Divi's own docblock for the
  * shared conventions.
  */
@@ -14,7 +15,7 @@ class CD_Divi_Featured_Spotlight extends ET_Builder_Module {
 	public $vb_support = 'on';
 
 	public function init() {
-		$this->name = esc_html__( 'City Directory: Featured Spotlight', 'city-directory' );
+		$this->name = esc_html__( 'City Directory: Featured Listing', 'city-directory' );
 	}
 
 	public function get_fields() {

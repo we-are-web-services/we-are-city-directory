@@ -4391,6 +4391,103 @@ no longer adds to. GeoDirectory uses Font Awesome.
 **Not verified:** nothing specific to this phase beyond the standing gaps (a real phone). The
 admin sidebar can't show Font Awesome, which is why type icons stay WordPress-only.
 
+## Phase 56 — The Featured Listing Block: One Image, Everyone Gets a Turn (plugin 0.51.0, done)
+
+Asked for by the owner on 2026-09-27. It replaces the Featured Spotlight, which was a grid,
+list or carousel of ordinary cards (6 by default), reshuffled on a schedule. The owner wanted
+what their GeoDirectory home page shows: one large featured photo with the listing's name under
+it.
+
+**What it is now**
+- **Name:** the **Featured Listing** block, `[cd_featured_listing]` (`[cd_featured_spotlight]`
+  still works), plus the "City Directory: Featured Listing" Divi module and the Shortcode
+  Builder's "Featured Listing".
+  - The block keeps its internal name `city-directory/featured-spotlight`, so a block already
+    placed on a page carries on working; only what it shows changed.
+  - Its old grid, card and carousel settings are simply ignored now.
+- **One listing at a time:**
+  - It shows the listing's own **featured image**, the one owners upload, which the forms already
+    require to be landscape and at least 1200×675 (1920×1080 recommended). The image links to
+    the listing, with the **title under it**, also linked.
+  - Every image is cropped from its center to the chosen shape (16:9 by default), so the block
+    always looks the same, even for images that skipped the upload checks (added in wp-admin or
+    imported from Google Places).
+- **Who takes turns:**
+  - Published listings of the ticked **types** (all when none are ticked), holding any ticked
+    **badge** (Featured when none are ticked).
+  - They can be narrowed by **categories chosen per type** ("Food (Businesses)", "Music
+    (Events)"). A type with none of its categories ticked includes all of them.
+  - Listings without their own featured image are left out, because the type's default image
+    would look like a placeholder at this size.
+- **The rotation** (`CD_Listing_Display::featured_pick()`):
+  - It changes every 5, 10, 15 or 30 minutes; 1, 2, 3, 6 or 12 hours; daily at a set time; or
+    weekly on a set day and time. All are counted on the site's own clock and timezone, e.g.
+    10 minutes means on the :00, :10, :20…
+  - Each cycle shows **every** qualifying listing exactly once before any repeats. Each new cycle
+    is a **new random order**, including which listing starts, and never opens with the listing
+    that closed the previous one. Two listings simply alternate.
+  - The order comes from a repeatable shuffle of the cycle's number, so **every visitor sees the
+    same listing at the same time**.
+  - **It never changes while someone is on the page.** The carousel and autoplay are gone from
+    this block, as the owner saw no use for them.
+- **Page caching** (the owner will use it):
+  - A cached page would keep showing whichever listing was current when it was cached. So the
+    block records the time slot it was built in (`data-cd-slot`), and a tiny script
+    (`city-directory-featured.js`) compares it with the current slot when the page opens.
+  - The same slot (always the case without a cache) means **no request at all**. An old cached
+    copy means one request to `/city-directory/v1/featured`, which returns the current listing,
+    swapped in once.
+  - That answer carries the slot in its address and may itself be cached until the slot ends (at
+    most 10 minutes), so it's also cache-friendly.
+  - Without JavaScript, and for search engines, the page still has a real image and link.
+- **Settings:**
+  - Content: types, categories per type, badges, how often it changes, and the time and day for
+    daily and weekly.
+  - Image: shape, maximum width, rounded corners, border, shadow, and badges on the image (e.g.
+    "Featured", in the badge's own card corner).
+  - Title: size and alignment.
+  - The same settings list drives the block, the Divi module and the Shortcode Builder.
+- **Recently Viewed** used to borrow the Spotlight's grid and card settings. It now has the
+  Listings display's own, unchanged in what it shows.
+- Removed: `templates/content-featured-spotlight.php`, `CD_Search::featured_spotlight_ids()` and
+  `badge_rand_seed()`, and the old `reshuffle_seed()`.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install:**
+- **Rotation**, with 8 featured listings with photos and 1 without:
+  - The pool was the 8, and the listing without a photo was left out.
+  - Over 6 cycles of 10-minute slots, every complete cycle showed all 8 exactly once, with 0
+    back-to-back repeats and 5 different orders out of 5.
+  - The same moment gave the same answer, and a whole slot stayed on one listing.
+- **Filters:** Food only gave exactly the Food listings, Events only gave none (no featured
+  events with photos), and the Veteran Owned badge gave its one listing.
+- **Timing, in America/Chicago:**
+  - Daily 06:00 changed between 05:59:59 and 06:00:00, not again until the next 06:00.
+  - Weekly Monday 06:00 changed exactly then, not Sunday or Tuesday.
+  - 10 minutes changed between 14:09:59 and 14:10:00.
+- **Old settings:** saved values (`post_type`, `hourly`, `count`, `layout`) still worked.
+- **In headless Chromium:**
+  - **Layout and links:** the block and a customized shortcode (Food, 700px, centered large
+    title, medium shadow) rendered at 16:9 with the Featured badge, the title below, and both the
+    image and the title linking to the listing. Clicking the image opened it. Screenshots were
+    checked at desktop and phone sizes.
+  - **Fresh page:** 0 requests.
+  - **Stale copy:** a page rewritten to claim an old slot made exactly 1 request, only for that
+    block. It swapped in the listing the server reports as current, and made no further requests
+    while the page stayed open.
+  - **The route:** its `Cache-Control` was set to the seconds left in the slot.
+  - **Editor:** the block is titled "CD: Featured Listing". The settings tab has types, typed
+    categories, badges and Change every, with no grid or carousel settings left. The styles tab
+    has Image and Title, and the preview shows the image.
+  - **Shortcode Builder:** it lists Featured Listing with the new fields.
+  - **Recently Viewed:** it still returned a 3-card grid.
+
+`php -l` was clean, `node --check` passed, and `npm run build` compiled.
+
+**Not verified:**
+- The Divi module in a real Divi.
+- A real page cache: the stale copy was simulated by rewriting the page in the browser, and a
+  host's cache of the `/featured` response wasn't seen.
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,

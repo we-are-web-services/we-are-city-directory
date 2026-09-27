@@ -335,9 +335,6 @@
 /* [cd_featured_spotlight] reuses .cd-listing-grid for the actual card layout (same cards, same
    grid) — this wrapper only adds the section's own top/bottom breathing room, so it drops in
    cleanly between other page content without needing its own card styling. */
-.cd-featured-spotlight {
-	margin: 24px 0;
-}
 /* List view — same markup/data, just a single column with a horizontal card layout instead of
    the grid's stacked-card look. No backend/query change; see city-directory-map.js's
    bindViewToggle() for the class-swap this responds to. */
@@ -1457,3 +1454,65 @@ a.cd-card-action {
 .cd-listing-features .cd-fa {
 	color: var(--cd-primary-color, #185fa5);
 }
+
+/* Featured Listing block (Phase 56, CD_Listing_Display::render_spotlight()): one large featured
+   image linked to the listing, cropped to the chosen shape, with the title under it. */
+.cd-featured-listing {
+	margin: 24px auto;
+	--cd-featured-radius: 8px;
+}
+.cd-featured-image {
+	position: relative;
+	display: block;
+	overflow: hidden;
+	aspect-ratio: 16 / 9;
+	border-radius: var(--cd-featured-radius);
+	background: #e8eaed;
+}
+.cd-featured-image.cd-ratio-21-9 { aspect-ratio: 21 / 9; }
+.cd-featured-image.cd-ratio-2-1 { aspect-ratio: 2 / 1; }
+.cd-featured-image.cd-ratio-3-2 { aspect-ratio: 3 / 2; }
+.cd-featured-image.cd-ratio-4-3 { aspect-ratio: 4 / 3; }
+.cd-featured-image .cd-featured-img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: center;
+	transition: transform 0.3s ease;
+}
+.cd-featured-image:hover .cd-featured-img,
+.cd-featured-image:focus-visible .cd-featured-img {
+	transform: scale(1.02);
+}
+@media (prefers-reduced-motion: reduce) {
+	.cd-featured-image .cd-featured-img { transition: none; }
+	.cd-featured-image:hover .cd-featured-img { transform: none; }
+}
+.cd-featured-image:focus-visible {
+	outline: 3px solid var(--cd-primary-color, #185fa5);
+	outline-offset: 2px;
+}
+.cd-featured-bordered .cd-featured-image {
+	border: 1px solid #d0d4d9;
+}
+.cd-featured-shadow-small .cd-featured-image { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14); }
+.cd-featured-shadow-medium .cd-featured-image { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16); }
+.cd-featured-shadow-large .cd-featured-image { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22); }
+.cd-featured-title {
+	margin: 10px 0 0;
+	line-height: 1.25;
+}
+.cd-featured-title a {
+	text-decoration: none;
+	color: inherit;
+}
+.cd-featured-title a:hover,
+.cd-featured-title a:focus-visible {
+	text-decoration: underline;
+}
+.cd-featured-title-small .cd-featured-title { font-size: 1rem; }
+.cd-featured-title-medium .cd-featured-title { font-size: 1.35rem; }
+.cd-featured-title-large .cd-featured-title { font-size: 1.85rem; }
+.cd-featured-align-center .cd-featured-title { text-align: center; }
+.cd-featured-align-right .cd-featured-title { text-align: right; }

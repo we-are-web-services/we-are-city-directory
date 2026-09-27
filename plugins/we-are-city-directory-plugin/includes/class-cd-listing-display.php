@@ -41,10 +41,15 @@ class CD_Listing_Display {
 		if ( in_array( $for, array( 'search', 'map', 'categories', 'tags' ), true ) ) {
 			return self::finish_fields( self::widget_schema( $for ) );
 		}
+		if ( 'spotlight' === $for ) {
+			return self::finish_fields( self::featured_schema() );
+		}
 		if ( 'recent' === $for ) {
-			// Recently Viewed (Phase 49): its own content settings, then the Spotlight's layout,
-			// carousel and card settings.
-			$style = array_filter( self::schema( 'spotlight' ), static fn( $f ) => 'content' !== $f['group'] );
+			// Recently Viewed (Phase 49): its own content settings, then the Listings display's
+			// layout, carousel and card settings (it was the Featured Spotlight's until Phase 56
+			// made that block a single featured image).
+			$style = array_filter( self::schema( 'listings' ), static fn( $f ) => in_array( $f['group'], array( 'layout', 'carousel', 'card' ), true ) && ! in_array( $f['key'], array( 'show_map_link' ), true ) );
+			$style['layout']['options'][''] = __( 'Grid', 'city-directory' );
 			return self::finish_fields(
 				array(
 					'heading'   => array( 'label' => __( 'Heading', 'city-directory' ), 'type' => 'text', 'default' => __( 'Recently viewed', 'city-directory' ), 'group' => 'content' ),
@@ -57,237 +62,173 @@ class CD_Listing_Display {
 		$columns = array( '1' => '1', '2' => '2', '3' => '3', '4' => '4', '5' => '5' );
 		$fields  = array();
 
-		if ( 'spotlight' === $for ) {
-			$fields['post_type'] = array(
-				'label'   => __( 'Custom post type', 'city-directory' ),
+		$fields['post_type'] = array(
+			'label'   => __( 'Custom post type', 'city-directory' ),
+			'type'    => 'select',
+			'source'  => 'post_types',
+			'default' => '',
+			'group'   => 'content',
+			'empty'   => __( 'Default type', 'city-directory' ),
+		);
+		$fields['use_current'] = array(
+			'label'   => __( "Use the page's own type and category", 'city-directory' ),
+			'type'    => 'toggle',
+			'default' => 'no',
+			'group'   => 'content',
+			'help'    => __( "On a type's archive or category page, show that type and category instead of the ones chosen here. Useful in a custom archive page template.", 'city-directory' ),
+		);
+		$fields['categories'] = array(
+			'label'   => __( 'Categories', 'city-directory' ),
+			'type'    => 'multicheck',
+			'source'  => 'categories',
+			'default' => '',
+			'group'   => 'content',
+			'help'    => __( 'Listings in any of these. None ticked means every category.', 'city-directory' ),
+		);
+		$fields['tags'] = array(
+			'label'   => __( 'Tags', 'city-directory' ),
+			'type'    => 'multicheck',
+			'source'  => 'tags',
+			'default' => '',
+			'group'   => 'content',
+		);
+		$fields['badges'] = array(
+			'label'   => __( 'Only listings with these badges', 'city-directory' ),
+			'type'    => 'multicheck',
+			'source'  => 'badges',
+			'default' => '',
+			'group'   => 'content',
+		);
+		$fields['ids'] = array(
+			'label'   => __( 'Only these listings (IDs, comma-separated)', 'city-directory' ),
+			'type'    => 'text',
+			'default' => '',
+			'group'   => 'content',
+		);
+		$fields['open_now'] = array(
+			'label'   => __( 'Only listings open right now', 'city-directory' ),
+			'type'    => 'toggle',
+			'default' => 'no',
+			'group'   => 'content',
+		);
+		$fields['with_photos'] = array(
+			'label'   => __( 'Only listings with a photo', 'city-directory' ),
+			'type'    => 'toggle',
+			'default' => 'no',
+			'group'   => 'content',
+		);
+		if ( CD_Reviews::enabled() ) {
+			$fields['min_rating'] = array(
+				'label'   => __( 'Minimum rating', 'city-directory' ),
 				'type'    => 'select',
-				'source'  => 'post_types',
+				'options' => array( '' => __( 'Any', 'city-directory' ), '1' => '1+', '2' => '2+', '3' => '3+', '4' => '4+', '5' => '5' ),
 				'default' => '',
 				'group'   => 'content',
-				'empty'   => __( 'All types', 'city-directory' ),
-			);
-			$fields['badges'] = array(
-				'label'   => __( 'Badges to show', 'city-directory' ),
-				'type'    => 'multicheck',
-				'source'  => 'badges',
-				'default' => '',
-				'group'   => 'content',
-				'help'    => __( 'Listings holding any of these badges. None ticked means the Featured badge.', 'city-directory' ),
-			);
-			$fields['count'] = array(
-				'label'   => __( 'Number of listings', 'city-directory' ),
-				'type'    => 'number',
-				'default' => '6',
-				'group'   => 'content',
-			);
-			$fields['reshuffle'] = array(
-				'label'   => __( 'Reshuffle', 'city-directory' ),
-				'type'    => 'select',
-				'options' => array(
-					'hourly' => __( 'Every hour', 'city-directory' ),
-					'3h'     => __( 'Every 3 hours', 'city-directory' ),
-					'6h'     => __( 'Every 6 hours', 'city-directory' ),
-					'12h'    => __( 'Every 12 hours', 'city-directory' ),
-					'daily'  => __( 'Every day', 'city-directory' ),
-					'weekly' => __( 'Every week', 'city-directory' ),
-				),
-				'default' => 'daily',
-				'group'   => 'content',
-				'help'    => __( 'The order stays the same for every visitor until the next reshuffle, so each listing gets its turn.', 'city-directory' ),
-			);
-			$fields['reshuffle_time'] = array(
-				'label'   => __( 'Reshuffle at (24-hour time)', 'city-directory' ),
-				'type'    => 'text',
-				'default' => '00:00',
-				'group'   => 'content',
-				'help'    => __( "In the site's timezone, e.g. 06:00. For the every-few-hours choices, this is when the cycle starts each day.", 'city-directory' ),
-				'show_if' => array( 'reshuffle' => array( '3h', '6h', '12h', 'daily', 'weekly' ) ),
-			);
-			$fields['reshuffle_day'] = array(
-				'label'   => __( 'Reshuffle on', 'city-directory' ),
-				'type'    => 'select',
-				'options' => array(
-					'mon' => __( 'Monday', 'city-directory' ),
-					'tue' => __( 'Tuesday', 'city-directory' ),
-					'wed' => __( 'Wednesday', 'city-directory' ),
-					'thu' => __( 'Thursday', 'city-directory' ),
-					'fri' => __( 'Friday', 'city-directory' ),
-					'sat' => __( 'Saturday', 'city-directory' ),
-					'sun' => __( 'Sunday', 'city-directory' ),
-				),
-				'default' => 'mon',
-				'group'   => 'content',
-				'show_if' => array( 'reshuffle' => array( 'weekly' ) ),
-			);
-		} else {
-			$fields['post_type'] = array(
-				'label'   => __( 'Custom post type', 'city-directory' ),
-				'type'    => 'select',
-				'source'  => 'post_types',
-				'default' => '',
-				'group'   => 'content',
-				'empty'   => __( 'Default type', 'city-directory' ),
-			);
-			$fields['use_current'] = array(
-				'label'   => __( "Use the page's own type and category", 'city-directory' ),
-				'type'    => 'toggle',
-				'default' => 'no',
-				'group'   => 'content',
-				'help'    => __( "On a type's archive or category page, show that type and category instead of the ones chosen here. Useful in a custom archive page template.", 'city-directory' ),
-			);
-			$fields['categories'] = array(
-				'label'   => __( 'Categories', 'city-directory' ),
-				'type'    => 'multicheck',
-				'source'  => 'categories',
-				'default' => '',
-				'group'   => 'content',
-				'help'    => __( 'Listings in any of these. None ticked means every category.', 'city-directory' ),
-			);
-			$fields['tags'] = array(
-				'label'   => __( 'Tags', 'city-directory' ),
-				'type'    => 'multicheck',
-				'source'  => 'tags',
-				'default' => '',
-				'group'   => 'content',
-			);
-			$fields['badges'] = array(
-				'label'   => __( 'Only listings with these badges', 'city-directory' ),
-				'type'    => 'multicheck',
-				'source'  => 'badges',
-				'default' => '',
-				'group'   => 'content',
-			);
-			$fields['ids'] = array(
-				'label'   => __( 'Only these listings (IDs, comma-separated)', 'city-directory' ),
-				'type'    => 'text',
-				'default' => '',
-				'group'   => 'content',
-			);
-			$fields['open_now'] = array(
-				'label'   => __( 'Only listings open right now', 'city-directory' ),
-				'type'    => 'toggle',
-				'default' => 'no',
-				'group'   => 'content',
-			);
-			$fields['with_photos'] = array(
-				'label'   => __( 'Only listings with a photo', 'city-directory' ),
-				'type'    => 'toggle',
-				'default' => 'no',
-				'group'   => 'content',
-			);
-			if ( CD_Reviews::enabled() ) {
-				$fields['min_rating'] = array(
-					'label'   => __( 'Minimum rating', 'city-directory' ),
-					'type'    => 'select',
-					'options' => array( '' => __( 'Any', 'city-directory' ), '1' => '1+', '2' => '2+', '3' => '3+', '4' => '4+', '5' => '5' ),
-					'default' => '',
-					'group'   => 'content',
-				);
-			}
-			$fields['sort'] = array(
-				'label'   => __( 'Sort', 'city-directory' ),
-				'type'    => 'select',
-				'source'  => 'sort',
-				'default' => '',
-				'group'   => 'content',
-				'empty'   => __( "Type's default", 'city-directory' ),
-				'help'    => __( "Options come from the type's Sorting & Layout screen. A visitor's own choice from a search form or results bar overrides this.", 'city-directory' ),
-			);
-			$fields['count'] = array(
-				'label'   => __( 'Listings per page', 'city-directory' ),
-				'type'    => 'number',
-				'default' => '',
-				'group'   => 'content',
-				'help'    => __( 'Blank uses the site setting.', 'city-directory' ),
-			);
-			$fields['pagination'] = array(
-				'label'   => __( 'Page numbers', 'city-directory' ),
-				'type'    => 'toggle',
-				'default' => 'yes',
-				'group'   => 'content',
-			);
-			$fields['pagination_position'] = array(
-				'label'   => __( 'Page numbers position', 'city-directory' ),
-				'type'    => 'select',
-				'options' => array(
-					'bottom' => __( 'Bottom', 'city-directory' ),
-					'top'    => __( 'Top', 'city-directory' ),
-					'both'   => __( 'Top and bottom', 'city-directory' ),
-				),
-				'default' => 'bottom',
-				'group'   => 'content',
-				'show_if' => array( 'pagination' => array( 'yes' ) ),
-			);
-			$fields['hide_empty'] = array(
-				'label'   => __( 'Hide when there are no listings', 'city-directory' ),
-				'type'    => 'toggle',
-				'default' => 'no',
-				'group'   => 'content',
-			);
-			$fields['view_all'] = array(
-				'label'   => __( '"View all" link', 'city-directory' ),
-				'type'    => 'toggle',
-				'default' => 'no',
-				'group'   => 'content',
-				'help'    => __( "Links to the type's archive, or the category's page when one category is chosen.", 'city-directory' ),
-			);
-			$fields['view_all_text'] = array(
-				'label'   => __( '"View all" text', 'city-directory' ),
-				'type'    => 'text',
-				'default' => __( 'View all', 'city-directory' ),
-				'group'   => 'content',
-				'show_if' => array( 'view_all' => array( 'yes' ) ),
-			);
-
-			$fields['results_bar'] = array(
-				'label'   => __( 'Results bar', 'city-directory' ),
-				'type'    => 'toggle',
-				'default' => 'no',
-				'group'   => 'results',
-				'help'    => __( 'A bar above the listings with the result count, a sort dropdown and the layout buttons.', 'city-directory' ),
-			);
-			$fields['results_count'] = array(
-				'label'   => __( 'Show "Showing 1–20 of 84"', 'city-directory' ),
-				'type'    => 'toggle',
-				'default' => 'yes',
-				'group'   => 'results',
-				'show_if' => array( 'results_bar' => array( 'yes' ) ),
-			);
-			$fields['results_sort'] = array(
-				'label'   => __( 'Show the sort dropdown', 'city-directory' ),
-				'type'    => 'toggle',
-				'default' => 'yes',
-				'group'   => 'results',
-				'show_if' => array( 'results_bar' => array( 'yes' ) ),
-			);
-			$fields['view_switch'] = array(
-				'label'   => __( 'Let visitors switch layout', 'city-directory' ),
-				'type'    => 'select',
-				'options' => array(
-					''    => __( 'Automatic', 'city-directory' ),
-					'yes' => __( 'Yes', 'city-directory' ),
-					'no'  => __( 'No', 'city-directory' ),
-				),
-				'default' => '',
-				'group'   => 'results',
-				'help'    => __( 'Automatic shows the Grid/List buttons only when no layout is chosen below, as before.', 'city-directory' ),
-			);
-			$fields['switch_layouts'] = array(
-				'label'   => __( 'Layouts visitors can pick', 'city-directory' ),
-				'type'    => 'multicheck',
-				'source'  => 'layouts',
-				'default' => '',
-				'group'   => 'results',
-				'help'    => __( 'None ticked offers List and the grid chosen below.', 'city-directory' ),
 			);
 		}
+		$fields['sort'] = array(
+			'label'   => __( 'Sort', 'city-directory' ),
+			'type'    => 'select',
+			'source'  => 'sort',
+			'default' => '',
+			'group'   => 'content',
+			'empty'   => __( "Type's default", 'city-directory' ),
+			'help'    => __( "Options come from the type's Sorting & Layout screen. A visitor's own choice from a search form or results bar overrides this.", 'city-directory' ),
+		);
+		$fields['count'] = array(
+			'label'   => __( 'Listings per page', 'city-directory' ),
+			'type'    => 'number',
+			'default' => '',
+			'group'   => 'content',
+			'help'    => __( 'Blank uses the site setting.', 'city-directory' ),
+		);
+		$fields['pagination'] = array(
+			'label'   => __( 'Page numbers', 'city-directory' ),
+			'type'    => 'toggle',
+			'default' => 'yes',
+			'group'   => 'content',
+		);
+		$fields['pagination_position'] = array(
+			'label'   => __( 'Page numbers position', 'city-directory' ),
+			'type'    => 'select',
+			'options' => array(
+				'bottom' => __( 'Bottom', 'city-directory' ),
+				'top'    => __( 'Top', 'city-directory' ),
+				'both'   => __( 'Top and bottom', 'city-directory' ),
+			),
+			'default' => 'bottom',
+			'group'   => 'content',
+			'show_if' => array( 'pagination' => array( 'yes' ) ),
+		);
+		$fields['hide_empty'] = array(
+			'label'   => __( 'Hide when there are no listings', 'city-directory' ),
+			'type'    => 'toggle',
+			'default' => 'no',
+			'group'   => 'content',
+		);
+		$fields['view_all'] = array(
+			'label'   => __( '"View all" link', 'city-directory' ),
+			'type'    => 'toggle',
+			'default' => 'no',
+			'group'   => 'content',
+			'help'    => __( "Links to the type's archive, or the category's page when one category is chosen.", 'city-directory' ),
+		);
+		$fields['view_all_text'] = array(
+			'label'   => __( '"View all" text', 'city-directory' ),
+			'type'    => 'text',
+			'default' => __( 'View all', 'city-directory' ),
+			'group'   => 'content',
+			'show_if' => array( 'view_all' => array( 'yes' ) ),
+		);
 
-		// Layout and cards: shared by both.
+		$fields['results_bar'] = array(
+			'label'   => __( 'Results bar', 'city-directory' ),
+			'type'    => 'toggle',
+			'default' => 'no',
+			'group'   => 'results',
+			'help'    => __( 'A bar above the listings with the result count, a sort dropdown and the layout buttons.', 'city-directory' ),
+		);
+		$fields['results_count'] = array(
+			'label'   => __( 'Show "Showing 1–20 of 84"', 'city-directory' ),
+			'type'    => 'toggle',
+			'default' => 'yes',
+			'group'   => 'results',
+			'show_if' => array( 'results_bar' => array( 'yes' ) ),
+		);
+		$fields['results_sort'] = array(
+			'label'   => __( 'Show the sort dropdown', 'city-directory' ),
+			'type'    => 'toggle',
+			'default' => 'yes',
+			'group'   => 'results',
+			'show_if' => array( 'results_bar' => array( 'yes' ) ),
+		);
+		$fields['view_switch'] = array(
+			'label'   => __( 'Let visitors switch layout', 'city-directory' ),
+			'type'    => 'select',
+			'options' => array(
+				''    => __( 'Automatic', 'city-directory' ),
+				'yes' => __( 'Yes', 'city-directory' ),
+				'no'  => __( 'No', 'city-directory' ),
+			),
+			'default' => '',
+			'group'   => 'results',
+			'help'    => __( 'Automatic shows the Grid/List buttons only when no layout is chosen below, as before.', 'city-directory' ),
+		);
+		$fields['switch_layouts'] = array(
+			'label'   => __( 'Layouts visitors can pick', 'city-directory' ),
+			'type'    => 'multicheck',
+			'source'  => 'layouts',
+			'default' => '',
+			'group'   => 'results',
+			'help'    => __( 'None ticked offers List and the grid chosen below.', 'city-directory' ),
+		);
+
+		// Layout and cards.
 		$fields['layout'] = array(
 			'label'   => __( 'Layout', 'city-directory' ),
 			'type'    => 'select',
 			'options' => array(
-				''         => 'spotlight' === $for ? __( 'Grid', 'city-directory' ) : __( 'Default (grid with Grid/List buttons)', 'city-directory' ),
+				''         => __( 'Default (grid with Grid/List buttons)', 'city-directory' ),
 				'grid'     => __( 'Grid', 'city-directory' ),
 				'list'     => __( 'List', 'city-directory' ),
 				'carousel' => __( 'Carousel', 'city-directory' ),
@@ -498,6 +439,157 @@ class CD_Listing_Display {
 		return self::finish_fields( $fields );
 	}
 
+	/**
+	 * The Featured Listing block (Phase 56; the Featured Spotlight before): one large featured
+	 * image with the listing's title under it, changing on a schedule. See render_spotlight().
+	 */
+	protected static function featured_schema() {
+		return array(
+			'post_types'     => array(
+				'label'   => __( 'Custom post types', 'city-directory' ),
+				'type'    => 'multicheck',
+				'source'  => 'post_types',
+				'default' => '',
+				'group'   => 'content',
+				'help'    => __( 'None ticked means every type.', 'city-directory' ),
+			),
+			'categories'     => array(
+				'label'   => __( 'Categories', 'city-directory' ),
+				'type'    => 'multicheck',
+				'source'  => 'categories_typed',
+				'default' => '',
+				'group'   => 'content',
+				'help'    => __( 'Tick categories to narrow a type down. A type with none of its categories ticked includes all of them.', 'city-directory' ),
+			),
+			'badges'         => array(
+				'label'   => __( 'Badges', 'city-directory' ),
+				'type'    => 'multicheck',
+				'source'  => 'badges',
+				'default' => '',
+				'group'   => 'content',
+				'help'    => __( 'Listings holding any of these badges take turns. None ticked means the Featured badge. Only listings with their own featured image are shown.', 'city-directory' ),
+			),
+			'reshuffle'      => array(
+				'label'   => __( 'Change every', 'city-directory' ),
+				'type'    => 'select',
+				'options' => array(
+					'5m'     => __( '5 minutes', 'city-directory' ),
+					'10m'    => __( '10 minutes', 'city-directory' ),
+					'15m'    => __( '15 minutes', 'city-directory' ),
+					'30m'    => __( '30 minutes', 'city-directory' ),
+					'1h'     => __( 'Hour', 'city-directory' ),
+					'2h'     => __( '2 hours', 'city-directory' ),
+					'3h'     => __( '3 hours', 'city-directory' ),
+					'6h'     => __( '6 hours', 'city-directory' ),
+					'12h'    => __( '12 hours', 'city-directory' ),
+					'daily'  => __( 'Day', 'city-directory' ),
+					'weekly' => __( 'Week', 'city-directory' ),
+				),
+				'default' => '1h',
+				'group'   => 'content',
+				'help'    => __( 'Every visitor sees the same listing at the same time. Each listing gets one turn before any repeats, then a new random order starts.', 'city-directory' ),
+			),
+			'reshuffle_time' => array(
+				'label'   => __( 'Change at (24-hour time)', 'city-directory' ),
+				'type'    => 'text',
+				'default' => '00:00',
+				'group'   => 'content',
+				'help'    => __( "In the site's timezone, e.g. 06:00.", 'city-directory' ),
+				'show_if' => array( 'reshuffle' => array( 'daily', 'weekly' ) ),
+			),
+			'reshuffle_day'  => array(
+				'label'   => __( 'Change on', 'city-directory' ),
+				'type'    => 'select',
+				'options' => array(
+					'mon' => __( 'Monday', 'city-directory' ),
+					'tue' => __( 'Tuesday', 'city-directory' ),
+					'wed' => __( 'Wednesday', 'city-directory' ),
+					'thu' => __( 'Thursday', 'city-directory' ),
+					'fri' => __( 'Friday', 'city-directory' ),
+					'sat' => __( 'Saturday', 'city-directory' ),
+					'sun' => __( 'Sunday', 'city-directory' ),
+				),
+				'default' => 'mon',
+				'group'   => 'content',
+				'show_if' => array( 'reshuffle' => array( 'weekly' ) ),
+			),
+			'image_ratio'    => array(
+				'label'   => __( 'Image shape', 'city-directory' ),
+				'type'    => 'select',
+				'options' => array(
+					'16-9' => __( 'Wide (16:9), matches the recommended upload', 'city-directory' ),
+					'21-9' => __( 'Panoramic (21:9)', 'city-directory' ),
+					'2-1'  => '2:1',
+					'3-2'  => '3:2',
+					'4-3'  => '4:3',
+				),
+				'default' => '16-9',
+				'group'   => 'layout',
+				'help'    => __( 'Every image is cropped to this shape from its center, so the block always looks the same whatever was uploaded.', 'city-directory' ),
+			),
+			'max_width'      => array(
+				'label'   => __( 'Maximum width (px)', 'city-directory' ),
+				'type'    => 'number',
+				'default' => '',
+				'group'   => 'layout',
+				'help'    => __( 'Blank fills the space the block is in. Narrower is centered.', 'city-directory' ),
+			),
+			'radius'         => array(
+				'label'   => __( 'Rounded corners (px)', 'city-directory' ),
+				'type'    => 'number',
+				'default' => '8',
+				'group'   => 'layout',
+			),
+			'card_border'    => array(
+				'label'   => __( 'Border around the image', 'city-directory' ),
+				'type'    => 'toggle',
+				'default' => 'no',
+				'group'   => 'layout',
+			),
+			'card_shadow'    => array(
+				'label'   => __( 'Shadow', 'city-directory' ),
+				'type'    => 'select',
+				'options' => array(
+					''       => __( 'None', 'city-directory' ),
+					'small'  => __( 'Small', 'city-directory' ),
+					'medium' => __( 'Medium', 'city-directory' ),
+					'large'  => __( 'Large', 'city-directory' ),
+				),
+				'default' => '',
+				'group'   => 'layout',
+			),
+			'show_badges'    => array(
+				'label'   => __( 'Badges on the image', 'city-directory' ),
+				'type'    => 'toggle',
+				'default' => 'yes',
+				'group'   => 'layout',
+				'help'    => __( 'e.g. "Featured", in the corner each badge is set to use on cards.', 'city-directory' ),
+			),
+			'title_size'     => array(
+				'label'   => __( 'Title size', 'city-directory' ),
+				'type'    => 'select',
+				'options' => array(
+					'small'  => __( 'Small', 'city-directory' ),
+					'medium' => __( 'Medium', 'city-directory' ),
+					'large'  => __( 'Large', 'city-directory' ),
+				),
+				'default' => 'medium',
+				'group'   => 'card',
+			),
+			'title_align'    => array(
+				'label'   => __( 'Title alignment', 'city-directory' ),
+				'type'    => 'select',
+				'options' => array(
+					'left'   => __( 'Left', 'city-directory' ),
+					'center' => __( 'Center', 'city-directory' ),
+					'right'  => __( 'Right', 'city-directory' ),
+				),
+				'default' => 'left',
+				'group'   => 'card',
+			),
+		);
+	}
+
 	protected static function finish_fields( array $fields ) {
 		foreach ( $fields as $key => &$field ) {
 			if ( 'toggle' === $field['type'] ) {
@@ -595,8 +687,15 @@ class CD_Listing_Display {
 			'card'     => __( 'Cards', 'city-directory' ),
 			'map'      => __( 'Map', 'city-directory' ),
 		);
-		if ( in_array( $for, array( 'spotlight', 'recent' ), true ) ) {
+		if ( 'recent' === $for ) {
 			unset( $groups['results'], $groups['map'] );
+		}
+		if ( 'spotlight' === $for ) {
+			$groups = array(
+				'content' => __( 'Content', 'city-directory' ),
+				'layout'  => __( 'Image', 'city-directory' ),
+				'card'    => __( 'Title', 'city-directory' ),
+			);
 		}
 		if ( 'search' === $for ) {
 			$groups = array( 'content' => __( 'Content', 'city-directory' ) );
@@ -630,6 +729,7 @@ class CD_Listing_Display {
 			'tags'            => $tags,
 			'sort'            => CD_Sorting::select_options_by_type(),
 			'categories_all'  => self::all_category_options( $categories ),
+			'categories_typed' => self::typed_category_options( $categories ),
 			'badges'          => self::term_options( CD_Badges::TAXONOMY ),
 			'layouts'         => self::layout_options(),
 		);
@@ -647,6 +747,22 @@ class CD_Listing_Display {
 			}
 		}
 		return array_values( $out );
+	}
+
+	/**
+	 * Every type's categories as "post_type__slug" values labelled "Food (Businesses)", for the
+	 * Featured Listing block's per-type category choice. Double underscore because it survives
+	 * sanitize_title() and never appears in a type key.
+	 */
+	protected static function typed_category_options( array $by_type ) {
+		$out   = array();
+		$types = wp_list_pluck( CD_Directory_Types::all( true ), 'name_plural', 'post_type' );
+		foreach ( $by_type as $post_type => $options ) {
+			foreach ( $options as $option ) {
+				$out[] = array( 'value' => $post_type . '__' . $option['value'], 'label' => $option['label'] . ' (' . ( $types[ $post_type ] ?? $post_type ) . ')' );
+			}
+		}
+		return $out;
 	}
 
 	protected static function term_options( $taxonomy ) {
@@ -689,6 +805,15 @@ class CD_Listing_Display {
 		if ( ! empty( $atts['badge'] ) && empty( $atts['badges'] ) ) {
 			$atts['badges'] = $atts['badge'];
 		}
+		if ( 'spotlight' === $for ) {
+			// Before Phase 56: one type, and "hourly".
+			if ( ! empty( $atts['post_type'] ) && empty( $atts['post_types'] ) ) {
+				$atts['post_types'] = $atts['post_type'];
+			}
+			if ( isset( $atts['reshuffle'] ) && 'hourly' === $atts['reshuffle'] ) {
+				$atts['reshuffle'] = '1h';
+			}
+		}
 
 		$out = array();
 		foreach ( self::schema( $for ) as $key => $field ) {
@@ -708,7 +833,7 @@ class CD_Listing_Display {
 					$value = '' === $value ? '' : (string) max( 0, (int) $value );
 					break;
 				case 'multicheck':
-					$parts = array_filter( array_map( 'sanitize_title', explode( ',', $value ) ) );
+					$parts = array_filter( array_map( 'post_types' === $key ? 'sanitize_key' : 'sanitize_title', explode( ',', $value ) ) );
 					$value = implode( ',', array_unique( $parts ) );
 					break;
 				case 'select':
@@ -1074,66 +1199,230 @@ class CD_Listing_Display {
 	}
 
 	/* ------------------------------------------------------------------ *
-	 * Rendering: [cd_featured_spotlight]
+	 * Rendering: [cd_featured_listing] (also [cd_featured_spotlight])
 	 * ------------------------------------------------------------------ */
 
+	/**
+	 * The Featured Listing block (Phase 56): one listing at a time — its featured image, linked to
+	 * the listing, with its title under it — changing on the block's schedule.
+	 *
+	 * Rotation: time is cut into slots of the chosen length, counted from the site's own clock
+	 * (e.g. every 10 minutes on the :00, :10, …). The listings that qualify (the pool) take turns:
+	 * each cycle of N slots shows every one of them once, in an order shuffled from the cycle's
+	 * number, so every visitor sees the same listing in the same slot and a new random order starts
+	 * each cycle (never opening with the listing that just closed the previous one).
+	 *
+	 * Page caching: the block records the slot it was built in. js/city-directory-featured.js
+	 * compares that with the current slot when the page opens and, only if they differ (an old
+	 * cached copy), asks /featured for the current listing and swaps it in once. It never changes
+	 * while someone is on the page.
+	 */
 	public static function render_spotlight( $atts ) {
-		$s = self::normalize( (array) $atts, 'spotlight' );
-
-		$badge_ids = self::badge_ids( self::list_value( $s['badges'] ) );
-		if ( ! $s['badges'] ) {
-			$featured  = CD_Badges::featured_badge_id();
-			$badge_ids = $featured ? array( $featured ) : array();
-		}
-		if ( ! $badge_ids ) {
+		$s    = self::normalize( (array) $atts, 'spotlight' );
+		$pick = self::featured_pick( $s );
+		if ( ! $pick ) {
 			return '';
 		}
+		$timing = self::featured_timing( $s );
 
-		$post_type = $s['post_type'] && CD_Directory_Types::is_registered( $s['post_type'] ) ? $s['post_type'] : '';
-		$count     = max( 1, (int) ( $s['count'] ?: 6 ) );
-		$post_ids  = CD_Search::featured_spotlight_ids( $badge_ids, $count, $post_type, self::reshuffle_seed( $s ) );
-		if ( ! $post_ids ) {
-			return '';
+		wp_enqueue_script( 'cd-featured', CD_PLUGIN_URL . 'assets/js/city-directory-featured.js', array(), CD_VERSION, true );
+		wp_localize_script( 'cd-featured', 'cdFeatured', array( 'url' => esc_url_raw( rest_url( 'city-directory/v1/featured' ) ) ) );
+
+		$style = array();
+		if ( '' !== $s['max_width'] && (int) $s['max_width'] > 0 ) {
+			$style[] = 'max-width:' . (int) $s['max_width'] . 'px';
+		}
+		$style[] = '--cd-featured-radius:' . (int) $s['radius'] . 'px';
+		$classes = array( 'cd-featured-listing', 'cd-featured-title-' . $s['title_size'], 'cd-featured-align-' . $s['title_align'] );
+		if ( 'yes' === $s['card_border'] ) {
+			$classes[] = 'cd-featured-bordered';
+		}
+		if ( '' !== $s['card_shadow'] ) {
+			$classes[] = 'cd-featured-shadow-' . $s['card_shadow'];
 		}
 
-		$display = self::display_vars( $s, 'spotlight' );
-		ob_start();
-		include CD_PLUGIN_DIR . 'templates/content-featured-spotlight.php';
-		return ob_get_clean();
+		return sprintf(
+			'<div class="%1$s" style="%2$s" data-cd-featured="%3$s" data-cd-slot="%4$d" data-cd-slot-len="%5$d" data-cd-slot-shift="%6$d" data-cd-tz="%7$d">%8$s</div>',
+			esc_attr( implode( ' ', $classes ) ),
+			esc_attr( implode( ';', $style ) ),
+			esc_attr( wp_json_encode( self::featured_atts( $s ) ) ),
+			$pick['slot'],
+			$timing['len'],
+			$timing['shift'],
+			$timing['tz'],
+			self::featured_item_html( $pick['id'], $s )
+		);
+	}
+
+	/** Only the settings that differ from the defaults, to keep the page and the request small. */
+	protected static function featured_atts( array $s ) {
+		$out = array();
+		foreach ( self::schema( 'spotlight' ) as $key => $field ) {
+			if ( (string) $s[ $key ] !== (string) $field['default'] ) {
+				$out[ $key ] = $s[ $key ];
+			}
+		}
+		return $out;
+	}
+
+	/** The linked image and the title under it. */
+	public static function featured_item_html( $post_id, array $s ) {
+		$post = get_post( $post_id );
+		if ( ! $post ) {
+			return '';
+		}
+		$link    = get_permalink( $post );
+		$title   = get_the_title( $post );
+		$badges  = 'yes' === $s['show_badges'] ? CD_Badge_Display::card_html( CD_Badges::for_listing( $post->ID ) ) : array( 'overlay' => '' );
+		$image   = get_the_post_thumbnail(
+			$post,
+			'large',
+			array(
+				'class'   => 'cd-featured-img',
+				'alt'     => $title,
+				'sizes'   => '(max-width: 1200px) 100vw, 1200px',
+				'loading' => 'eager',
+			)
+		);
+		return '<div class="cd-featured-item" data-cd-featured-id="' . (int) $post->ID . '">'
+			. '<a class="cd-featured-image cd-ratio-' . esc_attr( $s['image_ratio'] ) . '" href="' . esc_url( $link ) . '">' . $image . $badges['overlay'] . '</a>'
+			. '<h3 class="cd-featured-title"><a href="' . esc_url( $link ) . '">' . esc_html( $title ) . '</a></h3>'
+			. '</div>';
 	}
 
 	/**
-	 * The shuffle seed: the start of the current reshuffle period, in the site's timezone. Every
-	 * page load within one period gets the same seed, so the same order; the next period gets a
-	 * new one.
+	 * The listings that take turns, as sorted IDs: published listings of the chosen types (all
+	 * types when none are ticked) holding any of the chosen badges (Featured when none are
+	 * ticked), in the chosen categories where a type has some ticked, and with their own featured
+	 * image — a type's default image would look like a placeholder at this size.
+	 *
+	 * @return int[]
 	 */
-	public static function reshuffle_seed( array $s, $now = null ) {
-		$tz  = wp_timezone();
-		$now = $now instanceof DateTimeImmutable ? $now->setTimezone( $tz ) : new DateTimeImmutable( 'now', $tz );
-
-		if ( 'hourly' === $s['reshuffle'] ) {
-			return (int) $now->setTime( (int) $now->format( 'G' ), 0 )->getTimestamp();
+	public static function featured_pool( array $s ) {
+		static $cache = array();
+		$key = md5( $s['post_types'] . '|' . $s['categories'] . '|' . $s['badges'] );
+		if ( isset( $cache[ $key ] ) ) {
+			return $cache[ $key ];
 		}
 
-		list( $hour, $minute ) = array_map( 'intval', explode( ':', $s['reshuffle_time'] ?: '00:00' ) );
-		$anchor = $now->setTime( $hour, $minute );
-		if ( $anchor > $now ) {
-			$anchor = $anchor->modify( '-1 day' );
+		$badge_ids = $s['badges'] ? self::badge_ids( self::list_value( $s['badges'] ) ) : array_filter( array( CD_Badges::featured_badge_id() ) );
+		$types     = array_values( array_filter( self::list_value( $s['post_types'] ), array( 'CD_Directory_Types', 'is_registered' ) ) );
+		if ( ! $types ) {
+			$types = wp_list_pluck( CD_Directory_Types::all( true ), 'post_type' );
+		}
+		if ( ! $badge_ids || ! $types ) {
+			return $cache[ $key ] = array();
 		}
 
-		$hours = array( '3h' => 3, '6h' => 6, '12h' => 12 );
-		if ( isset( $hours[ $s['reshuffle'] ] ) ) {
-			$step    = $hours[ $s['reshuffle'] ] * HOUR_IN_SECONDS;
-			$elapsed = $now->getTimestamp() - $anchor->getTimestamp();
-			return (int) ( $anchor->getTimestamp() + floor( $elapsed / $step ) * $step );
+		// Chosen categories, per type ("post_type__slug").
+		$by_type = array();
+		foreach ( self::list_value( $s['categories'] ) as $value ) {
+			$parts = explode( '__', $value, 2 );
+			if ( 2 === count( $parts ) ) {
+				$by_type[ $parts[0] ][] = $parts[1];
+			}
 		}
 
-		if ( 'weekly' === $s['reshuffle'] ) {
-			$days = array( 'mon' => 1, 'tue' => 2, 'wed' => 3, 'thu' => 4, 'fri' => 5, 'sat' => 6, 'sun' => 7 );
-			$want = $days[ $s['reshuffle_day'] ] ?? 1;
-			$back = ( (int) $anchor->format( 'N' ) - $want + 7 ) % 7;
-			$anchor = $anchor->modify( '-' . $back . ' days' );
+		$ids = get_posts(
+			array(
+				'post_type'        => $types,
+				'post_status'      => 'publish',
+				'posts_per_page'   => -1,
+				'fields'           => 'ids',
+				'orderby'          => 'ID',
+				'order'            => 'ASC',
+				'no_found_rows'    => true,
+				'suppress_filters' => true,
+				'meta_query'       => array( array( 'key' => '_thumbnail_id', 'compare' => 'EXISTS' ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
+				'tax_query'        => array( array( 'taxonomy' => CD_Badges::TAXONOMY, 'field' => 'term_id', 'terms' => $badge_ids ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
+			)
+		);
+
+		$pool = array();
+		foreach ( $ids as $id ) {
+			$type = get_post_type( $id );
+			if ( ! empty( $by_type[ $type ] ) && ! has_term( $by_type[ $type ], CD_Directory_Types::category_tax( $type ), $id ) ) {
+				continue;
+			}
+			if ( get_post_thumbnail_id( $id ) ) {
+				$pool[] = (int) $id;
+			}
 		}
-		return (int) $anchor->getTimestamp();
+		return $cache[ $key ] = $pool;
+	}
+
+	/**
+	 * How the schedule cuts time into slots: slot = floor( ( now + tz − shift ) / len ), counted on
+	 * the site's own clock (tz = its current UTC offset). "shift" lines daily and weekly changes
+	 * up with the chosen time and day.
+	 *
+	 * @return array{len:int, shift:int, tz:int}
+	 */
+	public static function featured_timing( array $s, $now = null ) {
+		$now      = null === $now ? time() : (int) $now;
+		$tz       = (int) wp_timezone()->getOffset( new DateTimeImmutable( '@' . $now ) );
+		$lengths  = array( '5m' => 300, '10m' => 600, '15m' => 900, '30m' => 1800, '1h' => 3600, '2h' => 7200, '3h' => 10800, '6h' => 21600, '12h' => 43200, 'daily' => DAY_IN_SECONDS, 'weekly' => WEEK_IN_SECONDS );
+		$len      = $lengths[ $s['reshuffle'] ] ?? HOUR_IN_SECONDS;
+		$shift    = 0;
+		if ( in_array( $s['reshuffle'], array( 'daily', 'weekly' ), true ) ) {
+			list( $hour, $minute ) = array_map( 'intval', explode( ':', $s['reshuffle_time'] ?: '00:00' ) );
+			$shift = $hour * HOUR_IN_SECONDS + $minute * MINUTE_IN_SECONDS;
+			if ( 'weekly' === $s['reshuffle'] ) {
+				// Day 0 of the Unix clock (1 January 1970) was a Thursday.
+				$from_thursday = array( 'thu' => 0, 'fri' => 1, 'sat' => 2, 'sun' => 3, 'mon' => 4, 'tue' => 5, 'wed' => 6 );
+				$shift        += ( $from_thursday[ $s['reshuffle_day'] ] ?? 4 ) * DAY_IN_SECONDS;
+			}
+		}
+		return array( 'len' => $len, 'shift' => $shift, 'tz' => $tz );
+	}
+
+	public static function featured_slot( array $s, $now = null ) {
+		$now = null === $now ? time() : (int) $now;
+		$t   = self::featured_timing( $s, $now );
+		return (int) floor( ( $now + $t['tz'] - $t['shift'] ) / $t['len'] );
+	}
+
+	/**
+	 * Which listing a slot shows. Each cycle of N slots is one shuffled pass through the pool; the
+	 * shuffle depends only on the cycle number and the block's pool settings, so it's the same for
+	 * every visitor and every server. A cycle never opens with the listing that closed the one
+	 * before. Two listings simply alternate.
+	 *
+	 * @return array{id:int, slot:int}|null
+	 */
+	public static function featured_pick( array $s, $now = null ) {
+		$pool = self::featured_pool( $s );
+		$slot = self::featured_slot( $s, $now );
+		$n    = count( $pool );
+		if ( ! $n ) {
+			return null;
+		}
+		$salt = md5( $s['post_types'] . '|' . $s['categories'] . '|' . $s['badges'] . '|' . $s['reshuffle'] );
+		if ( 1 === $n ) {
+			return array( 'id' => $pool[0], 'slot' => $slot );
+		}
+		if ( 2 === $n ) {
+			return array( 'id' => $pool[ ( $slot + ( hexdec( substr( $salt, 0, 4 ) ) % 2 ) ) % 2 ], 'slot' => $slot );
+		}
+		$cycle = intdiv( $slot, $n ) - ( $slot < 0 && 0 !== $slot % $n ? 1 : 0 );
+		$pos   = $slot - $cycle * $n;
+		$order = self::featured_order( $pool, $salt, $cycle );
+		$prev  = self::featured_order( $pool, $salt, $cycle - 1 );
+		if ( $order[0] === $prev[ $n - 1 ] ) {
+			// Don't show the same listing twice in a row across the cycle boundary.
+			list( $order[0], $order[1] ) = array( $order[1], $order[0] );
+		}
+		return array( 'id' => $order[ $pos ], 'slot' => $slot );
+	}
+
+	/** A repeatable shuffle (Fisher–Yates driven by a hash, so it's identical on any PHP version). */
+	protected static function featured_order( array $pool, $salt, $cycle ) {
+		for ( $i = count( $pool ) - 1; $i > 0; $i-- ) {
+			$j          = hexdec( substr( md5( $salt . ':' . $cycle . ':' . $i ), 0, 7 ) ) % ( $i + 1 );
+			$tmp        = $pool[ $i ];
+			$pool[ $i ] = $pool[ $j ];
+			$pool[ $j ] = $tmp;
+		}
+		return $pool;
 	}
 }

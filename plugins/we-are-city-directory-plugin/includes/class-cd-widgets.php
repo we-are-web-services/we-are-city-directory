@@ -62,6 +62,43 @@ class CD_Widgets {
 				),
 			)
 		);
+		register_rest_route(
+			'city-directory/v1',
+			'/featured',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => '__return_true',
+				'callback'            => array( __CLASS__, 'rest_featured' ),
+				'args'                => array(
+					'atts' => array( 'type' => 'string' ),
+					'slot' => array( 'type' => 'integer' ),
+				),
+			)
+		);
+	}
+
+	/**
+	 * The Featured Listing block's current listing (Phase 56), for a page that was served from a
+	 * cache after its slot ended (js/city-directory-featured.js). The answer only changes from one
+	 * slot to the next, and the script puts the slot in the address, so it may be cached until
+	 * the slot ends: every visitor in the same slot gets the same, correct answer.
+	 */
+	public static function rest_featured( WP_REST_Request $request ) {
+		$atts = json_decode( (string) $request->get_param( 'atts' ), true );
+		$s    = CD_Listing_Display::normalize( is_array( $atts ) ? $atts : array(), 'spotlight' );
+		$pick = CD_Listing_Display::featured_pick( $s );
+		$t    = CD_Listing_Display::featured_timing( $s );
+		$left = max( 1, $t['len'] - ( ( time() + $t['tz'] - $t['shift'] ) % $t['len'] ) );
+		$response = rest_ensure_response(
+			array(
+				'slot' => $pick ? $pick['slot'] : CD_Listing_Display::featured_slot( $s ),
+				'id'   => $pick ? $pick['id'] : 0,
+				'html' => $pick ? CD_Listing_Display::featured_item_html( $pick['id'], $s ) : '',
+			)
+		);
+		// Cacheable until the slot ends (at most 10 minutes, so a badge change shows up soon).
+		$response->header( 'Cache-Control', 'public, max-age=' . min( $left, 600 ) );
+		return $response;
 	}
 
 	/** Cards for the given listing IDs, in that order — published listings only. */
@@ -88,7 +125,7 @@ class CD_Widgets {
 		if ( ! $items ) {
 			return rest_ensure_response( array( 'html' => '' ) );
 		}
-		$display = CD_Listing_Display::display_vars( $s, 'spotlight' );
+		$display = CD_Listing_Display::display_vars( $s, 'recent' );
 		ob_start();
 		include CD_PLUGIN_DIR . 'templates/listing-items.php';
 		return rest_ensure_response( array( 'html' => ob_get_clean() ) );
