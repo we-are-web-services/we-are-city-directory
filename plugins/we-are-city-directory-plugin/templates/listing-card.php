@@ -51,6 +51,21 @@ $classes  = 'cd-listing-card' . ( $item['featured'] ? ' cd-listing-featured' : '
 		<?php if ( $card['show_distance'] && null !== $item['distance_km'] ) : ?>
 			<p class="cd-listing-distance"><?php echo esc_html( CD_Units::away_label( $item['distance_km'] ) ); ?></p>
 		<?php endif; ?>
+		<?php if ( ! empty( $item['card_fields'] ) ) : ?>
+			<ul class="cd-card-fields">
+				<?php foreach ( $item['card_fields'] as $cd_field ) : ?>
+					<li class="cd-card-field cd-card-field-<?php echo esc_attr( $cd_field['key'] ); ?>">
+						<?php if ( $cd_field['icon'] ) : ?>
+							<span class="dashicons <?php echo esc_attr( $cd_field['icon'] ); ?>" aria-hidden="true"></span>
+							<span class="screen-reader-text"><?php echo esc_html( $cd_field['label'] ); ?>:</span>
+						<?php else : ?>
+							<span class="cd-card-field-label"><?php echo esc_html( $cd_field['label'] ); ?>:</span>
+						<?php endif; ?>
+						<?php echo $cd_field['html']; // phpcs:ignore -- run through CD_Custom_Fields::kses_display(). ?>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+		<?php endif; ?>
 		<?php if ( '' !== $excerpt ) : ?>
 			<p class="cd-listing-excerpt"><?php echo esc_html( $excerpt ); ?></p>
 		<?php endif; ?>

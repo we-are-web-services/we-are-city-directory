@@ -1317,3 +1317,31 @@ a.cd-card-action {
 .cd-report-thanks {
 	color: #1e7e34;
 }
+
+/* Fields shown on cards (Phase 50) */
+.cd-card-fields {
+	list-style: none;
+	margin: 6px 0 0;
+	padding: 0;
+	font-size: 13px;
+	color: #444;
+}
+.cd-card-field {
+	position: relative;
+	z-index: 2; /* links in a value (phone, website) stay clickable above the card link */
+}
+.cd-card-field .dashicons {
+	width: 16px;
+	height: 16px;
+	font-size: 16px;
+	vertical-align: text-bottom;
+}
+.cd-card-field-label {
+	font-weight: 600;
+}
+.cd-field-icon.dashicons {
+	width: 18px;
+	height: 18px;
+	font-size: 18px;
+	vertical-align: text-bottom;
+}

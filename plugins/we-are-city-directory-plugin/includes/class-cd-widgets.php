@@ -214,6 +214,7 @@ class CD_Widgets {
 			'post_type' => $post_type,
 			'cats'      => $cats,
 			'marker'    => self::marker_look( $item['category'] ?? null ),
+			'popup_fields' => $item['popup_fields'] ?? array(),
 		);
 	}
 

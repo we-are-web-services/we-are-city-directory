@@ -714,7 +714,7 @@ class CD_Admin_Settings {
 	public static function section_notifications() {
 		printf(
 			'<p class="description">%s</p>',
-			esc_html__( 'Plain-text emails sent through WordPress\'s normal wp_mail(), so they go out through whatever mail plugin this site uses (e.g. Postmark) — that plugin also decides the "From" address. Account and claim confirmation emails are always sent and aren\'t affected by these settings.', 'city-directory' )
+			esc_html__( 'Sent through WordPress\'s normal wp_mail(), so they go out through whatever mail plugin this site uses (e.g. Postmark) — that plugin also decides the "From" address. Their wording and the Plain/Branded look are set on Listings → Emails. Account and claim confirmation emails are always sent and aren\'t affected by these settings.', 'city-directory' )
 		);
 	}
 

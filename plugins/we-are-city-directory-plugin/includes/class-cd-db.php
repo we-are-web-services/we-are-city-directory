@@ -108,6 +108,20 @@ class CD_DB {
 	}
 
 	/**
+	 * Phase 50: one JSON `settings` column on the custom fields table for every per-field option
+	 * added from then on (display places, placeholder, default, admin-only, icon, validation,
+	 * condition — see CD_Custom_Fields::setting_defaults()). Safe to call repeatedly.
+	 */
+	public static function ensure_field_settings_column() {
+		global $wpdb;
+		$table   = CD_Custom_Fields::table_name();
+		$columns = $wpdb->get_col( "SHOW COLUMNS FROM {$table}", 0 );
+		if ( $columns && ! in_array( 'settings', $columns, true ) ) {
+			$wpdb->query( "ALTER TABLE {$table} ADD COLUMN `settings` LONGTEXT DEFAULT NULL" );
+		}
+	}
+
+	/**
 	 * Same reasoning and same pattern as the ensure_*_column() methods above, for the two new
 	 * columns on wp_cd_packages (max_photos, badge_term_ids) added after that table already
 	 * existed. Packages is a single shared table (not one per directory type), so this only
@@ -397,6 +411,7 @@ class CD_DB {
 		self::ensure_linking_column();
 		self::ensure_facebook_columns();
 		self::ensure_private_address_column();
+		self::ensure_field_settings_column();
 		self::ensure_package_columns();
 		self::maybe_move_photo_limits_to_gallery_field();
 		CD_Packages::maybe_seed_default();

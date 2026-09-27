@@ -230,7 +230,7 @@ class CD_Search {
 			'post_type'   => $row['post_type'] ?? '',
 			'private_address' => $private,
 			'hours_status' => CD_Hours::status( $row, $row['post_type'] ?? '' ),
-		) + CD_Listing_Card::category_data( (int) $row['ID'], $row['post_type'] ?? '' );
+		) + CD_Listing_Card::category_data( (int) $row['ID'], $row['post_type'] ?? '' ) + CD_Listing_Card::field_data( $row['post_type'] ?? '', $row );
 	}
 
 	/**

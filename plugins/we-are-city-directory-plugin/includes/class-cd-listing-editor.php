@@ -106,11 +106,17 @@ class CD_Listing_Editor {
 			}
 		}
 
+		// Field rules (Phase 50: patterns, date limits) — checked before anything is saved.
+		$fields  = CD_Metabox::collect_fields_from_request( $post_type, $package_id );
+		$invalid = CD_Custom_Fields::invalid_values( $post_type, $fields, $package_id );
+		if ( $invalid ) {
+			wp_die( esc_html( implode( ' ', $invalid ) ), '', array( 'response' => 400, 'back_link' => true ) );
+		}
+
 		wp_update_post( array( 'ID' => $post_id, 'post_title' => $title, 'post_content' => $body ) );
 
 		CD_Listing_Form::save_categories( $post_id, $post_type );
 
-		$fields = CD_Metabox::collect_fields_from_request( $post_type, $package_id );
 		CD_DB::save_details( $post_id, $post_type, $fields );
 		CD_Custom_Fields::handle_uploads( $post_id, $post_type, $package_id );
 		CD_Listing_Form::save_images( $post_id, $gallery_limit );

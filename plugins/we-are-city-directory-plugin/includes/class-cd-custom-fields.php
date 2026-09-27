@@ -69,6 +69,7 @@ class CD_Custom_Fields {
 		}
 		wp_enqueue_style( 'cd-admin', CD_PLUGIN_URL . 'assets/css/city-directory-admin.css', array( 'dashicons' ), CD_VERSION );
 		wp_enqueue_script( 'cd-fields-editor', CD_PLUGIN_URL . 'assets/js/city-directory-fields-editor.js', array( 'jquery', 'jquery-ui-sortable' ), CD_VERSION, true );
+		wp_enqueue_script( 'cd-icon-picker', CD_PLUGIN_URL . 'assets/js/city-directory-icon-picker.js', array(), CD_VERSION, true );
 	}
 
 	public static function add_menu() {
@@ -250,6 +251,7 @@ class CD_Custom_Fields {
 		foreach ( $rows as &$row ) {
 			$row['options']     = $row['options'] ? json_decode( $row['options'], true ) : array();
 			$row['package_ids'] = self::decode_package_ids( $row['package_ids'] ?? null );
+			$row['settings']    = self::decode_settings( $row['settings'] ?? null );
 		}
 		return $rows ?: array();
 	}
@@ -322,9 +324,133 @@ class CD_Custom_Fields {
 		global $wpdb;
 		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table_name() . ' WHERE id = %d', $id ), ARRAY_A );
 		if ( $row ) {
-			$row['options'] = $row['options'] ? json_decode( $row['options'], true ) : array();
+			$row['options']  = $row['options'] ? json_decode( $row['options'], true ) : array();
+			$row['settings'] = self::decode_settings( $row['settings'] ?? null );
 		}
 		return $row;
+	}
+
+	/**
+	 * Per-field options added in Phase 50, stored as JSON in the `settings` column:
+	 * - show_page / show_card / show_map: where the value shows (listing page, cards, map pop-up)
+	 * - placeholder, default (pre-filled on a new listing), required_message
+	 * - admin_only: only admins see and edit it; the front-end forms never show or change it
+	 * - icon: a Dashicon shown with the value
+	 * - pattern / pattern_message: a regular expression the value must match (text, phone, url, email)
+	 * - date_min / date_max: limits for a date field
+	 * - cond_field / cond_rule / cond_value: show the field only when another field meets a rule
+	 */
+	public static function setting_defaults() {
+		return array(
+			'show_page'        => 1,
+			'show_card'        => 0,
+			'show_map'         => 0,
+			'placeholder'      => '',
+			'default'          => '',
+			'required_message' => '',
+			'admin_only'       => 0,
+			'icon'             => '',
+			'pattern'          => '',
+			'pattern_message'  => '',
+			'date_min'         => '',
+			'date_max'         => '',
+			'cond_field'       => '',
+			'cond_rule'        => 'checked',
+			'cond_value'       => '',
+		);
+	}
+
+	protected static function decode_settings( $json ) {
+		$saved = $json ? json_decode( (string) $json, true ) : array();
+		return array_merge( self::setting_defaults(), is_array( $saved ) ? $saved : array() );
+	}
+
+	/** One of a field's Phase 50 settings, with its default. */
+	public static function setting( array $field, $key ) {
+		$settings = isset( $field['settings'] ) && is_array( $field['settings'] ) ? $field['settings'] : self::setting_defaults();
+		return $settings[ $key ] ?? ( self::setting_defaults()[ $key ] ?? '' );
+	}
+
+	public static function sanitize_settings( array $raw, array $field ) {
+		$out = self::setting_defaults();
+		foreach ( array( 'show_page', 'show_card', 'show_map', 'admin_only' ) as $key ) {
+			$out[ $key ] = empty( $raw[ $key ] ) ? 0 : 1;
+		}
+		foreach ( array( 'placeholder', 'default', 'required_message', 'pattern_message', 'cond_value' ) as $key ) {
+			$out[ $key ] = sanitize_text_field( (string) ( $raw[ $key ] ?? '' ) );
+		}
+		$icon        = (string) ( $raw['icon'] ?? '' );
+		$out['icon'] = preg_match( '/^dashicons-[a-z0-9-]+$/', $icon ) ? $icon : '';
+		// A pattern is only kept when it's a valid regular expression.
+		$pattern        = trim( (string) ( $raw['pattern'] ?? '' ) );
+		$out['pattern'] = '' !== $pattern && false !== @preg_match( '/^(?:' . str_replace( '/', '\/', $pattern ) . ')$/u', '' ) ? $pattern : '';
+		foreach ( array( 'date_min', 'date_max' ) as $key ) {
+			$value       = (string) ( $raw[ $key ] ?? '' );
+			$out[ $key ] = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $value ) ? $value : '';
+		}
+		$out['cond_field'] = sanitize_key( (string) ( $raw['cond_field'] ?? '' ) );
+		if ( $out['cond_field'] === $field['field_key'] ) {
+			$out['cond_field'] = ''; // A field can't depend on itself.
+		}
+		$out['cond_rule'] = in_array( $raw['cond_rule'] ?? '', array( 'checked', 'not_checked', 'equals', 'not_empty' ), true ) ? $raw['cond_rule'] : 'checked';
+		return $out;
+	}
+
+	/**
+	 * Whether a field's show-if condition holds for these values (field key => value). A field
+	 * with no condition, or whose condition names a field the type doesn't have, always shows.
+	 */
+	public static function condition_met( array $field, array $values ) {
+		$other = (string) self::setting( $field, 'cond_field' );
+		if ( '' === $other || ! array_key_exists( $other, $values ) ) {
+			return true;
+		}
+		$value = $values[ $other ];
+		$value = is_array( $value ) ? implode( ',', $value ) : trim( (string) $value );
+		$on    = '' !== $value && '0' !== $value;
+		switch ( self::setting( $field, 'cond_rule' ) ) {
+			case 'not_checked':
+				return ! $on;
+			case 'equals':
+				return 0 === strcasecmp( $value, (string) self::setting( $field, 'cond_value' ) ) || in_array( (string) self::setting( $field, 'cond_value' ), (array) json_decode( $value, true ), true );
+			case 'not_empty':
+				return '' !== $value && '[]' !== $value;
+			case 'checked':
+			default:
+				return $on;
+		}
+	}
+
+	/**
+	 * Messages for submitted values that break a field's rules (pattern, date limits) — the
+	 * submission and edit forms show these like missing required fields.
+	 *
+	 * @param array $values field key => sanitized value, as from sanitize_submitted().
+	 * @return string[]
+	 */
+	public static function invalid_values( $post_type, array $values, $package_id = 0 ) {
+		$errors = array();
+		foreach ( self::for_package( $post_type, $package_id ) as $field ) {
+			$key = $field['field_key'];
+			if ( ! array_key_exists( $key, $values ) || '' === (string) $values[ $key ] || null === $values[ $key ] || ! self::condition_met( $field, $values ) ) {
+				continue;
+			}
+			$value   = (string) $values[ $key ];
+			$pattern = (string) self::setting( $field, 'pattern' );
+			if ( '' !== $pattern && in_array( $field['field_type'], array( 'text', 'phone', 'url', 'email' ), true ) && ! preg_match( '/^(?:' . str_replace( '/', '\/', $pattern ) . ')$/u', $value ) ) {
+				/* translators: %s: field label */
+				$errors[] = self::setting( $field, 'pattern_message' ) ?: sprintf( __( '%s isn\'t in the expected format.', 'city-directory' ), $field['label'] );
+			}
+			if ( 'date' === $field['field_type'] ) {
+				$min = (string) self::setting( $field, 'date_min' );
+				$max = (string) self::setting( $field, 'date_max' );
+				if ( ( $min && $value < $min ) || ( $max && $value > $max ) ) {
+					/* translators: %s: field label */
+					$errors[] = sprintf( __( '%s is outside the allowed dates.', 'city-directory' ), $field['label'] );
+				}
+			}
+		}
+		return $errors;
 	}
 
 	/**
@@ -468,6 +594,9 @@ class CD_Custom_Fields {
 		if ( array_key_exists( 'package_ids', $changes ) ) {
 			$data['package_ids'] = is_array( $changes['package_ids'] ) ? wp_json_encode( array_values( array_unique( array_map( 'intval', $changes['package_ids'] ) ) ) ) : null;
 		}
+		if ( array_key_exists( 'settings', $changes ) && is_array( $changes['settings'] ) ) {
+			$data['settings'] = wp_json_encode( self::sanitize_settings( $changes['settings'], $field ) );
+		}
 		return false !== $wpdb->update( self::table_name(), $data, array( 'id' => (int) $id ) );
 	}
 
@@ -565,7 +694,7 @@ class CD_Custom_Fields {
 					'options'       => '' !== trim( $options_raw ) ? preg_split( '/\r\n|\r|\n/', $options_raw ) : array(),
 					'sort_order'    => $position++,
 					'package_ids'   => self::posted_package_ids( $posted['packages'] ?? null, $offered ),
-				)
+				) + ( isset( $posted['settings'] ) ? array( 'settings' => (array) $posted['settings'] ) : array() )
 			);
 		}
 
@@ -601,6 +730,28 @@ class CD_Custom_Fields {
 		$name     = 'cd_field_' . $field['field_key'];
 		$id       = 'cd_field_' . $field['field_key'];
 		$required = ! empty( $args['required'] ) && ! empty( $field['is_required'] ) ? ' required' : '';
+		// Phase 50 field settings that are plain input attributes. $required is already appended
+		// to each input's attributes below, so these ride along with it.
+		$type = $field['field_type'];
+		if ( '' !== (string) self::setting( $field, 'placeholder' ) && in_array( $type, array( 'text', 'textarea', 'number', 'url', 'email', 'phone', 'video', 'html' ), true ) ) {
+			$required .= ' placeholder="' . esc_attr( self::setting( $field, 'placeholder' ) ) . '"';
+		}
+		if ( '' !== (string) self::setting( $field, 'pattern' ) && in_array( $type, array( 'text', 'phone', 'url', 'email' ), true ) ) {
+			$required .= ' pattern="' . esc_attr( self::setting( $field, 'pattern' ) ) . '"';
+			if ( '' !== (string) self::setting( $field, 'pattern_message' ) ) {
+				$required .= ' title="' . esc_attr( self::setting( $field, 'pattern_message' ) ) . '"';
+			}
+		}
+		if ( 'date' === $type ) {
+			foreach ( array( 'date_min' => 'min', 'date_max' => 'max' ) as $key => $attr ) {
+				if ( '' !== (string) self::setting( $field, $key ) ) {
+					$required .= ' ' . $attr . '="' . esc_attr( self::setting( $field, $key ) ) . '"';
+				}
+			}
+		}
+		if ( ! empty( $args['required'] ) && ! empty( $field['is_required'] ) && '' !== (string) self::setting( $field, 'required_message' ) ) {
+			$required .= ' data-cd-required-message="' . esc_attr( self::setting( $field, 'required_message' ) ) . '"';
+		}
 
 		switch ( $field['field_type'] ) {
 			case 'fieldset':
@@ -743,20 +894,33 @@ class CD_Custom_Fields {
 	 * @param bool $front_end Required attributes are only added on the front end (an admin can
 	 *                        save an unfinished listing).
 	 */
-	public static function render_form_row( array $field, $value, $front_end = true ) {
+	public static function render_form_row( array $field, $value, $front_end = true, $is_new = false ) {
+		// Admin-only fields (Phase 50) never appear on the front-end forms.
+		if ( $front_end && self::setting( $field, 'admin_only' ) ) {
+			return;
+		}
 		$packages = $field['package_ids'] ?? null;
 		if ( 'fieldset' === $field['field_type'] ) {
 			CD_Listing_Form::section_heading( $field['label'], $field['help_text'] ?? '', $packages );
 			return;
 		}
+		// A default only pre-fills a brand-new listing, never an existing one left blank.
+		if ( $is_new && ( '' === $value || null === $value ) && '' !== (string) self::setting( $field, 'default' ) ) {
+			$value = 'checkbox' === $field['field_type'] ? (int) in_array( strtolower( (string) self::setting( $field, 'default' ) ), array( '1', 'yes', 'true', 'on' ), true ) : self::setting( $field, 'default' );
+		}
 		$is_group = in_array( $field['field_type'], array( 'radio', 'multiselect', 'hours', 'checkbox' ), true );
 		CD_Listing_Form::open_row(
 			$field['label'],
 			array(
-				'for'      => $is_group ? '' : 'cd_field_' . $field['field_key'],
-				'required' => ! empty( $field['is_required'] ),
-				'packages' => $packages,
-				'class'    => 'cd-form-row-' . $field['field_type'],
+				'for'       => $is_group ? '' : 'cd_field_' . $field['field_key'],
+				'required'  => ! empty( $field['is_required'] ),
+				'packages'  => $packages,
+				'class'     => 'cd-form-row-' . $field['field_type'],
+				'condition' => '' !== (string) self::setting( $field, 'cond_field' ) ? array(
+					'field' => self::setting( $field, 'cond_field' ),
+					'rule'  => self::setting( $field, 'cond_rule' ),
+					'value' => self::setting( $field, 'cond_value' ),
+				) : null,
 			)
 		);
 		self::render_field_input( $field, $value, array( 'required' => $front_end, 'help' => false, 'role' => 'image' ) );
@@ -799,9 +963,17 @@ class CD_Custom_Fields {
 		// Only the fields the chosen package includes: a field the package leaves out isn't on the
 		// form, so it's neither read (a hand-built POST can't fill it) nor blanked (its stored value
 		// stays, in case the listing moves back to a package that has it).
+		// Only the admin form sends this marker. Without it (a front-end save), admin-only fields
+		// are left alone — like the Phase 17 Private Address checkbox, an unticked checkbox sends
+		// nothing, so reading one here would wipe an admin's value.
+		$admin_form = isset( $_POST['cd_admin_fields_present'] );
 		foreach ( self::for_package( $post_type, $package_id ) as $field ) {
 			$key  = $field['field_key'];
 			$name = 'cd_field_' . $key;
+
+			if ( ! $admin_form && self::setting( $field, 'admin_only' ) ) {
+				continue;
+			}
 
 			if ( 'hours' === $field['field_type'] ) {
 				$raw = array();
@@ -885,9 +1057,19 @@ class CD_Custom_Fields {
 	 * @return string[]
 	 */
 	public static function missing_required( $post_type, array $details = array(), $package_id = 0 ) {
-		$missing = array();
-		foreach ( self::for_package( $post_type, $package_id ) as $field ) {
+		$missing    = array();
+		$admin_form = isset( $_POST['cd_admin_fields_present'] );
+		$fields     = self::for_package( $post_type, $package_id );
+		// Values as submitted, for show-if conditions: a hidden field isn't required.
+		$posted = array();
+		foreach ( $fields as $field ) {
+			$posted[ $field['field_key'] ] = 'checkbox' === $field['field_type'] ? ( empty( $_POST[ 'cd_field_' . $field['field_key'] ] ) ? 0 : 1 ) : wp_unslash( $_POST[ 'cd_field_' . $field['field_key'] ] ?? '' );
+		}
+		foreach ( $fields as $field ) {
 			if ( empty( $field['is_required'] ) || ! self::has_value( $field['field_type'] ) ) {
+				continue;
+			}
+			if ( ( ! $admin_form && self::setting( $field, 'admin_only' ) ) || ! self::condition_met( $field, $posted ) ) {
 				continue;
 			}
 			$name = 'cd_field_' . $field['field_key'];
@@ -903,7 +1085,9 @@ class CD_Custom_Fields {
 				$filled = '' !== trim( (string) wp_unslash( $_POST[ $name ] ?? '' ) );
 			}
 			if ( ! $filled ) {
-				$missing[] = $field['label'];
+				// A custom message is used in place of the label (its closing period dropped, since
+				// the caller's sentence adds one).
+				$missing[] = '' !== (string) self::setting( $field, 'required_message' ) ? rtrim( self::setting( $field, 'required_message' ), '. ' ) : $field['label'];
 			}
 		}
 		return $missing;
@@ -1054,6 +1238,11 @@ class CD_Custom_Fields {
 				$pending = '<h4 class="cd-meta-section">' . esc_html( $field['label'] ) . '</h4>';
 				continue;
 			}
+			// Phase 50: fields set not to show on the listing page, or whose show-if condition
+			// doesn't hold for this listing.
+			if ( ! self::setting( $field, 'show_page' ) || ! self::condition_met( $field, $details ) ) {
+				continue;
+			}
 			$display = self::display_value( $field, $details[ $field['field_key'] ] ?? '' );
 			if ( '' === $display ) {
 				continue;
@@ -1061,7 +1250,8 @@ class CD_Custom_Fields {
 			$html   .= $pending;
 			$pending = '';
 			$block   = in_array( $field['field_type'], array( 'hours', 'html', 'image', 'video', 'textarea' ), true );
-			$label   = $with_labels ? '<strong>' . esc_html( $field['label'] ) . ':</strong> ' : '';
+			$icon    = self::setting( $field, 'icon' ) ? '<span class="cd-field-icon dashicons ' . esc_attr( self::setting( $field, 'icon' ) ) . '" aria-hidden="true"></span> ' : '';
+			$label   = $icon . ( $with_labels ? '<strong>' . esc_html( $field['label'] ) . ':</strong> ' : '' );
 			if ( 'hours' === $field['field_type'] ) {
 				$html .= ( $with_labels ? '<p class="cd-meta-field-label"><strong>' . esc_html( $field['label'] ) . '</strong></p>' : '' ) . $display;
 				continue;
@@ -1071,7 +1261,7 @@ class CD_Custom_Fields {
 				$block ? 'div' : 'p',
 				esc_attr( $field['field_key'] ),
 				esc_attr( $field['field_type'] ),
-				$block && $with_labels ? '<strong>' . esc_html( $field['label'] ) . '</strong><br />' : $label,
+				$block && $with_labels ? $icon . '<strong>' . esc_html( $field['label'] ) . '</strong><br />' : $label,
 				self::kses_display( $display )
 			);
 		}

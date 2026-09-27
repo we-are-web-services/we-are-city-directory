@@ -3743,6 +3743,124 @@ compiled.
   only by reading the code.
 - reCAPTCHA on the report form (no keys here).
 
+## Phase 50 — Field Options, Show-If Fields, Editable Emails, Privacy Tools (done)
+
+From the agreed roadmap (see "Planned roadmap" below).
+
+**More options on every field** (the type's Custom Fields editor, each field's new "More options").
+They're stored in one new JSON `settings` column on the custom fields table
+(`CD_DB::ensure_field_settings_column()`, `CD_DB_VERSION` 22 → 23) and read with
+`CD_Custom_Fields::setting()`.
+- **Where the value shows:** on the listing page (on by default), on cards, and in the map pop-up.
+  - Cards list the chosen fields with their icon, or label. Links such as phone numbers stay
+    clickable over the card's link.
+  - The pop-up gets them as plain text (they travel in the map's JSON).
+  - Hiding one from the listing page also hides it from `[cd_listing_fields]`.
+- **Placeholder, default value and required message:**
+  - The default only pre-fills a brand-new listing, never an existing one left blank.
+  - The required message replaces the label in the "please fill in" error.
+- **Admin only:** the field never appears on the front-end add or edit forms, and a front-end
+  save never changes it. This is the Phase 17 Private Address safeguard reused: only the admin
+  form sends a `cd_admin_fields_present` marker, and without it `sanitize_submitted()` skips
+  admin-only fields, since an unticked checkbox sends nothing and would otherwise wipe the
+  admin's value.
+- **Icon:** a Dashicon (the shared picker) shown with the value on the listing page and on cards.
+- **Validation:**
+  - Text, phone, URL and email fields can require a pattern (e.g. `\d{5}` for a ZIP) with its
+    own message. It's checked in the browser (`pattern`) and on the server
+    (`CD_Custom_Fields::invalid_values()`).
+  - Date fields can have an earliest and a latest date.
+  - Only valid regular expressions are saved.
+  - The server check runs before anything is saved. In the submission form that's before the
+    listing is created, and in the edit form before its title is changed.
+- **Show only when another field meets a rule** (is checked, is not checked, equals, is filled
+  in). For example, "Veteran branch" shows only when "Veteran Owned" is ticked.
+  - The form shows and hides the row as the other field changes
+    (`city-directory-listing-form.js`). A hidden row drops its `required` so the browser doesn't
+    block the form.
+  - The server doesn't require a hidden field, and the listing page, cards and pop-up don't show
+    one.
+  - It combines with the Phase 39 package rules: a field shows only when its package includes it
+    and its condition holds. A separate class is used so the two rules don't overwrite each
+    other's `hidden`.
+
+**Emails** (`CD_Emails`, a new **Listings → Emails** screen)
+- **Format:** **Plain** (the default, and how every email looked before) or **Branded**. Branded
+  is the same text, made safe and linked, in a simple HTML frame with the site's logo (or the
+  theme's logo, or the site name) on the brand color, plus a footer.
+- **Wording:** each of the 14 emails the plugin sends can have its own subject and/or body, using
+  `[#tags#]` (listing title and link, edit link, type, details, recipient's name, reason,
+  confirmation link, and so on; each email lists its own). A blank box keeps the built-in
+  wording, which stays in the code and translatable.
+- **One sender:** every email now goes through `CD_Emails::mail()`, so the format applies to all
+  of them: notifications, the account and claim confirmations, and the contact form (whose
+  visitor message isn't editable but follows the format). Everything still goes out through
+  `wp_mail()`, so Postmark delivers it.
+
+**Personal data** (`CD_Privacy`, through WordPress's Tools → Export/Erase Personal Data)
+- **Export:** the person's listings (every filled field), their claims and their reports.
+  Reviews are comments, which WordPress exports itself.
+- **Erase:**
+  - It deletes their reports, their email-confirmation tokens and any claim not yet approved.
+  - An approved claim is anonymized instead (name, email, phone and note blanked), so the
+    listing stays Claimed.
+  - Their listings are kept and reported as retained, with a message saying why: a listing is a
+    public business record, and erasing a person shouldn't silently take a business off the
+    directory.
+- **Privacy policy text:** suggested text is added to WordPress's privacy policy guide, covering
+  listings, claims, reports, the contact form, and Recently Viewed staying in the browser.
+
+`CD_VERSION` 0.45.0 → 0.46.0.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install, over HTTP and in headless
+Chromium:**
+- **Database:** the upgrade added the `settings` column.
+- **Test fields:**
+  - Phone: on cards, phone icon, placeholder, pattern with a message.
+  - Veteran branch: required, shown only when Veteran Owned is ticked, custom required message.
+  - Internal notes: admin only, not on the page.
+  - Average price: pop-up only, default 12.
+- **Display:**
+  - Cards showed the phone with its icon.
+  - The Map block's JSON carried "Average price: 9" for Cactus Coffee.
+  - The listing page showed the phone with its icon and hid the internal notes and average
+    price.
+- **Submission form, in the browser:**
+  - No Internal notes field. The phone had its placeholder, pattern and message. Average price
+    started at 12.
+  - Veteran branch was hidden and not required until Veteran Owned was ticked, then shown and
+    required, then hidden again when unticked.
+- **Server checks,** with the browser's own checks switched off:
+  - A bad phone got a 400 with "Please use the format 361-555-0100."
+  - Veteran Owned ticked with no branch got a 400 with the custom message.
+  - Unticked with a good phone, the listing was created, with the default average price and no
+    internal notes.
+- **Front-end edit:** the owner's edit form had no Internal notes field and no admin marker.
+  Saving it changed the phone and kept the admin's "Verified by phone". The admin screen showed
+  the field and the marker.
+- **Field editor:** setting a placeholder, "on cards" and an icon (through the picker's search)
+  for Average price saved them, and the other fields' settings were unchanged.
+- **Emails,** captured by a test-only `pre_wp_mail` logger (no mail transport here):
+  - The report email in Plain matched the built-in wording.
+  - With Branded and a custom subject and body, the subject read "Report on Dune Hardware", the
+    body had its tags filled and links made clickable, the email was HTML with the footer, and
+    it was checked in a screenshot.
+  - The Emails screen showed all 14 emails and saved a custom subject, ignoring an unknown key.
+- **Privacy:**
+  - Both exporters and the eraser were registered.
+  - The owner's export listed their listing with 7 fields and their claim.
+  - A visitor's reports were exported and then erased.
+  - Erasing the owner kept their listing, reported it as retained with the message, and
+    anonymized their approved claim, and the listing kept its Claimed badge.
+
+`php -l` was clean on every PHP file, `node --check` on every script, and `npm run build`
+compiled.
+
+**Not verified:**
+- A Branded email as rendered by real mail clients (Gmail, Outlook). The layout uses
+  table-based, inline-styled HTML for that reason, but only a browser screenshot was checked.
+- Real delivery (the standing mail gap).
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,
@@ -3846,7 +3964,7 @@ copied. Each phase gets its own write-up below when it ships.
 - **A Recently Viewed block.**
 - **Report this listing:** reasons, an admin "Reported" list, and an email to the admin.
 
-**Phase 50 — Field options, conditional fields, emails, privacy**
+**Phase 50 — Field options, conditional fields, emails, privacy** — *done, see Phase 50 above.*
 - **Choose where each field shows:** card, map pop-up, or listing page only.
 - **More options on each field:**
   - Placeholder text, a default value, and a custom "required" message.

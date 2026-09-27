@@ -153,7 +153,8 @@ class CD_Contact {
 		// Strip anything that could break out of the header line before it goes into Reply-To.
 		$reply_name = trim( str_replace( array( "\r", "\n", '"', '<', '>' ), '', $name ) );
 
-		return wp_mail(
+		// The visitor's own message isn't editable, but it follows the Plain/Branded setting.
+		return CD_Emails::mail(
 			$owner->user_email,
 			/* translators: 1: site name, 2: listing title */
 			sprintf( __( '[%1$s] New message about %2$s', 'city-directory' ), $site_name, $title ),

@@ -94,6 +94,12 @@
 			address.textContent = item.address;
 			wrap.appendChild(address);
 		}
+		// Fields set to show in the map pop-up (Phase 50), as plain text.
+		(item.popup_fields || []).forEach(function (line) {
+			var p = document.createElement('p');
+			p.textContent = line;
+			wrap.appendChild(p);
+		});
 		return wrap;
 	}
 

@@ -168,8 +168,9 @@ class CD_Email_Verification {
 		$token = self::generate_token( $user_id, 'account' );
 		$link  = add_query_arg( 'cd_verify', $token, home_url( '/' ) );
 
-		wp_mail(
-			$user->user_email,
+		// The admin's own wording, when set on Listings → Emails (Phase 50).
+		list( $subject, $body ) = CD_Emails::apply(
+			'account_verification',
 			sprintf( __( 'Please verify your email for %s', 'city-directory' ), get_bloginfo( 'name' ) ),
 			sprintf(
 				/* translators: 1: display name, 2: verification link, 3: site name */
@@ -177,8 +178,10 @@ class CD_Email_Verification {
 				$user->display_name,
 				$link,
 				get_bloginfo( 'name' )
-			)
+			),
+			array( 'user_name' => $user->display_name, 'verify_url' => $link )
 		);
+		CD_Emails::mail( $user->user_email, $subject, $body );
 	}
 
 	/**
@@ -211,8 +214,8 @@ class CD_Email_Verification {
 			? sprintf( __( ' and our Terms & Conditions (%s)', 'city-directory' ), $terms_url )
 			: '';
 
-		wp_mail(
-			$user->user_email,
+		list( $subject, $body ) = CD_Emails::apply(
+			'claim_confirmation',
 			/* translators: %s: type name, lowercase, e.g. "event" */
 			sprintf( __( 'Confirm your %s claim', 'city-directory' ), $type ),
 			sprintf(
@@ -222,7 +225,13 @@ class CD_Email_Verification {
 				$link,
 				$terms_line,
 				$what
+			),
+			array(
+				'user_name'     => $user->display_name,
+				'listing_title' => $listing ? html_entity_decode( $listing->post_title, ENT_QUOTES, 'UTF-8' ) : '',
+				'verify_url'    => $link,
 			)
 		);
+		CD_Emails::mail( $user->user_email, $subject, $body );
 	}
 }

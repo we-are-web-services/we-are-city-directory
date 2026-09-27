@@ -38,7 +38,49 @@ class CD_Listing_Card {
 			'post_type'    => $post->post_type,
 			'private_address' => $private,
 			'hours_status' => CD_Hours::status( $details, $post->post_type ),
-		) + self::category_data( $post->ID, $post->post_type );
+		) + self::field_data( $post->post_type, $details ) + self::category_data( $post->ID, $post->post_type );
+	}
+
+	/**
+	 * Custom fields set to show on cards or in the map pop-up (Phase 50, each field's "More
+	 * options"), with their values already formatted. Pop-up values are plain text, since they
+	 * travel in the map's JSON.
+	 *
+	 * @return array{card_fields: array, popup_fields: string[]}
+	 */
+	public static function field_data( $post_type, array $details ) {
+		static $by_type = array();
+		if ( ! isset( $by_type[ $post_type ] ) ) {
+			$by_type[ $post_type ] = array_values(
+				array_filter(
+					CD_Custom_Fields::for_type( $post_type ),
+					static fn( $f ) => CD_Custom_Fields::setting( $f, 'show_card' ) || CD_Custom_Fields::setting( $f, 'show_map' )
+				)
+			);
+		}
+		$card  = array();
+		$popup = array();
+		foreach ( $by_type[ $post_type ] as $field ) {
+			if ( 'fieldset' === $field['field_type'] || ! CD_Custom_Fields::condition_met( $field, $details ) ) {
+				continue;
+			}
+			$display = CD_Custom_Fields::display_value( $field, $details[ $field['field_key'] ] ?? '' );
+			if ( '' === $display ) {
+				continue;
+			}
+			if ( CD_Custom_Fields::setting( $field, 'show_card' ) ) {
+				$card[] = array(
+					'key'   => $field['field_key'],
+					'label' => $field['label'],
+					'icon'  => CD_Custom_Fields::setting( $field, 'icon' ),
+					'html'  => CD_Custom_Fields::kses_display( $display ),
+				);
+			}
+			if ( CD_Custom_Fields::setting( $field, 'show_map' ) ) {
+				$popup[] = $field['label'] . ': ' . trim( wp_strip_all_tags( $display ) );
+			}
+		}
+		return array( 'card_fields' => $card, 'popup_fields' => $popup );
 	}
 
 	/**
