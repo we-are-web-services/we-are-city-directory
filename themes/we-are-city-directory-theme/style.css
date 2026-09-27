@@ -978,7 +978,8 @@ textarea {
    screen: on every screen size (body.cd-bottom-nav-all, the default) or on phones only
    (body.cd-bottom-nav-phones, how theme 1.0.x behaved). Customizer → City Directory Branding →
    Bottom Menu. The page always keeps the bar's real height free at the bottom, so nothing is
-   hidden behind it, including anchor jumps and keyboard focus (scroll-padding).
+   hidden behind it, including anchor jumps and keyboard focus (scroll-padding). An item with
+   sub-items opens them in a pop-up above the bar, centered on the screen.
    ===================================================================== */
 
 html {
@@ -1053,7 +1054,8 @@ body.cd-bottom-nav-all .cd-app-nav .cd-nav-label {
 }
 
 body.cd-bottom-nav-all .cd-app-nav .current-menu-item > a,
-body.cd-bottom-nav-all .cd-app-nav .current_page_item > a {
+body.cd-bottom-nav-all .cd-app-nav .current_page_item > a,
+body.cd-bottom-nav-all .cd-app-nav #primary-menu > li.cd-open > a {
 	color: var(--cd-primary-color, #4169e1);
 	font-weight: 600;
 }
@@ -1063,8 +1065,89 @@ body.cd-bottom-nav-all .cd-app-nav a:focus-visible {
 	outline-offset: -2px;
 }
 
-/* A fixed bottom bar has no room for flyout sub-menus; only top-level items show in it. */
+/* Sub-items don't sit in the bar itself. A top-level item with sub-items opens them as a pop-up
+   above the bar, centered on the screen (js/bottom-nav.js adds .cd-open). */
 body.cd-bottom-nav-all .cd-app-nav ul ul {
+	display: none;
+}
+
+body.cd-bottom-nav-all .cd-app-nav li.cd-open > .sub-menu,
+body.cd-bottom-nav-all .cd-app-nav li.cd-open > .children {
+	display: block;
+	position: fixed;
+	top: auto;
+	right: auto;
+	left: 50%;
+	bottom: calc(var(--cd-bottom-nav-height, 64px) + 8px);
+	transform: translateX(-50%);
+	z-index: 101;
+	float: none;
+	width: max-content;
+	min-width: 220px;
+	max-width: calc(100vw - 16px);
+	max-height: calc(100vh - var(--cd-bottom-nav-height, 64px) - 24px);
+	max-height: calc(100dvh - var(--cd-bottom-nav-height, 64px) - 24px);
+	overflow-y: auto;
+	margin: 0;
+	padding: 6px 0;
+	background: #fff;
+	border-radius: 10px;
+	box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+	text-align: left;
+}
+
+body.cd-bottom-nav-all .cd-app-nav li.cd-open > .sub-menu li,
+body.cd-bottom-nav-all .cd-app-nav li.cd-open > .children li {
+	display: block;
+	max-width: none;
+	float: none;
+	text-align: left;
+}
+
+body.cd-bottom-nav-all .cd-app-nav li.cd-open > .sub-menu a,
+body.cd-bottom-nav-all .cd-app-nav li.cd-open > .children a {
+	flex-direction: row;
+	justify-content: flex-start;
+	gap: 10px;
+	width: auto;
+	height: auto;
+	padding: 12px 18px;
+	font-size: 1rem;
+	white-space: normal;
+}
+
+body.cd-bottom-nav-all .cd-app-nav li.cd-open > .sub-menu a:hover,
+body.cd-bottom-nav-all .cd-app-nav li.cd-open > .sub-menu a:focus-visible {
+	background: rgba(0, 0, 0, 0.05);
+}
+
+/* Deeper levels show inline, indented, inside the same pop-up. */
+body.cd-bottom-nav-all .cd-app-nav li.cd-open > .sub-menu ul {
+	display: block;
+	position: static;
+	box-shadow: none;
+	padding: 0 0 0 16px;
+	max-width: none;
+}
+
+/* A small arrow on items that open a pop-up, pointing up (closed) or down (open). */
+body.cd-bottom-nav-all .cd-app-nav #primary-menu > li.menu-item-has-children > a .cd-nav-label::after,
+body.cd-bottom-nav-all .cd-app-nav #primary-menu > li.page_item_has_children > a::after {
+	content: "";
+	display: inline-block;
+	margin-left: 4px;
+	border: 4px solid transparent;
+	border-bottom-color: currentColor;
+	border-top-width: 0;
+	vertical-align: middle;
+}
+
+body.cd-bottom-nav-all .cd-app-nav #primary-menu > li.cd-open > a .cd-nav-label::after {
+	border-bottom-width: 0;
+	border-top: 4px solid currentColor;
+}
+
+body.cd-bottom-nav-all .cd-app-nav li.cd-open > .sub-menu a .cd-nav-label::after {
 	display: none;
 }
 
@@ -1138,7 +1221,8 @@ body.cd-bottom-nav-all .cd-app-nav ul ul {
 	}
 
 	body.cd-bottom-nav-phones .cd-app-nav .current-menu-item > a,
-	body.cd-bottom-nav-phones .cd-app-nav .current_page_item > a {
+	body.cd-bottom-nav-phones .cd-app-nav .current_page_item > a,
+	body.cd-bottom-nav-phones .cd-app-nav #primary-menu > li.cd-open > a {
 		color: var(--cd-primary-color, #4169e1);
 		font-weight: 600;
 	}
@@ -1148,8 +1232,89 @@ body.cd-bottom-nav-all .cd-app-nav ul ul {
 		outline-offset: -2px;
 	}
 
-	/* A fixed bottom bar has no room for flyout sub-menus; only top-level items show in it. */
+	/* Sub-items don't sit in the bar itself. A top-level item with sub-items opens them as a pop-up
+	   above the bar, centered on the screen (js/bottom-nav.js adds .cd-open). */
 	body.cd-bottom-nav-phones .cd-app-nav ul ul {
+		display: none;
+	}
+
+	body.cd-bottom-nav-phones .cd-app-nav li.cd-open > .sub-menu,
+	body.cd-bottom-nav-phones .cd-app-nav li.cd-open > .children {
+		display: block;
+		position: fixed;
+		top: auto;
+		right: auto;
+		left: 50%;
+		bottom: calc(var(--cd-bottom-nav-height, 64px) + 8px);
+		transform: translateX(-50%);
+		z-index: 101;
+		float: none;
+		width: max-content;
+		min-width: 220px;
+		max-width: calc(100vw - 16px);
+		max-height: calc(100vh - var(--cd-bottom-nav-height, 64px) - 24px);
+		max-height: calc(100dvh - var(--cd-bottom-nav-height, 64px) - 24px);
+		overflow-y: auto;
+		margin: 0;
+		padding: 6px 0;
+		background: #fff;
+		border-radius: 10px;
+		box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+		text-align: left;
+	}
+
+	body.cd-bottom-nav-phones .cd-app-nav li.cd-open > .sub-menu li,
+	body.cd-bottom-nav-phones .cd-app-nav li.cd-open > .children li {
+		display: block;
+		max-width: none;
+		float: none;
+		text-align: left;
+	}
+
+	body.cd-bottom-nav-phones .cd-app-nav li.cd-open > .sub-menu a,
+	body.cd-bottom-nav-phones .cd-app-nav li.cd-open > .children a {
+		flex-direction: row;
+		justify-content: flex-start;
+		gap: 10px;
+		width: auto;
+		height: auto;
+		padding: 12px 18px;
+		font-size: 1rem;
+		white-space: normal;
+	}
+
+	body.cd-bottom-nav-phones .cd-app-nav li.cd-open > .sub-menu a:hover,
+	body.cd-bottom-nav-phones .cd-app-nav li.cd-open > .sub-menu a:focus-visible {
+		background: rgba(0, 0, 0, 0.05);
+	}
+
+	/* Deeper levels show inline, indented, inside the same pop-up. */
+	body.cd-bottom-nav-phones .cd-app-nav li.cd-open > .sub-menu ul {
+		display: block;
+		position: static;
+		box-shadow: none;
+		padding: 0 0 0 16px;
+		max-width: none;
+	}
+
+	/* A small arrow on items that open a pop-up, pointing up (closed) or down (open). */
+	body.cd-bottom-nav-phones .cd-app-nav #primary-menu > li.menu-item-has-children > a .cd-nav-label::after,
+	body.cd-bottom-nav-phones .cd-app-nav #primary-menu > li.page_item_has_children > a::after {
+		content: "";
+		display: inline-block;
+		margin-left: 4px;
+		border: 4px solid transparent;
+		border-bottom-color: currentColor;
+		border-top-width: 0;
+		vertical-align: middle;
+	}
+
+	body.cd-bottom-nav-phones .cd-app-nav #primary-menu > li.cd-open > a .cd-nav-label::after {
+		border-bottom-width: 0;
+		border-top: 4px solid currentColor;
+	}
+
+	body.cd-bottom-nav-phones .cd-app-nav li.cd-open > .sub-menu a .cd-nav-label::after {
 		display: none;
 	}
 }

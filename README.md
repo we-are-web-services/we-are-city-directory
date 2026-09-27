@@ -4243,7 +4243,21 @@ everything, and its sticky map pins to the top.
     whole screen.
   - Labels that don't fit end in "…".
   - The current page's item is highlighted in the brand color.
-  - Sub-menus don't show in the bar, as before.
+- **Sub-menu pop-ups** (like the owner's Menu / Listings / Add):
+  - A top-level item with sub-items opens them in a pop-up **above the bar, centered on the
+    whole screen**, as the owner asked. It isn't centered over its button. It is never wider than
+    the screen (8px margins) and never taller than the space above the bar: a long list scrolls
+    inside the pop-up rather than running off the top.
+  - A small arrow marks items that open a pop-up (up when closed, down when open).
+  - Tapping the item again, tapping anywhere else, pressing Escape or opening another item closes
+    it. Escape returns keyboard focus to the item, and opening one from the keyboard moves focus
+    into the pop-up.
+  - The item itself only opens and closes the pop-up, so it should be a Custom Link with "#" as
+    its URL. Deeper levels show indented inside the same pop-up.
+  - The theme's stock Underscores menu script used to cancel taps on items with sub-menus (for
+    its own touch dropdowns). It now stands aside while the bottom bar is showing
+    (`js/navigation.js`); without that, the pop-ups wouldn't open on touch screens.
+  - "Phones only" mode on a wide screen keeps the normal top menu and its hover dropdowns.
 
 **Verified against the WordPress 6.8.3 (SQLite) test install, in headless Chromium:**
 - **Test menu:** Home, Listings, Map and Add with Dashicons classes, plus My Listings without
@@ -4262,6 +4276,20 @@ everything, and its sticky map pins to the top.
 - **"Off":** no bar and no padding on either.
 - **Bad values:** an unknown saved value fell back to "every screen size", as did no value.
 - **Lightbox:** a listing photo's lightbox covered the bar.
+- **Pop-ups**, with a test menu mirroring the owner's (Menu with 7 sub-items, Listings with 5,
+  Add with 2, one with a deliberately long name), on 1280×800 desktop, 390×844 and 320×568
+  phones (real touch taps), and a 390×360 short screen:
+  - Every pop-up opened above the bar (9px gap) and was exactly centered on the screen (0px off).
+  - Each stayed fully on screen, with every item clickable (checked by what's actually under the
+    pointer).
+  - On phones the long-named Add pop-up filled the width with 8px margins and wrapped the name.
+  - On the short screen the 7-item Menu scrolled inside the pop-up.
+  - Only one was open at a time, the item's `aria-expanded` followed, and the same item, a tap
+    elsewhere and Escape all closed it.
+  - On desktop, Enter on Listings opened it with focus on its first item, Escape closed it with
+    focus back on Listings, and a sub-item click went to its page.
+  - "Phones only" on desktop showed the normal hover dropdown and no pop-up.
+  - Screenshots checked.
 
 `php -l` was clean and `node --check` passed.
 

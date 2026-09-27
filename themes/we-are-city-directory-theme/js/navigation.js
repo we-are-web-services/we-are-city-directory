@@ -86,6 +86,11 @@
 		}
 
 		if ( event.type === 'touchstart' ) {
+			// The fixed bottom menu (inc/bottom-nav.php) opens sub-menus itself, as a pop-up
+			// (js/bottom-nav.js); cancelling the touch here would stop that tap from working.
+			if ( 'fixed' === window.getComputedStyle( siteNavigation ).position ) {
+				return;
+			}
 			const menuItem = this.parentNode;
 			event.preventDefault();
 			for ( const link of menuItem.parentNode.children ) {
