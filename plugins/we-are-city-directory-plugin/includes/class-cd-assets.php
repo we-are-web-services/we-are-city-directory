@@ -233,6 +233,7 @@ class CD_Assets {
 			// rendering completely unstyled. Found while adding the Divi-tag awareness below.
 			|| self::has_shortcode( 'cd_events_calendar' )
 			|| self::has_shortcode( 'cd_featured_spotlight' )
+			|| self::has_shortcode( 'cd_featured_listing' )
 			|| self::has_shortcode( 'cd_map' )
 			|| self::has_shortcode( 'cd_categories' )
 			|| self::has_shortcode( 'cd_tags' )

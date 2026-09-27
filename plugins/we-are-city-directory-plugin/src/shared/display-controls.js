@@ -1,5 +1,5 @@
 /**
- * Sidebar controls for the Listings and Featured Spotlight blocks, built from the same settings
+ * Sidebar controls for the Listings and Featured Listing blocks, built from the same settings
  * list the shortcodes, Divi modules and Shortcode Builder use (CD_Listing_Display::schema(),
  * passed in as window.cdBlocksData.listingDisplay). Content groups go on the block's Settings
  * tab, layout/card/map groups on its Styles tab, like GeoDirectory's Content/Design split.
@@ -53,6 +53,8 @@ function optionsFor( field, postType ) {
 			return ( sources.categories || {} )[ postType ] || [];
 		case 'categories_all':
 			return sources.categories_all || [];
+		case 'categories_typed':
+			return sources.categories_typed || [];
 		case 'tags':
 			return ( sources.tags || {} )[ postType ] || [];
 		case 'badges':

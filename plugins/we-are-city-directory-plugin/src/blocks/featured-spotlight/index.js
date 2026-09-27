@@ -12,7 +12,7 @@ registerBlockType( metadata.name, {
 				block={ metadata.name }
 				attributes={ attributes }
 				EmptyResponsePlaceholder={ () => (
-					<p className="description">No listings hold the chosen badges yet, so nothing shows on the page.</p>
+					<p className="description">No listing with its own featured image holds the chosen badges in the chosen types and categories yet, so nothing shows on the page.</p>
 				) }
 			/>
 		</div>

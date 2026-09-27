@@ -10,7 +10,8 @@ class CD_Search {
 	public static function init() {
 		add_shortcode( 'cd_search_form', array( __CLASS__, 'render_search_form' ) );
 		add_shortcode( 'cd_listings', array( __CLASS__, 'render_listings' ) );
-		add_shortcode( 'cd_featured_spotlight', array( __CLASS__, 'render_featured_spotlight' ) );
+		add_shortcode( 'cd_featured_listing', array( __CLASS__, 'render_featured_spotlight' ) );
+		add_shortcode( 'cd_featured_spotlight', array( __CLASS__, 'render_featured_spotlight' ) ); // The name before Phase 56.
 	}
 
 	/**
@@ -257,65 +258,9 @@ class CD_Search {
 	}
 
 	/**
-	 * The Spotlight's seed when a caller doesn't pass one: today's UTC date, so the order holds
-	 * for a whole day (how it always worked before the reshuffle setting existed).
-	 */
-	public static function badge_rand_seed() {
-		return (int) gmdate( 'Ymd' );
-	}
-
-	/**
-	 * Post IDs currently carrying any of the given cd_listing_badge terms, across every
-	 * directory type at once by default (badges, like packages, aren't scoped to one type — see
-	 * CD_Badges::register_taxonomy()) or narrowed to one via $post_type. A raw query rather than
-	 * WP_Query because WP_Query's 'orderby' => 'rand' has no way to pass a seed, and the seed is
-	 * the point: RAND(seed) gives the same shuffle for the same seed, so every visitor sees the
-	 * same order until the Spotlight's reshuffle time (CD_Listing_Display::reshuffle_seed()).
-	 *
-	 * @param int[] $badge_term_ids
-	 * @param int   $seed Defaults to today's date, as before Phase 45.
-	 * @return int[] Post IDs, in the period's stable random order.
-	 */
-	public static function featured_spotlight_ids( array $badge_term_ids, $count, $post_type = '', $seed = null ) {
-		if ( ! $badge_term_ids ) {
-			return array();
-		}
-
-		$post_types = $post_type && CD_Directory_Types::is_registered( $post_type )
-			? array( $post_type )
-			: wp_list_pluck( CD_Directory_Types::all( false ), 'post_type' );
-		if ( ! $post_types ) {
-			return array();
-		}
-
-		global $wpdb;
-		$post_type_placeholders = implode( ', ', array_fill( 0, count( $post_types ), '%s' ) );
-		$term_id_placeholders   = implode( ', ', array_fill( 0, count( $badge_term_ids ), '%d' ) );
-
-		$sql = "SELECT DISTINCT p.ID FROM {$wpdb->posts} p
-			INNER JOIN {$wpdb->term_relationships} tr ON tr.object_id = p.ID
-			INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
-			WHERE p.post_type IN ({$post_type_placeholders})
-			AND p.post_status = 'publish'
-			AND tt.taxonomy = %s
-			AND tt.term_id IN ({$term_id_placeholders})
-			ORDER BY RAND(%d)
-			LIMIT %d";
-
-		$values = array_merge(
-			$post_types,
-			array( CD_Badges::TAXONOMY ),
-			array_map( 'absint', $badge_term_ids ),
-			array( null === $seed ? self::badge_rand_seed() : (int) $seed, max( 1, (int) $count ) )
-		);
-
-		return array_map( 'intval', $wpdb->get_col( $wpdb->prepare( $sql, $values ) ) );
-	}
-
-	/**
-	 * [cd_featured_spotlight] — a showcase of listings holding the chosen badges (Featured when
-	 * none are chosen), reshuffled on the schedule set on it. See CD_Listing_Display::schema().
-	 * Renders nothing at all when nothing qualifies, rather than an empty wrapper.
+	 * [cd_featured_listing] (Phase 56; [cd_featured_spotlight] still works) — one featured
+	 * listing's image and title, taking turns on the schedule set on it. See
+	 * CD_Listing_Display::render_spotlight(). Renders nothing when nothing qualifies.
 	 */
 	public static function render_featured_spotlight( $atts ) {
 		return CD_Listing_Display::render_spotlight( (array) $atts );
