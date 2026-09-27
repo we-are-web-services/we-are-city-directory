@@ -9,7 +9,7 @@
 
 if ( ! defined( 'WE_ARE_CITY_DIRECTORY_THEME_VERSION' ) ) {
 	// Replace the version number of the theme on each release.
-	define( 'WE_ARE_CITY_DIRECTORY_THEME_VERSION', '1.0.3' );
+	define( 'WE_ARE_CITY_DIRECTORY_THEME_VERSION', '1.1.0' );
 }
 
 /**
@@ -199,6 +199,11 @@ require get_template_directory() . '/inc/customizer.php';
  * model" for why this exists.
  */
 require get_template_directory() . '/inc/branding.php';
+
+/**
+ * The bottom, app-style menu and its spacer (theme 1.1.0).
+ */
+require get_template_directory() . '/inc/bottom-nav.php';
 
 /**
  * Load Jetpack compatibility file.

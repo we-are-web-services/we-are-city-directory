@@ -4204,6 +4204,71 @@ Basic ($10/month) and Pro Yearly ($360/year).
 
 That's the standing Stripe gap.
 
+## Phase 54 — Bottom Menu on Every Screen Size, With a Spacer That Always Fits (theme 1.1.0, done)
+
+Asked for by the owner on 2026-09-27, with a screenshot of their live GeoDirectory site: a
+bottom menu on every device, including desktop. On those sites the owner had to add spacers by
+hand so the end of a page wasn't hidden behind the menu. This is a theme-only change. The plugin
+doesn't depend on the theme and needed nothing: its photo lightbox already sits above
+everything, and its sticky map pins to the top.
+
+**Before (theme 1.0.x):**
+- The Primary menu became a bottom bar on phones only (600px and narrower).
+- It reserved a fixed 56px of space. That was too little if the labels grew, on iPhones with a
+  home bar, or once icons were added.
+
+**Now** (`inc/bottom-nav.php`, `js/bottom-nav.js`, the "bottom, app-style navigation" part of
+`style.css`)
+- **Customizer → City Directory Branding → Bottom Menu:** on every screen size (the default),
+  phones only (the old behavior), or off (the normal top menu). It's stored as the theme mod
+  `cd_bottom_nav`, and body classes `cd-bottom-nav-all` / `cd-bottom-nav-phones` switch the
+  styles.
+- **A spacer that always fits:**
+  - A small script measures the bar's real height into the CSS variable
+    `--cd-bottom-nav-height`, and re-measures when it changes size (a ResizeObserver, plus
+    resize and load).
+  - The page reserves exactly that much space at the bottom, with a 64px guess plus the iPhone
+    home-bar area until the script runs.
+  - `scroll-padding-bottom` uses it too, so jumping to an anchor or tabbing to a field never
+    lands behind the bar.
+  - When the bar isn't fixed ("phones only" on a wide screen), the variable is 0.
+- **iPhone home bar:** the bar pads itself with `env(safe-area-inset-bottom)`, and the viewport
+  meta now has `viewport-fit=cover` so that value is real.
+- **Icons:** give a menu item a Dashicons class in Appearance → Menus → CSS Classes (e.g.
+  `dashicons-list-view`) and it shows that icon above its label, like the owner's current
+  sites. Dashicons is loaded for visitors when the bar is on. Items without an icon line up with
+  the ones that have one.
+- **Layout:**
+  - On wide screens the items sit in a centered row (up to 140px each), not spread across the
+    whole screen.
+  - Labels that don't fit end in "…".
+  - The current page's item is highlighted in the brand color.
+  - Sub-menus don't show in the bar, as before.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install, in headless Chromium:**
+- **Test menu:** Home, Listings, Map and Add with Dashicons classes, plus My Listings without
+  one.
+- **"Every screen size", desktop (1280px) and phone (390px):**
+  - On a listing page (slider, next/previous at the bottom), My Listings and the home page, the
+    bar was fixed.
+  - The measured variable (55px) matched its height and the body's bottom padding.
+  - Scrolled to the very end, the footer ended exactly where the bar began, and nothing scrolled
+    sideways.
+  - Screenshots checked, including the no-icon item lining up after a fix.
+- **Taller bar:** injecting larger text grew the bar to 79px. The variable followed and the
+  footer still ended at the bar's top edge.
+- **"Phones only":** desktop had the normal top menu with no padding and the variable at 0px;
+  the phone had the bar.
+- **"Off":** no bar and no padding on either.
+- **Bad values:** an unknown saved value fell back to "every screen size", as did no value.
+- **Lightbox:** a listing photo's lightbox covered the bar.
+
+`php -l` was clean and `node --check` passed.
+
+**Not verified:**
+- A real iPhone's home-bar area (the headless browser reports it as 0).
+- The theme under a real mobile browser's collapsing address bar.
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,

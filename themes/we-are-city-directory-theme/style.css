@@ -4,7 +4,7 @@ Theme URI: https://github.com/we-are-web-services/we-are-city-directory
 Author: We Are City Hubs
 Author URI:
 Description: The companion starter theme for the We Are City Directory plugin's multi-city site template. Based on Underscores (_s).
-Version: 1.0.3
+Version: 1.1.0
 Tested up to: 5.4
 Requires PHP: 5.6
 License: GNU General Public License v2 or later
@@ -973,64 +973,183 @@ textarea {
 }
 
 /* =====================================================================
-   City Directory Theme — bottom, app-style mobile navigation
-   The primary menu (#site-navigation, .cd-app-nav) fixes to the bottom of the
-   viewport below the same breakpoint _s already uses to collapse it to a
-   toggle button, restyled instead as an always-visible icon+label tab bar.
-   Deliberately CSS-only, no mega-menu plugin — see this project's own plan
-   notes on why that was judged unnecessary weight for a flat, half-dozen-item
-   menu. Visual polish (real icons, colors, fonts) is a later, separate pass;
-   this is the structural/functional version.
+   City Directory Theme — bottom, app-style navigation (inc/bottom-nav.php)
+   The primary menu (#site-navigation, .cd-app-nav) becomes a tab bar fixed to the bottom of the
+   screen: on every screen size (body.cd-bottom-nav-all, the default) or on phones only
+   (body.cd-bottom-nav-phones, how theme 1.0.x behaved). Customizer → City Directory Branding →
+   Bottom Menu. The page always keeps the bar's real height free at the bottom, so nothing is
+   hidden behind it, including anchor jumps and keyboard focus (scroll-padding).
    ===================================================================== */
+
+html {
+	scroll-padding-bottom: var(--cd-bottom-nav-height, 0px);
+}
+
+body.cd-bottom-nav-all {
+	/* Keeps the end of every page clear of the bar: its measured height (js/bottom-nav.js), or a
+	   64px guess plus the iPhone home-bar area until the script has run. */
+	padding-bottom: var(--cd-bottom-nav-height, calc(64px + env(safe-area-inset-bottom, 0px)));
+}
+
+body.cd-bottom-nav-all .cd-app-nav {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 100;
+	width: auto;
+	background: #fff;
+	box-shadow: 0 -1px 4px rgba(0, 0, 0, 0.15);
+	padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+body.cd-bottom-nav-all .cd-app-nav .menu-toggle {
+	display: none; /* the bar is always fully visible — no toggle needed */
+}
+
+body.cd-bottom-nav-all .cd-app-nav ul {
+	display: flex;
+	align-items: stretch;
+	flex-wrap: nowrap;
+	justify-content: center;
+	max-width: 960px;
+	margin: 0 auto;
+	padding: 0;
+	list-style: none;
+}
+
+body.cd-bottom-nav-all .cd-app-nav ul li {
+	flex: 1 1 0;
+	min-width: 0;
+	max-width: 140px;
+	float: none;
+	text-align: center;
+}
+
+body.cd-bottom-nav-all .cd-app-nav ul li a {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	height: 100%;
+	padding: 8px 4px;
+	font-size: 0.75rem;
+	line-height: 1.2;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+body.cd-bottom-nav-all .cd-app-nav .cd-nav-icon {
+	width: 22px;
+	height: 22px;
+	font-size: 22px;
+}
+
+body.cd-bottom-nav-all .cd-app-nav .cd-nav-label {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+body.cd-bottom-nav-all .cd-app-nav .current-menu-item > a,
+body.cd-bottom-nav-all .cd-app-nav .current_page_item > a {
+	color: var(--cd-primary-color, #4169e1);
+	font-weight: 600;
+}
+
+body.cd-bottom-nav-all .cd-app-nav a:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: -2px;
+}
+
+/* A fixed bottom bar has no room for flyout sub-menus; only top-level items show in it. */
+body.cd-bottom-nav-all .cd-app-nav ul ul {
+	display: none;
+}
 
 @media screen and (max-width: 37.5em) {
 
-	body {
-		padding-bottom: 56px; /* keeps page content clear of the fixed bottom nav */
+	body.cd-bottom-nav-phones {
+		/* Keeps the end of every page clear of the bar: its measured height (js/bottom-nav.js), or a
+		   64px guess plus the iPhone home-bar area until the script has run. */
+		padding-bottom: var(--cd-bottom-nav-height, calc(64px + env(safe-area-inset-bottom, 0px)));
 	}
 
-	.cd-app-nav {
+	body.cd-bottom-nav-phones .cd-app-nav {
 		position: fixed;
 		left: 0;
 		right: 0;
 		bottom: 0;
 		z-index: 100;
+		width: auto;
 		background: #fff;
 		box-shadow: 0 -1px 4px rgba(0, 0, 0, 0.15);
+		padding-bottom: env(safe-area-inset-bottom, 0px);
 	}
 
-	.cd-app-nav .menu-toggle {
-		display: none; /* the tab bar is always fully visible at this width — no toggle needed */
+	body.cd-bottom-nav-phones .cd-app-nav .menu-toggle {
+		display: none; /* the bar is always fully visible — no toggle needed */
 	}
 
-	.cd-app-nav ul {
+	body.cd-bottom-nav-phones .cd-app-nav ul {
 		display: flex;
+		align-items: stretch;
 		flex-wrap: nowrap;
-		justify-content: space-around;
-		margin: 0;
+		justify-content: center;
+		max-width: 960px;
+		margin: 0 auto;
 		padding: 0;
 		list-style: none;
 	}
 
-	.cd-app-nav ul li {
+	body.cd-bottom-nav-phones .cd-app-nav ul li {
 		flex: 1 1 0;
+		min-width: 0;
+		max-width: 140px;
+		float: none;
 		text-align: center;
 	}
 
-	.cd-app-nav ul li a {
-		display: block;
+	body.cd-bottom-nav-phones .cd-app-nav ul li a {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 2px;
+		height: 100%;
 		padding: 8px 4px;
 		font-size: 0.75rem;
 		line-height: 1.2;
 		text-decoration: none;
 		white-space: nowrap;
+	}
+
+	body.cd-bottom-nav-phones .cd-app-nav .cd-nav-icon {
+		width: 22px;
+		height: 22px;
+		font-size: 22px;
+	}
+
+	body.cd-bottom-nav-phones .cd-app-nav .cd-nav-label {
+		max-width: 100%;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
 
-	/* A fixed bottom bar has no room for flyout sub-menus, and this menu's real content
-	   (Businesses/Non-Profits/Events/etc.) is already flat — sub-items simply don't show here. */
-	.cd-app-nav ul ul {
+	body.cd-bottom-nav-phones .cd-app-nav .current-menu-item > a,
+	body.cd-bottom-nav-phones .cd-app-nav .current_page_item > a {
+		color: var(--cd-primary-color, #4169e1);
+		font-weight: 600;
+	}
+
+	body.cd-bottom-nav-phones .cd-app-nav a:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: -2px;
+	}
+
+	/* A fixed bottom bar has no room for flyout sub-menus; only top-level items show in it. */
+	body.cd-bottom-nav-phones .cd-app-nav ul ul {
 		display: none;
 	}
 }
