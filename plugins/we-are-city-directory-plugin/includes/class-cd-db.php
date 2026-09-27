@@ -132,6 +132,20 @@ class CD_DB {
 	 * and any badge can be marked "boost to top" rather than that being hardcoded to one flag).
 	 * Confirmed zero real rows used it before dropping — no data to migrate.
 	 */
+	/**
+	 * cancel_at on wp_cd_subscriptions (Phase 52): when a paid plan the owner canceled ends, at
+	 * the end of the period already paid for. Added the same way as the columns above, since
+	 * the table already exists on live sites.
+	 */
+	public static function ensure_subscription_cancel_at_column() {
+		global $wpdb;
+		$table   = CD_Subscriptions::table_name();
+		$columns = $wpdb->get_col( "SHOW COLUMNS FROM {$table}", 0 );
+		if ( $columns && ! in_array( 'cancel_at', $columns, true ) ) {
+			$wpdb->query( "ALTER TABLE {$table} ADD COLUMN `cancel_at` DATETIME DEFAULT NULL" );
+		}
+	}
+
 	public static function ensure_package_columns() {
 		global $wpdb;
 		$table            = CD_Packages::table_name();
@@ -234,6 +248,7 @@ class CD_DB {
 			stripe_subscription_id VARCHAR(191) DEFAULT NULL,
 			status VARCHAR(20) NOT NULL DEFAULT 'incomplete',
 			current_period_end DATETIME DEFAULT NULL,
+			cancel_at DATETIME DEFAULT NULL,
 			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
@@ -413,6 +428,7 @@ class CD_DB {
 		self::ensure_private_address_column();
 		self::ensure_field_settings_column();
 		self::ensure_package_columns();
+		self::ensure_subscription_cancel_at_column();
 		self::maybe_move_photo_limits_to_gallery_field();
 		CD_Packages::maybe_seed_default();
 		CD_Field_Library::maybe_add_claim_field();

@@ -178,6 +178,14 @@ class CD_Stripe {
 	}
 
 	/**
+	 * Ends a subscription when its current paid period runs out (true), or takes that back
+	 * (false). Stripe then sends customer.subscription.deleted at the end of the period.
+	 */
+	public static function set_cancel_at_period_end( $subscription_id, $cancel ) {
+		return self::request( 'POST', "subscriptions/{$subscription_id}", array( 'cancel_at_period_end' => $cancel ? 'true' : 'false' ) );
+	}
+
+	/**
 	 * Swaps a subscription to a new price with Stripe computing proration automatically.
 	 * `proration_behavior: always_invoice` charges/credits the difference immediately
 	 * rather than silently rolling it into the next regular invoice — the customer should

@@ -32,18 +32,34 @@
 		var cancelBtn = card.querySelector('.cd-cancel-subscription');
 		if (cancelBtn) {
 			cancelBtn.addEventListener('click', function () {
-				if (!window.confirm('Cancel this listing\'s subscription? It will be unpublished once canceled.')) {
+				if (!window.confirm(cancelBtn.getAttribute('data-confirm'))) {
 					return;
 				}
 				cancelBtn.disabled = true;
 				restPost('cancel-subscription', { listing_id: listingId })
 					.then(function () {
-						setMessage(card, 'Subscription canceled.', false);
+						setMessage(card, 'Done. Your paid plan runs to the end of this period.', false);
 						setTimeout(function () { window.location.reload(); }, 1500);
 					})
 					.catch(function (err) {
 						setMessage(card, err.message, true);
 						cancelBtn.disabled = false;
+					});
+			});
+		}
+
+		var resumeBtn = card.querySelector('.cd-resume-subscription');
+		if (resumeBtn) {
+			resumeBtn.addEventListener('click', function () {
+				resumeBtn.disabled = true;
+				restPost('resume-subscription', { listing_id: listingId })
+					.then(function () {
+						setMessage(card, 'Your paid plan will carry on as before.', false);
+						setTimeout(function () { window.location.reload(); }, 1500);
+					})
+					.catch(function (err) {
+						setMessage(card, err.message, true);
+						resumeBtn.disabled = false;
 					});
 			});
 		}

@@ -176,11 +176,13 @@ class CD_Subscriptions {
 			return;
 		}
 
+		// 'unpaid' is where Stripe leaves a subscription whose retries all failed (when the
+		// account is set to mark it unpaid rather than cancel it), so it counts as ended too.
 		$status_map = array(
 			'active'             => 'active',
 			'trialing'           => 'active',
 			'past_due'           => 'past_due',
-			'unpaid'             => 'past_due',
+			'unpaid'             => 'canceled',
 			'incomplete'         => 'incomplete',
 			'incomplete_expired' => 'canceled',
 			'canceled'           => 'canceled',
@@ -201,14 +203,28 @@ class CD_Subscriptions {
 			return;
 		}
 
+		// A paid plan that has ended — canceled by the owner (at the end of the period they paid
+		// for), by the delete button, or by Stripe after failed payments — drops the listing to
+		// the free package, still published (Phase 52).
+		if ( 'canceled' === $status ) {
+			if ( 'unpaid' === $stripe_subscription['status'] ) {
+				CD_Stripe::cancel_subscription( $row['stripe_subscription_id'] ); // Stops further invoices; best effort.
+			}
+			self::downgrade_to_free( $row );
+			return;
+		}
+
 		global $wpdb;
+		$period_end = self::period_end( $stripe_subscription );
+		$cancel_at  = ! empty( $stripe_subscription['cancel_at'] )
+			? (int) $stripe_subscription['cancel_at']
+			: ( ! empty( $stripe_subscription['cancel_at_period_end'] ) ? $period_end : 0 );
 		$wpdb->update(
 			self::table_name(),
 			array(
-				'status'              => $status,
-				'current_period_end' => ! empty( $stripe_subscription['current_period_end'] )
-					? gmdate( 'Y-m-d H:i:s', $stripe_subscription['current_period_end'] )
-					: null,
+				'status'             => $status,
+				'current_period_end' => $period_end ? gmdate( 'Y-m-d H:i:s', $period_end ) : null,
+				'cancel_at'          => $cancel_at ? gmdate( 'Y-m-d H:i:s', $cancel_at ) : null,
 				'updated_at'         => current_time( 'mysql' ),
 			),
 			array( 'id' => $row['id'] )
@@ -218,6 +234,90 @@ class CD_Subscriptions {
 		self::apply_publish_state( $row['listing_id'], $status );
 	}
 
+	/**
+	 * When the current paid period ends, as a timestamp. Newer Stripe API versions moved
+	 * current_period_end from the subscription onto its items, so both places are read.
+	 */
+	protected static function period_end( array $stripe_subscription ) {
+		if ( ! empty( $stripe_subscription['current_period_end'] ) ) {
+			return (int) $stripe_subscription['current_period_end'];
+		}
+		return (int) ( $stripe_subscription['items']['data'][0]['current_period_end'] ?? 0 );
+	}
+
+	/**
+	 * The free package a listing drops to when its paid plan ends: the site's default free
+	 * package (Standard) when the listing's type offers it, otherwise the type's first active free
+	 * package, otherwise 0 (the type has no free tier).
+	 */
+	public static function free_package_for( $listing_id ) {
+		$post_type = get_post_type( $listing_id );
+		$default   = CD_Packages::default_id();
+		if ( $default ) {
+			$package = CD_Packages::get( $default );
+			if ( $package && CD_Packages::is_free( $package ) && ! empty( $package['active'] ) && CD_Packages::is_offered_for_type( $default, $post_type ) ) {
+				return $default;
+			}
+		}
+		foreach ( CD_Packages::for_type( $post_type ) as $package ) {
+			if ( CD_Packages::is_free( $package ) ) {
+				return (int) $package['id'];
+			}
+		}
+		return 0;
+	}
+
+	/** @var bool Set while the delete button cancels a plan, so the owner isn't told it moved to free. */
+	protected static $quiet = false;
+
+	/**
+	 * Moves a listing whose paid plan ended onto the free package. It stays published and loses
+	 * its paid extras (package badges, Featured). A listing whose first payment never went through
+	 * was never published, so it's now put through the normal review the way a free submission
+	 * is. Only when the type has no free package at all does the old rule apply: the listing is
+	 * unpublished.
+	 */
+	protected static function downgrade_to_free( array $row ) {
+		global $wpdb;
+		$listing_id = (int) $row['listing_id'];
+		$free_id    = self::free_package_for( $listing_id );
+		$post       = get_post( $listing_id );
+
+		if ( ! $free_id ) {
+			$wpdb->update( self::table_name(), array( 'status' => 'canceled', 'cancel_at' => null, 'updated_at' => current_time( 'mysql' ) ), array( 'id' => $row['id'] ) );
+			self::sync_listing_columns( $listing_id );
+			self::apply_publish_state( $listing_id, 'canceled' );
+			return;
+		}
+
+		$wpdb->update(
+			self::table_name(),
+			array(
+				'package_id'             => $free_id,
+				'fallback_package_id'    => null,
+				'status'                 => 'free',
+				'stripe_subscription_id' => null,
+				'current_period_end'     => null,
+				'cancel_at'              => null,
+				'updated_at'             => current_time( 'mysql' ),
+			),
+			array( 'id' => $row['id'] )
+		);
+		self::sync_listing_columns( $listing_id );
+
+		if ( ! $post || 'trash' === $post->post_status ) {
+			return; // Deleted by its owner: nothing more to do, and nobody to tell.
+		}
+		// Drafts this plugin made while payment was pending (or, before Phase 52, past due) come
+		// back; a draft for any other reason is left alone.
+		if ( 'draft' === $post->post_status && in_array( $row['status'], array( 'incomplete', 'past_due' ), true ) ) {
+			wp_update_post( array( 'ID' => $listing_id, 'post_status' => get_option( 'cd_require_moderation', 1 ) ? 'pending' : 'publish' ) );
+		}
+		if ( ! self::$quiet && in_array( $row['status'], array( 'active', 'past_due' ), true ) ) {
+			CD_Notifications::plan_ended( get_post( $listing_id ), CD_Packages::get( $free_id ) );
+		}
+	}
+
 	protected static function commit_upgrade( array $row, $status, array $stripe_subscription ) {
 		global $wpdb;
 		$wpdb->update(
@@ -225,9 +325,7 @@ class CD_Subscriptions {
 			array(
 				'status'              => $status,
 				'fallback_package_id' => null,
-				'current_period_end' => ! empty( $stripe_subscription['current_period_end'] )
-					? gmdate( 'Y-m-d H:i:s', $stripe_subscription['current_period_end'] )
-					: null,
+				'current_period_end' => self::period_end( $stripe_subscription ) ? gmdate( 'Y-m-d H:i:s', self::period_end( $stripe_subscription ) ) : null,
 				'updated_at'         => current_time( 'mysql' ),
 			),
 			array( 'id' => $row['id'] )
@@ -328,12 +426,57 @@ class CD_Subscriptions {
 				$target = get_option( 'cd_require_moderation', 1 ) ? 'pending' : 'publish';
 				wp_update_post( array( 'ID' => $listing_id, 'post_status' => $target ) );
 			}
-		} elseif ( in_array( $status, array( 'past_due', 'canceled' ), true ) && 'draft' !== $post->post_status ) {
+		} elseif ( 'canceled' === $status && 'draft' !== $post->post_status ) {
+			// Only reached for a type with no free package (downgrade_to_free()). A late payment
+			// ('past_due') no longer unpublishes: the listing stays up while Stripe retries, and
+			// drops to free if the retries fail (Phase 52).
 			wp_update_post( array( 'ID' => $listing_id, 'post_status' => 'draft' ) );
 		}
 	}
 
+	/**
+	 * The owner's "Switch to Free Plan" (Phase 52): the paid plan runs to the end of the period
+	 * already paid for, then Stripe ends it and the listing drops to the free package
+	 * (downgrade_to_free()). A plan whose first payment never went through is ended right away,
+	 * since nothing was paid for.
+	 */
 	public static function cancel( $listing_id ) {
+		$row = self::get_by_listing( $listing_id );
+		if ( ! $row || ! $row['stripe_subscription_id'] ) {
+			return new WP_Error( 'cd_no_subscription', __( 'No active subscription found for this listing.', 'city-directory' ) );
+		}
+		if ( 'incomplete' === $row['status'] ) {
+			return self::cancel_now( $listing_id );
+		}
+
+		$result = CD_Stripe::set_cancel_at_period_end( $row['stripe_subscription_id'], true );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		self::update_from_stripe_subscription( $result );
+		return true;
+	}
+
+	/** Takes back a "Switch to Free Plan" before the period ends: the paid plan simply carries on. */
+	public static function resume( $listing_id ) {
+		$row = self::get_by_listing( $listing_id );
+		if ( ! $row || ! $row['stripe_subscription_id'] || empty( $row['cancel_at'] ) ) {
+			return new WP_Error( 'cd_nothing_to_resume', __( 'This plan is not set to end.', 'city-directory' ) );
+		}
+		$result = CD_Stripe::set_cancel_at_period_end( $row['stripe_subscription_id'], false );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		self::update_from_stripe_subscription( $result );
+		return true;
+	}
+
+	/**
+	 * Ends the paid plan immediately — for deleting a listing (CD_Listing_Editor), where there's
+	 * nothing left to keep running to the end of the period. No refund is issued.
+	 */
+	public static function cancel_now( $listing_id ) {
 		$row = self::get_by_listing( $listing_id );
 		if ( ! $row || ! $row['stripe_subscription_id'] ) {
 			return new WP_Error( 'cd_no_subscription', __( 'No active subscription found for this listing.', 'city-directory' ) );
@@ -344,7 +487,9 @@ class CD_Subscriptions {
 			return $result;
 		}
 
+		self::$quiet = true;
 		self::update_from_stripe_subscription( $result );
+		self::$quiet = false;
 		return true;
 	}
 

@@ -192,6 +192,35 @@ class CD_Notifications {
 		);
 	}
 
+	/**
+	 * A listing's paid plan ended and it moved to the free package (Phase 52): the owner
+	 * canceled it (at the end of the period), or Stripe gave up after failed payments.
+	 */
+	public static function plan_ended( $post, $free_package ) {
+		if ( ! self::is_listing( $post ) || ! $post->post_author || ! $free_package ) {
+			return false;
+		}
+		$title = self::listing_title( $post );
+		$body  = sprintf(
+			/* translators: 1: listing title, 2: free package name */
+			__( 'The paid plan for "%1$s" has ended, so it is now on the free %2$s plan. It stays listed in the directory; paid extras such as badges and featured placement are no longer shown.', 'city-directory' ),
+			$title,
+			$free_package['name']
+		) . "\n\n" . sprintf(
+			/* translators: %s: URL */
+			__( 'You can upgrade again at any time from My Listings. Your listing: %s', 'city-directory' ),
+			get_permalink( $post )
+		);
+		return self::send_to_user(
+			(int) $post->post_author,
+			/* translators: %s: listing title */
+			sprintf( __( 'Your listing is now on the free plan: %s', 'city-directory' ), $title ),
+			$body,
+			'plan_ended',
+			self::listing_tags( $post, array( 'package' => $free_package['name'] ) )
+		);
+	}
+
 	protected static function send_to_admin( $subject, $body, $key = '', array $tags = array() ) {
 		if ( ! self::admin_enabled() ) {
 			return false;

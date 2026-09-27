@@ -64,6 +64,15 @@ class CD_Checkout {
 		);
 		register_rest_route(
 			'city-directory/v1',
+			'/resume-subscription',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'resume_subscription_route' ),
+				'permission_callback' => 'is_user_logged_in',
+			)
+		);
+		register_rest_route(
+			'city-directory/v1',
 			'/update-payment-method',
 			array(
 				'methods'             => 'POST',
@@ -314,6 +323,23 @@ class CD_Checkout {
 		}
 
 		$result = CD_Subscriptions::cancel( $listing_id );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		return new WP_REST_Response( array( 'success' => true ), 200 );
+	}
+
+	/** "Keep My Plan": takes back a scheduled switch to free (Phase 52). */
+	public static function resume_subscription_route( WP_REST_Request $request ) {
+		$listing_id = (int) $request->get_param( 'listing_id' );
+
+		$auth = self::authorize_listing_owner( $listing_id );
+		if ( is_wp_error( $auth ) ) {
+			return $auth;
+		}
+
+		$result = CD_Subscriptions::resume( $listing_id );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}

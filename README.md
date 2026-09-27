@@ -32,7 +32,9 @@ something ships without being fully checked out, remove an item once it's actual
 - **Stripe's real hosted side is unverified.** The webhook activation logic, package CRUD, and
   checkout page markup are all verified — but actual payment confirmation, 3D Secure, and the
   proration math on plan changes need real Stripe test-mode keys in Settings → Stripe (Paid
-  Packages), plus the webhook URL shown there added to the Stripe Dashboard.
+  Packages), plus the webhook URL shown there added to the Stripe Dashboard. Phase 52's "ends on
+  the free package" flows (end-of-period cancel, Keep My Plan, failed payments dropping to free)
+  were only run against a stand-in for Stripe.
 - **Phase 38's Embedded Video field has never embedded a real video.** It uses WordPress's own
   oEmbed (`wp_oembed_get()`), which needs outbound access to YouTube/Vimeo; this test environment
   has none, so only the fallback (a plain link when a URL can't be embedded) was seen working. See
@@ -4033,6 +4035,85 @@ compiled (including the new Show If block).
 - A settings import into a genuinely separate second site. The round trip was run on the same
   install, after deleting and changing things to stand in for a fresh one.
 - Real delivery of the two new emails (the standing mail gap).
+
+## Phase 52 — Paid Plans End on the Free Package, Not Offline (done)
+
+Asked for by the owner on 2026-09-27, after Phase 51: "an unpaid listing should stay published on
+free." The free default package (Standard, Phase 39) is the lowest a listing can drop to. A
+listing leaves the directory only when it's deleted.
+
+**Before:**
+- Cancelling a paid plan, a failed payment, or Stripe giving up all **unpublished** the listing
+  (Draft).
+- The only exception was an upgrade from free that was still waiting on its first payment.
+
+**Now** (`CD_Subscriptions::downgrade_to_free()`):
+- **A paid plan that ends moves the listing to the free package, still published.**
+  - It loses the paid package's extras (its badges, Featured) and keeps everything else,
+    including badges it earned another way (Claimed, admin-set, field conditions).
+  - The owner gets an email, `plan_ended`, editable on Listings → Emails, with a new
+    `[#package#]` tag.
+- **"Cancel Subscription" is now "Switch to Free Plan", and it waits for the end of the period.**
+  - It sets Stripe's `cancel_at_period_end`, so the owner keeps what they paid for.
+  - My Listings says "Your paid plan ends on …, then this listing moves to the free Standard plan
+    and stays listed", with a **Keep My Plan** button that takes it back (new
+    `/resume-subscription` route).
+  - At the end of the period, Stripe's `customer.subscription.deleted` webhook does the move.
+  - The plan's end date is kept in a new `cancel_at` column on `wp_cd_subscriptions`
+    (`ensure_subscription_cancel_at_column()`, `CD_DB_VERSION` 23 → 24).
+- **A failed payment no longer unpublishes.** The listing stays up while Stripe retries. Its paid
+  extras pause, as before. If the retries fail, the listing drops to free. Stripe then either
+  cancels the subscription, or marks it `unpaid` (a Stripe account setting). For `unpaid`, the
+  plugin also cancels the subscription so no more invoices go out.
+- **A new listing whose first payment never went through**, which was never published, now moves
+  to the free package and goes through the normal review (pending, or live when review is off),
+  like a free submission. No "plan ended" email is sent, since nothing was paid.
+  "Switch to Free Plan" at that stage ends it right away.
+- **Deleting a paid listing** (Phase 51) still cancels immediately (`CD_Subscriptions::cancel_now()`)
+  and doesn't send the "moved to free" email. A late Stripe webhook leaves a deleted listing in
+  the trash. No refunds are issued, as before.
+- **A type with no active free package** keeps the old rule: an ended plan unpublishes the
+  listing.
+- **Where the listing goes:** the site's default free package when the listing's type offers it
+  and it's active, otherwise the type's first active free package
+  (`CD_Subscriptions::free_package_for()`). It's always a free one, never a cheaper paid one.
+- **Fix, found along the way:** newer Stripe API versions moved `current_period_end` from the
+  subscription onto its items. The plugin read only the old place, so "Next billing date" would
+  never show on a Stripe account created recently. Both places are read now
+  (`CD_Subscriptions::period_end()`).
+
+`CD_VERSION` 0.47.0 → 0.48.0.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install.** No real Stripe keys exist here,
+so a test-only plugin answered the plugin's calls to Stripe's API. Webhooks were sent over HTTP
+with a real Stripe-style signature against a test webhook secret, so the plugin's own signature
+check ran.
+- **Upgrade:** the database upgrade added `cancel_at`.
+- **Switch to Free Plan**, in headless Chromium as the owner:
+  - The confirm explained the change.
+  - Stripe was asked for `cancel_at_period_end=true`, and the card showed "Your paid plan ends on
+    October 17, 2026 … moves to the free Standard plan and stays listed".
+  - Keep My Plan sent `false` and restored the normal card.
+- **End of the period:** a signed `customer.subscription.deleted` webhook moved the listing to
+  Standard, cleared its Stripe fields, kept it published, removed the paid Featured badge (kept
+  Claimed) and emailed the owner.
+- **Late payment:** `past_due` kept the listing published on its paid package.
+- **Stripe gave up:** `unpaid` moved it to free and canceled the subscription at Stripe.
+- **First payment never made:** `incomplete_expired` on a never-paid draft moved it to free and
+  into review. There was no owner email, and the admin got "awaiting review".
+- **No free package:** with Standard inactive, an ended plan unpublished the listing.
+- **Deleting a paid listing:** with Stripe refusing, a 400 with the reason and nothing deleted.
+  With Stripe accepting, an immediate cancel, the trash, and only the admin's "deleted" email.
+  A late webhook for it did nothing.
+
+`php -l` was clean and `node --check` passed on the changed script.
+
+**Not verified:** all of this against real Stripe. In particular:
+- Stripe's real `cancel_at_period_end` and end-of-period webhook timing.
+- What the real Stripe API version returns.
+- The retry schedule set in the Stripe Dashboard.
+
+That's the standing Stripe gap, now including these flows.
 
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 

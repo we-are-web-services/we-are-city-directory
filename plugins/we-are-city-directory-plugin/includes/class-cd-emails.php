@@ -49,6 +49,7 @@ class CD_Emails {
 			'review_admin'         => array( 'label' => __( 'New review (to the admin)', 'city-directory' ), 'to' => 'admin', 'tags' => array_merge( $listing, array( 'details', 'manage_url' ) ) ),
 			'review_owner'         => array( 'label' => __( 'New review (to the owner)', 'city-directory' ), 'to' => 'user', 'tags' => array_merge( $listing, array( 'details', 'review_url', 'user_name' ) ) ),
 			'listing_reported'     => array( 'label' => __( 'Listing reported', 'city-directory' ), 'to' => 'admin', 'tags' => array( 'listing_title', 'listing_url', 'reason', 'message', 'reporter', 'reports_url' ) ),
+			'plan_ended'           => array( 'label' => __( 'Paid plan ended, listing moved to free (to the owner)', 'city-directory' ), 'to' => 'user', 'tags' => array_merge( $listing, array( 'user_name', 'package' ) ) ),
 			'listing_deleted'      => array( 'label' => __( 'Owner deleted a listing', 'city-directory' ), 'to' => 'admin', 'tags' => array( 'listing_title', 'type', 'user_name' ) ),
 			'account_verification' => array( 'label' => __( 'Confirm your email (new account)', 'city-directory' ), 'to' => 'user', 'tags' => array( 'user_name', 'verify_url' ) ),
 			'claim_confirmation'   => array( 'label' => __( 'Confirm your claim', 'city-directory' ), 'to' => 'user', 'tags' => array( 'user_name', 'listing_title', 'verify_url' ) ),
@@ -73,6 +74,7 @@ class CD_Emails {
 			'reporter'      => __( "The reporter's name and email", 'city-directory' ),
 			'reports_url'   => __( 'The Reports screen', 'city-directory' ),
 			'verify_url'    => __( 'The confirmation link', 'city-directory' ),
+			'package'       => __( 'The package the listing is now on', 'city-directory' ),
 		);
 	}
 
