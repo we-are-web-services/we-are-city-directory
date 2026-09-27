@@ -4,6 +4,75 @@
 
 	var registry = cdShortcodeBuilder.registry;
 	var fieldsByType = cdShortcodeBuilder.fieldsByType;
+	var sources = cdShortcodeBuilder.sources || {};
+
+	/**
+	 * Options for a listings-display setting whose choices come from a named list (see
+	 * CD_Listing_Display::sources()); categories, tags and sort options depend on the type picked.
+	 */
+	function sourceOptions( source, postType ) {
+		var type = postType || sources.defaultPostType;
+		switch ( source ) {
+			case 'post_types':
+				return sources.post_types || [];
+			case 'sort':
+				return ( sources.sort || {} )[ type ] || [];
+			case 'categories':
+				return ( sources.categories || {} )[ type ] || [];
+			case 'categories_all':
+				return sources.categories_all || [];
+			case 'tags':
+				return ( sources.tags || {} )[ type ] || [];
+			case 'badges':
+				return sources.badges || [];
+			case 'layouts':
+				return sources.layouts || [];
+		}
+		return [];
+	}
+
+	function fillSelect( select, options ) {
+		var current = select.value;
+		select.innerHTML = '';
+		select.appendChild( el( 'option', { value: '' } ) );
+		options.forEach( function ( opt ) {
+			var o = el( 'option', { value: opt.value } );
+			o.appendChild( text( opt.label ) );
+			select.appendChild( o );
+		} );
+		select.value = current;
+	}
+
+	/** A checklist whose picked values live comma-separated in a hidden input (the control). */
+	function fillChecklist( box, hidden, options ) {
+		var picked = hidden.value ? hidden.value.split( ',' ) : [];
+		box.innerHTML = '';
+		options.forEach( function ( opt ) {
+			var label = el( 'label', { class: 'cd-sb-check' } );
+			var input = el( 'input', { type: 'checkbox', value: opt.value } );
+			input.checked = picked.indexOf( opt.value ) !== -1;
+			input.addEventListener( 'change', function () {
+				var values = [];
+				box.querySelectorAll( 'input:checked' ).forEach( function ( c ) {
+					values.push( c.value );
+				} );
+				hidden.value = values.join( ',' );
+				hidden.dispatchEvent( new Event( 'change' ) );
+			} );
+			label.appendChild( input );
+			label.appendChild( text( ' ' + opt.label ) );
+			box.appendChild( label );
+		} );
+		if ( ! options.length ) {
+			box.appendChild( text( '—' ) );
+		}
+		// Drop picks that aren't in the new list (e.g. after changing type).
+		hidden.value = picked.filter( function ( v ) {
+			return options.some( function ( o ) {
+				return o.value === v;
+			} );
+		} ).join( ',' );
+	}
 
 	function el( tag, attrs, children ) {
 		var e = document.createElement( tag );
@@ -26,23 +95,34 @@
 		wrap.appendChild( label );
 
 		var control;
-		if ( 'select' === field.type ) {
+		if ( 'multicheck' === field.type ) {
+			control = el( 'input', { type: 'hidden', 'data-key': field.key } );
+			var box = el( 'div', { class: 'cd-sb-checklist' } );
+			control.cdChecklist = box;
+			fillChecklist( box, control, field.options || sourceOptions( field.source, '' ) );
+			wrap.appendChild( box );
+		} else if ( 'toggle' === field.type ) {
 			control = el( 'select', { 'data-key': field.key } );
-			control.appendChild( el( 'option', { value: '' } ) );
-			( field.options || [] ).forEach( function ( opt ) {
-				var o = el( 'option', { value: opt.value } );
-				o.appendChild( text( opt.label ) );
-				control.appendChild( o );
-			} );
+			fillSelect( control, [ { value: 'yes', label: cdShortcodeBuilder.yes || 'Yes' }, { value: 'no', label: cdShortcodeBuilder.no || 'No' } ] );
+		} else if ( 'select' === field.type ) {
+			control = el( 'select', { 'data-key': field.key } );
+			fillSelect( control, field.options || sourceOptions( field.source, '' ) );
 		} else if ( 'field_key' === field.type ) {
 			control = el( 'select', { 'data-key': field.key } );
 			var placeholder = el( 'option', { value: '' } );
 			placeholder.appendChild( text( 'Pick a custom post type above first' ) );
 			control.appendChild( placeholder );
+		} else if ( 'number' === field.type ) {
+			control = el( 'input', { type: 'number', min: '0', 'data-key': field.key } );
 		} else {
 			control = el( 'input', { type: 'text', 'data-key': field.key } );
 		}
 		wrap.appendChild( control );
+		if ( field.help ) {
+			var help = el( 'p', { class: 'description' } );
+			help.appendChild( text( field.help ) );
+			wrap.appendChild( help );
+		}
 		container.appendChild( wrap );
 		return control;
 	}
@@ -145,12 +225,38 @@
 				output.value = '';
 				return;
 			}
+			var lastGroup = null;
 			registry[ tag ].fields.forEach( function ( field ) {
+				if ( field.group && field.group !== lastGroup ) {
+					var heading = el( 'h4', { class: 'cd-sb-group' } );
+					heading.appendChild( text( field.group ) );
+					fieldsWrap.appendChild( heading );
+					lastGroup = field.group;
+				}
 				var control = buildFieldControl( field, fieldsWrap );
 				controls[ field.key ] = { field: field, el: control };
 				control.addEventListener( 'change', update );
 				control.addEventListener( 'keyup', update );
 			} );
+
+			// Categories, tags and sort options follow the chosen type.
+			if ( controls.post_type && 'post_types' === controls.post_type.field.source ) {
+				controls.post_type.el.addEventListener( 'change', function () {
+					var type = controls.post_type.el.value;
+					Object.keys( controls ).forEach( function ( key ) {
+						var c = controls[ key ];
+						if ( [ 'categories', 'tags', 'sort' ].indexOf( c.field.source ) === -1 ) {
+							return;
+						}
+						if ( c.el.cdChecklist ) {
+							fillChecklist( c.el.cdChecklist, c.el, sourceOptions( c.field.source, type ) );
+						} else {
+							fillSelect( c.el, sourceOptions( c.field.source, type ) );
+						}
+					} );
+					update();
+				} );
+			}
 
 			var helperKey = Object.keys( controls ).filter( function ( k ) { return controls[ k ].field.helper_only; } )[ 0 ];
 			var fieldKeyKey = Object.keys( controls ).filter( function ( k ) { return 'field_key' === controls[ k ].field.type; } )[ 0 ];

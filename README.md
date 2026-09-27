@@ -37,6 +37,20 @@ something ships without being fully checked out, remove an item once it's actual
   oEmbed (`wp_oembed_get()`), which needs outbound access to YouTube/Vimeo; this test environment
   has none, so only the fallback (a plain link when a URL can't be embedded) was seen working. See
   Phase 38 below.
+- **Phase 51's owner delete hasn't canceled a real Stripe subscription.** Deleting a paid
+  listing cancels its subscription first through the existing `CD_Subscriptions::cancel()` and
+  stops if Stripe refuses, but with no Stripe keys here only unpaid listings were deleted for real.
+  The settings file was also only round-tripped on one install, not into a real second city's
+  site. See Phase 51 below.
+- **Phase 46's map behavior has only run against a stand-in for Google Maps.** The Map block's
+  type switches, category filter, category-colored pins, lazy loading and "Show on map" were
+  driven in headless Chromium against a scripted stand-in; the real tiles, markers and
+  clustering still need a real key. See Phase 46 below.
+- **Phase 45's Divi settings panels haven't been opened in a real Divi.** The Listings and
+  Featured Spotlight modules now build their fields from the shared settings list; the field
+  definitions and the conversion of saved values were checked by calling the code, but no Divi
+  install exists here. The block editor, Shortcode Builder, carousel and layout buttons were
+  driven in headless Chromium. See Phase 45 below.
 - **Phase 39's map pin has only run against a stand-in for Google Maps.** "Set Address on Map",
   the draggable pin and the Latitude/Longitude sync were driven in headless Chromium against a
   scripted stand-in (no API key here), so the real map tiles, real geocoding of a typed address and
@@ -58,8 +72,9 @@ something ships without being fully checked out, remove an item once it's actual
 - ~~Custom Fields' "Searchable" checkbox does nothing yet.~~ **Closed, Phase 8.** Now filters
   search results (exact-match for Dropdown/Price Range, partial-match for everything else);
   Checkbox and Weekly Hours fields are excluded since there's no sensible way to filter by either.
-  Still only filters — a searchable field still can't be chosen as a *sort* option the way
-  rating/title/date already can.
+  ~~Still only filters — a searchable field still can't be chosen as a *sort* option the way
+  rating/title/date already can.~~ **Closed, Phase 45** — each type's Sorting & Layout screen can
+  sort by any text, number, date, time, price range, dropdown, radio or checkbox field.
 - ~~A directory type's admin list screens are the plain generic ones WordPress gives any CPT —
   no per-type list-table columns, no read-only custom-field display.~~ **Closed, Phase 10.**
   Every directory type's `edit.php` list now shows one real, sortable column per custom field
@@ -89,16 +104,16 @@ something ships without being fully checked out, remove an item once it's actual
   including one more pre-existing instance in `CD_Submission_Form` (`'Unknown directory type.'`)
   missed during Phase 6's own partial fix of that same file. Confirmed via
   `grep -rn "wp_die(" includes/` that nothing bare remains.
-- **No real transactional email delivery has been verified.** Every `wp_mail()` call this plugin
-  makes (account verification, claim confirmation, and — since Phase 25 — every admin/owner
-  notification email) was verified by tracing the actual code path
-  and token records in the database, end to end — never by receiving a real email, since this dev
-  environment has no configured mail transport (no Postmark, no SMTP). This mirrors how Stripe was
-  verified without a live account earlier in this project. Once a real mail-sending plugin
-  (Postmark or similar) is configured on an actual deployment, a real send-and-receive check is
-  still needed. The owner plans to use Postmark's WordPress plugin on
-  real deployments; Phase 25's emails were verified by intercepting `wp_mail()` in a real
-  WordPress install (see Phase 25), not by a real send.
+- **The plugin's own emails haven't been received for real yet. Mail delivery itself works.**
+  **Update (owner, 2026-09-27):** Postmark is set up on a real site, and its test email arrived.
+  So `wp_mail()` on a real deployment reaches a real inbox, and a mail service is no longer the
+  missing piece.
+  The emails this plugin sends haven't been triggered and received on that site yet: account
+  verification, claim confirmation, and (since Phase 25) every admin and owner notification. They
+  were checked by tracing the code and the token records in the database, and Phase 25's by
+  intercepting `wp_mail()` in a real WordPress install (see Phase 25). Still needed: register a
+  test account, submit a claim and a listing on the Postmark site, then confirm each email
+  arrives, reads correctly, and has working links (verification and claim links especially).
 - ~~No front-end "edit my listing" page.~~ **Closed, Phase 7.** `CD_Listing_Editor` now provides
   one at `?cd_edit=<id>` on the same page as `[cd_submit_listing]`, and claim approval no longer
   promotes anyone to the Author role as a result — see Phase 7 below.
@@ -3161,6 +3176,1011 @@ point to change the key itself and not just the labels.
 files. Both were code-traced only. The content replacement covers anything stored as post content,
 but not theme PHP files; the companion theme has no `cd_listing` references.
 
+## Phase 45 — Listings Block Settings and a Per-Type Sorting Screen (done)
+
+Owner request: give every listings display GeoDirectory-style Content and Style settings (which
+type, categories, sort, how many, grid/list/carousel, columns, card look) and a GeoDirectory-style
+Sorting screen per type, replacing the four hard-coded sorts and the "Boost to top" badge flag.
+GeoDirectory 2.8.185's own code (its `gd_listings` widget and per-CPT sorting screen) was read as
+a reference only. None of it was copied.
+
+**One settings list for every way of placing listings.** `CD_Listing_Display::schema()` defines
+every setting once: label, type, default, choices and when it shows. The places that read it are:
+- the `[cd_listings]` and `[cd_featured_spotlight]` shortcodes
+- the Listings block and a **new Featured Spotlight block**, whose sidebar is built from the list
+  (`src/shared/display-controls.js`); Content settings go on the block's Settings tab and
+  Layout/Cards/Map on its Styles tab, like GeoDirectory's Content/Design split
+- the Divi Listings and Featured Spotlight modules (`CD_Divi::display_fields()`), with Design-tab
+  groups
+- the Shortcode Builder
+
+A setting added to the list shows up in all four. Values are strings, as shortcode attributes are:
+toggles are `yes`/`no`, lists are comma-separated slugs.
+
+**Listings settings**
+- **Content**
+  - Type, and **"Use the page's own type and category"**: on an archive or category page, or in a
+    custom archive page template, one block follows the page it's on. `CD_Custom_Pages` now saves
+    the archive being viewed before it swaps in the custom page, so the block can still read it.
+  - Categories and tags (several allowed), and "only listings with these badges".
+  - Specific listing IDs, "only with a photo", and a minimum rating (offered only while reviews
+    are on).
+  - Sort, listings per page, page numbers on or off (top, bottom or both), "hide when empty", and
+    a "View all" link to the type's archive (or the category's page when one category is chosen).
+- **Results bar:** "Showing 1–20 of 84", a Sort dropdown, and layout buttons.
+  - A **"Let visitors switch layout"** setting controls the buttons, along with which layouts
+    they offer.
+- **Layout:**
+  - List, Grid (1–5 columns, with separate tablet and phone column counts), or **Carousel**.
+  - Column and row spacing.
+- **Carousel:** arrows, dots, and autoplay with seconds per slide. It pauses on hover and focus,
+  and never autoplays for visitors who prefer reduced motion.
+- **Cards:**
+  - Which parts show: image, badge, rating, address, distance, description (with length),
+    "Read more".
+  - Image shape (1:1, 4:3, 3:2, 16:9), border on or off, and shadow (none, small, medium, large).
+- **Map:** on or off, and its height.
+
+**Existing pages don't change.** A display with none of the new settings renders as before: grid,
+the Grid/List buttons, map on top, paginated. The older attributes still work: `category` and
+`orderby` on `[cd_listings]`, `badge` on `[cd_featured_spotlight]`, the block's `postType`, and a
+Divi module's saved `category`/`orderby`/`badge`. A block saved before this phase opens with those
+values applied.
+
+**Sorting & Layout screen, one per type** (`CD_Sorting`, under each type's own admin menu). It
+builds the list of sort options visitors see.
+- **Options:**
+  - Drag to reorder, rename, switch on or off, remove, and pick one default.
+  - Each option sorts by up to three things, e.g. "Featured badge first → then Newest".
+  - Sources: date added, date updated, name, random, distance, rating and review count (while
+    reviews are on), event date (Events), any badge ("has the X badge"), and sortable custom
+    fields (text, number, date, time, price range, dropdown, radio, checkbox). That closes the
+    Phase 8 gap that searchable fields could filter but not sort.
+- **Every sort reads from it:**
+  - the search form's Sort dropdown and the results bar's
+  - archive and category pages (which use the default)
+  - blocks, Divi modules and the Shortcode Builder ("Type's default", or a chosen option)
+- **Starting list** (nothing needs seeding: an unsaved type uses it):
+  - Featured (the Featured badge first → Newest) as the default, which is how every site sorted
+    before.
+  - Newest, Name (A-Z), Highest Rated, Nearest and Random.
+  - Events start with **Upcoming** as the default: events that haven't finished, soonest first,
+    then finished ones. Before, Events sorted by publish date.
+- **A "near me" search with no pick in the dropdown** keeps the default's badge keys, then puts
+  the nearest first. That is how a location search behaved before (featured first, then nearest).
+  An explicit pick in the dropdown is honored as chosen.
+- The same screen sets the type's **archive page layout**: layout, columns, results bar, which
+  layouts visitors can pick, page-number position, map, image shape and description. Nothing
+  saved means the old layout plus the results bar.
+- Sort SQL comes only from a fixed list or from the plugin's own badge and field records. A saved
+  source that isn't one of the type's options is dropped (checked with a crafted
+  `field:post_title; DROP TABLE wp_posts` source).
+
+**Badges: "Boost to top" is gone.**
+- **Built-in Featured badge:** every site now has one (`CD_Badges::featured_badge_id()`). A badge
+  already slugged `featured` is adopted. The badges screen says it's built in and where sorting
+  lives now.
+- **The `featured` column** on the details tables now means "has the Featured badge". That's what
+  the card's "Featured" label reads until Phase 47 draws real badges.
+- **One-time migration** (`maybe_seed_and_migrate()`, flag `cd_badges_phase45_done`): badges that
+  were marked "Boost to top" become the keys of the default Featured sort option, so an existing
+  site sorts exactly as before. Then their flags are deleted and every listing's `featured`
+  column is recomputed.
+- **Package and badge screen wording** was updated to match.
+
+**Featured Spotlight**
+- **Which badges it shows:** you pick them; none ticked means Featured.
+- **Reshuffle schedule:** every 1, 3, 6 or 12 hours, daily, or weekly. You also pick the time of
+  day (in the site's timezone) and, for weekly, the day. The shuffle seed is the start of the
+  current period (`CD_Listing_Display::reshuffle_seed()`), so every visitor sees the same order
+  until the next reshuffle.
+- **Style settings:** the same as the listings display, including the carousel. There is now a
+  Featured Spotlight block as well.
+
+**Fixed along the way**
+- **Tag archive pages** (`/?cd_business_tag=…`) showed every listing; they now show that tag's
+  listings. The archive template only ever filtered by category.
+- **Blocks on an ordinary page never loaded the plugin's stylesheet or scripts.** Asset loading
+  only looked for shortcodes; it now also sees `<!-- wp:city-directory/… -->` blocks.
+- **The block editor's preview was unstyled.** The plugin stylesheet now loads inside the editor
+  too.
+- **Map beside the results.** The listings wrapper was always a two-column grid meant to put the
+  map beside the results, but the Grid/List buttons added in Phase 19 became its second item and
+  pushed the cards under the map. The results now sit in their own column, and the wrapper is
+  full width when the map is off.
+- **A category filter no longer uses a JOIN,** so a listing in two chosen categories can't appear
+  twice.
+
+**Differences from the roadmap as first written**
+- **The results bar is a setting, not a separate block.** It's part of the Listings display (on by
+  default for archive pages). A separate block would have needed to share the display's query
+  across two blocks on a page.
+- **The carousel is the plugin's own:** CSS scroll-snap plus about 150 lines of script, not
+  Swiper, so there's no extra library or CDN request.
+- **In Divi, some lists are typed as comma-separated slugs:** categories, tags and badges. Divi
+  stores ticked checkboxes by position, which would silently shift as terms are added. Layouts,
+  a fixed list, are real checkboxes. Divi's Sort dropdown lists every type's options, since Divi
+  can't refresh one field's choices when another changes.
+- **Recurring events sort by their first date,** not their next occurrence. Working out the next
+  occurrence in SQL needs date arithmetic the SQLite layer can't be relied on for.
+
+`CD_VERSION` 0.40.0 → 0.41.0. `CD_DB_VERSION` stays 21: no table changes, and the badge migration
+is gated on its own flag. The plugin header now states `License: GPL-2.0-or-later`.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install, over real HTTP and in headless
+Chromium (Playwright)**, with 8 test businesses (categories, a tag, the Featured badge on two, a
+Veteran Owned badge on one) and 5 test events:
+- **The query** (wp-cli):
+  - default order (Featured first, then newest)
+  - `sort="title"`, and the older `orderby="title"`
+  - two categories, the older single `category`, a tag, a badge filter, and IDs
+  - "near me" with no pick (Featured first, then nearest), and "near me" with a pick
+  - page 2 of 3 per page
+  - Events' Upcoming default (unfinished first, finished last)
+- **Pages and archives:** shortcode pages, a pre-Phase-45 block (`postType`/`category`/`orderby`
+  only) and a Spotlight block, plus the type archive, a category archive and a tag archive, all
+  returned 200 with the expected listings. Each loaded the stylesheet and script.
+- **Sorting & Layout screen:**
+  - It loads and appears in each type's menu.
+  - A save kept the dragged order, a rename, a new option (Veteran Owned → Featured → Name) made
+    the default, a removed row and a switched-off row. It dropped the crafted source.
+  - The archive then sorted and laid out as saved (2 columns; List / Grid 2 / Grid 4 buttons),
+    and its dropdown listed the options in order.
+- **Browser:**
+  - The layout buttons switched columns and list, and the choice was remembered after a reload.
+  - The results bar's Sort dropdown reloaded the page sorted.
+  - The carousel's arrows and dots moved a page at a time, and the dots matched the columns at
+    desktop and phone widths. This also caught and fixed arrows that widened the page.
+- **Block editor:**
+  - Inserting a Listings block showed Content / Results bar panels on Settings and Layout /
+    Carousel / Cards / Map on Styles, with Carousel appearing only once Carousel was picked.
+  - Ticking Food and picking Name (A-Z) updated the live preview (styled now), and the saved
+    block held only the changed values.
+- **Shortcode Builder:** grouped settings, categories and sort options that follow the chosen
+  type, and the expected shortcodes for both displays.
+- **Spotlight:** the reshuffle periods were checked against a fixed time for every schedule, and
+  the same seed always returned the same order.
+- **Migration:** a badge flagged "Boost to top" became the default sort's first key, its flag was
+  deleted, and the `featured` column was recomputed to the Featured holders only.
+- **Divi:** the field list, tabs, groups and show-if rules, and the conversion of saved props
+  (on/off, positional checkboxes, older `orderby`) back into settings, were checked by calling the
+  code directly.
+
+`php -l` was clean on every PHP file in the plugin, `node --check` on the changed scripts, and
+`npm run build` compiled.
+
+**Not verified:**
+- **Divi itself.** There's no Divi install here, so the modules' settings panels haven't been
+  opened.
+- **The map beside a carousel or grid with a real Google map,** since there's no API key.
+- **Real touch swiping** on the carousel (only desktop and a narrow viewport in headless
+  Chromium).
+
+## Phase 46 — Map, Categories and Tags Blocks; Map and Search Settings (done)
+
+From the agreed roadmap (see "Planned roadmap" below), built on Phase 45's shared settings list:
+each new display is one more `CD_Listing_Display::schema()` kind (`search`, `map`, `categories`,
+`tags`), so its block sidebar, Divi module and Shortcode Builder entry come from the same
+definitions.
+
+**Map block, `[cd_map]`** (`CD_Widgets::render_map()`, `templates/content-map.php`)
+- **What it shows:** one or more types' listings (none ticked means the default type), limited
+  by categories and a marker cap.
+  - A chosen category only narrows the types that have it; types without it show in full.
+  - With "Follow the page's search" on (the default), a search form on the page steers it:
+    keyword, category, location and radius, and the searched type.
+- **Visitor switches:** each type can be switched on and off (shown when there's more than one
+  type, with a count), plus an optional category dropdown. Both hide and show markers without
+  reloading.
+- **Map settings:** height, starting zoom (blank fits the markers), stick to the top while
+  scrolling, mouse-wheel zoom (off switches to Google's two-finger "cooperative" gestures), and
+  grouping nearby markers on or off.
+- **Private addresses stay off the map.** They never reach it: `CD_Search::hydrate_row()`
+  already strips their coordinates.
+
+**Category icon, color and image** (`CD_Category_Meta`, on every type's category add/edit
+screen)
+- **Icon** uses the Phase 29 icon picker, now reusable (`CD_Directory_Types::render_icon_picker()`).
+- **Color** uses WordPress's color picker; **image** uses the media library.
+- **Map markers** use the first category's image, else a pin in its color, else the new
+  **Default Map Marker Image** setting, else Google's red pin. This applies on both the Map
+  block and the listings display's map.
+- **Cards** can show the first category as a colored label with its icon (new card setting,
+  off by default).
+
+**Categories block, `[cd_categories]`:** grid (2–6 columns) or list.
+- Options: top level only, hide empty, order by name or count, and how many.
+- Parts shown: icon, image, count and description, with the category's color as an accent.
+
+**Tags block, `[cd_tags]`:** pills, a list, or a cloud (bigger for more listings).
+- Options: order by count or name, how many, hide empty, and counts.
+
+**Search form settings, `[cd_search_form]` and its block and Divi module:** each part can be
+hidden (keyword box, category dropdown, searchable fields, location box, radius, "Use My
+Location", Sort dropdown). There are also placeholder texts, a default radius for this form, and
+the button text. A search form with no settings looks as before.
+
+**Settings → Map & Search**
+- **Distance unit:** km or miles (`CD_Units`).
+  - Distances are still stored and queried in km; only what visitors see and pick changes: the
+    radius choices, the default-radius setting, "X away" on cards, and the REST `radius`
+    parameter.
+- **Map language.**
+- **Load maps when scrolled into view** (on by default): a map further down the page isn't drawn
+  until the visitor nears it.
+- **Default marker image.**
+
+These are declared as data (`CD_Admin_Settings::extra_fields()`) rather than a hand-written
+renderer each, for the settings the later phases add too.
+
+**"Show on map" button on cards** (listings display, Map settings, off by default): it draws the
+display's map if lazy loading hadn't yet, centers on that listing, zooms in and opens its pop-up.
+- **To make room for a real button,** the card changed from one big `<a>` to an `<article>`
+  whose title link is stretched over the whole card (`::after`). The whole card is still one
+  click target (checked in the browser), and a link can't legally contain a button.
+
+**Also fixed**
+- **Marker pop-ups** used to build HTML by joining strings, so a listing title containing markup
+  would have been inserted as markup. They are now built as DOM nodes.
+- **"Use My Location"** only worked on the first search form on a page; now every form's button
+  works.
+- **Several maps on one page** each get drawn. Before, only the element with `id="cd-map"` was.
+
+`CD_VERSION` 0.41.0 → 0.42.0. No table changes.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install, over HTTP and in headless Chromium
+(Playwright):**
+- **Rendered pages:**
+  - A two-type map listed 13 markers (8 businesses, 5 events), with type switches showing
+    counts and a category dropdown of Food, Music, Services and Shops. Each marker carried its
+    type and categories.
+  - The Categories block showed the Food category's color and icon, and correct counts.
+  - The tag cloud scaled font size by count.
+  - A search form with the keyword box and Sort hidden, a "Where?" placeholder and a "Go" button
+    rendered as set.
+- **Miles:** "Within 5 mi" choices, and a 5-mile search returned listings labelled "1.1 mi away"
+  and so on.
+- **Map behavior,** against a scripted stand-in for Google's library (no API key here):
+  - Switching Events off left 8 markers; adding Food left 4; Events back on plus Music left 2.
+  - A Food listing's marker was a pin in the category's red; one without a look used Google's
+    default.
+  - The pop-up showed the title and address.
+  - On a listings display with its map, "Show on map" opened that listing's pop-up at zoom 15.
+  - A map 2,500px down the page wasn't drawn until scrolled to.
+- **Admin:** on a category's edit screen, picking an icon through the picker's search and setting
+  a color saved both.
+- **Block editor:** the Map, Categories, Tags and Search Form blocks inserted with their settings
+  panels, and the Categories preview listed the categories.
+- **Divi:** the field lists for the four new modules and the conversion of saved values were
+  checked by calling the code.
+
+`php -l` was clean on every PHP file, `node --check` on every script, and `npm run build`
+compiled.
+
+**Not verified:**
+- **Real Google Maps:** tiles, real markers, clustering and pop-ups with a real key (the same
+  standing gap as earlier phases).
+- **Divi's own settings panels** for these modules.
+- **Choosing a category image through the media library.** The chooser is WordPress's own; only
+  its markup and the save were checked.
+
+## Phase 47 — Open Now, Temporarily Closed, Styled Badges, Directions (done)
+
+From the agreed roadmap (see "Planned roadmap" below).
+
+**Open now / Closed now** (`CD_Hours`)
+- **Where it shows:** cards (a new "Open now / Closed now" card setting, on by default), the
+  listing page above the hours table, and a new `[cd_listing_hours]` tag.
+- **Worked out in the site's timezone,** from the type's first Weekly Hours field.
+- **Reading free-text hours:** hours are whatever the owner typed, or Google's wording from a
+  Places import, so `parse_day()` reads all of these:
+  - "9:00 AM - 5:00 PM", "9am-5pm", "17:00-23:30"
+  - split days such as "11:00 AM – 2:00 PM, 5:00 – 9:00 PM" (the start borrows the end's PM)
+  - Google's narrow no-break spaces and en dashes
+  - "Closed" and "Open 24 hours"
+  - ranges past midnight ("6 PM - 2 AM" still counts as open at 1:30 the next morning)
+
+  Text it can't read (e.g. "call for hours") is shown as typed and just gets no status.
+- **Labels:** "Open now · until 5:00 pm", "Closed now · opens at 9:00 am / tomorrow at … /
+  Friday at …", "Open 24 hours".
+- **Open now filter:** an optional "Open now" checkbox on the search form, and an "Only listings
+  open right now" setting on the Listings display. Hours can't be read in SQL, so
+  `CD_Search::query()` asks `CD_Hours::open_now_ids()` and narrows the query to those IDs.
+
+**Temporarily Closed:** a listing whose type has the field-library "Temporarily Closed" checkbox
+(Phase 38), ticked, shows:
+- a "This listing is temporarily closed" notice on its page
+- "Temporarily closed" in place of Open/Closed
+- no hours table
+
+It's also never counted as open.
+
+**Badges get their own look** (`CD_Badge_Display`, on each badge's edit screen with a live
+preview on a sample card)
+- **Content:** text (blank uses the badge name), an icon (the shared icon picker), and show icon
+  and text, text only, or icon only (the text stays for screen readers).
+- **Style:** background and text colors, badge or pill shape, small/medium/large, and shadow.
+- **Position on cards:** a row above the name; the top-left, top-right, bottom-left or
+  bottom-right corner of the photo; or an angled ribbon across either top corner. A corner badge
+  moves aside when a ribbon shares its corner.
+- **Position on the listing page:** above or below the name, or hidden.
+- **Link and tooltip:** an optional link (optionally in a new tab), and an optional tooltip
+  shown on hover and keyboard focus.
+- **Badges actually show now,** on cards and listing pages and through a new
+  `[cd_listing_badges]` tag. Before this phase only a hard-coded "Featured" label ever appeared.
+
+**Where badges come from** (`CD_Badges`): each badge says which ways it can reach a listing.
+- **Packages can grant it:** only such badges are listed on the package screen.
+- **Admins can tick it on a listing:** the listing's Badges box now lists only those, and
+  shows which other badges it has from elsewhere.
+- **A field decides it:** a field (any type's) plus a rule (is checked, is not empty, equals,
+  contains). E.g. a "Veteran Owned" checkbox + "is checked". There's no admin approval, as
+  agreed: the badge appears when the owner ticks the box and goes away when they untick it.
+- **Claimed:** it has no settings. It's added to every listing with an approved claim whose
+  claimant still owns it, and removed if the owner changes.
+
+`CD_Badges::sync_listing()` recomputes a listing's badges from all of these and writes them as
+its terms, which is what filters, sort options and the Spotlight read. It runs when:
+- details are saved from any form or import (a new `cd_details_saved` action)
+- the listing is saved in wp-admin
+- a package is applied or re-synced
+- a claim is approved
+- a badge's sources or rule change (every listing is re-synced then)
+
+**Built-in badges:** Featured (Phase 45), plus **New** and **Claimed**, created on every site
+with their own starting looks (star, megaphone, check).
+
+**Fixed:** hand-added badges were wiped when a package was re-applied, because
+`CD_Subscriptions::sync_listing_columns()` replaced the listing's badges with the package's.
+
+**One-time migration** (`maybe_migrate_phase47()`, flag `cd_badges_phase47_done`):
+- It creates New and Claimed and gives Featured its starting look.
+- Any badge a listing held that didn't come from its package is recorded as admin-given, so
+  nothing disappears.
+- Then every listing is synced, which also adds Claimed where it belongs.
+
+**The block editor's own badge panel is off** (the taxonomy is no longer in REST). Badges can
+only change through the sources above.
+
+**Directions**
+- A "Get Directions" button on the listing page opens Google Maps directions.
+- There's an optional "Directions" button for cards (card setting, off by default), and a
+  `[cd_listing_directions]` tag.
+- **Private addresses get none:** directions would give the location away.
+- "X km/mi away" on cards after a location search already existed.
+
+**Also added:**
+- The Listing Tag block and the Shortcode Builder offer Badges, Hours (Open now) and Get
+  Directions.
+- Front-end pages load Dashicons for badge and category icons.
+
+`CD_VERSION` 0.42.0 → 0.43.0. No table changes (badge settings are term meta, admin badges post
+meta).
+
+**Verified against the WordPress 6.8.3 (SQLite) test install, with wp-cli and in headless
+Chromium:**
+- **Parser:** the ten formats above parsed as expected (and "call for hours" didn't).
+- **Status labels,** checked at seven fixed times across a sample week: open until 5, opens at 9,
+  opens tomorrow, opens Friday (skipping a blank Thursday), open until 2 am past midnight, and
+  so on.
+- **Migration** on the test site: Veteran Owned, Featured and Featured stayed on their three
+  listings, recorded as admin badges, and New and Claimed were created.
+- **Badge sources:**
+  - Veteran Owned was set to "field: veteran_owned is checked" only. Goliad Garage (hand-given
+    before) lost it, Alamo Diner gained it when ticked, lost it when unticked, and gained it
+    again.
+  - Dune Hardware had New from an admin tick, then got Featured from the Standard package with
+    New kept, including after a package re-sync. Its `featured` column became 1.
+  - Approving a claim gave Elm Street Bakery Claimed. Changing its owner to an admin removed it,
+    and restoring the claimant brought it back.
+- **Open now:** with two listings open all day today, one closed, one Temporarily Closed and the
+  rest without hours, the filter returned exactly the two (wp-cli and `?cd_open_now=1` over
+  HTTP).
+- **Browser:**
+  - Cards showed a corner pill (Veteran Owned, with its tooltip), ribbons (Featured), a top-left
+    pill that moved aside for the ribbon (New), an inline pill (Claimed), and green/red
+    Open/Closed labels.
+  - The listing page put Veteran Owned below the name and offered Get Directions.
+  - Harbor Pizza showed the notice, "Temporarily closed" and no hours table.
+  - On the badge edit screen, changing the shape, position and text updated the preview's
+    classes and sample card, and the saved sources and rule showed.
+  - The listing edit screen's Badges box listed Featured and New (New ticked) and "Also has,
+    from its package…: Featured".
+
+`php -l` was clean on every PHP file, `node --check` on every script, and `npm run build`
+compiled.
+
+**Not verified:**
+- Saving the Badges box through the block editor's meta-box save. It posts the same form fields
+  WordPress always does, but only the rendered box was checked.
+- Real Google Maps directions opening on a phone.
+
+## Phase 48 — Structured Data and SEO Templates (done)
+
+From the agreed roadmap (see "Planned roadmap" below). New class `CD_SEO`, plus a **<Type> →
+SEO** screen under each type's menu.
+
+**Structured data (schema.org JSON-LD) on every listing page**
+- **Type:** LocalBusiness by default, Event for event types. A type can pick a more specific type
+  (Restaurant, Café, Store, Professional service, Organization / non-profit, and others), and
+  each category can override it (e.g. Food → Restaurant). A listing uses its first category
+  that sets one.
+- **Business fields:** name, URL, description (the excerpt, else the first 50 words), photos
+  (featured image plus up to four gallery photos), and the address. Also coordinates, phone,
+  email, price range ($–$$$$), and opening hours built from the Weekly Hours that `CD_Hours`
+  can read (a Temporarily Closed listing gives none). Links from the website and social fields
+  go in `sameAs`, and the company logo in `logo`.
+- **Events:** start and end date in the site's timezone, a status of scheduled and in person,
+  and a Place location. With no start date there's no Event data, since Google requires one.
+- **Ratings** (`aggregateRating`) are included only while reviews are on and the listing has
+  some.
+- **A private address** gives only the town, state and country: no street, no postal code, no
+  coordinates. That's the Phase 17 rule, applied here too.
+- It can be switched off per type. A `cd_listing_schema` filter lets a site adjust it.
+- It works with a custom listing-page template (`CD_Custom_Pages`) too, using the real listing
+  rather than the template page.
+
+**Title and description templates, per type:** listing pages, the archive, and category/tag
+pages.
+- **Variables:** `%%title%%`, `%%excerpt%%`, `%%category%%`, `%%in_category%%`, `%%city%%` (the
+  listing's city, else the site's primary city), `%%pt_single%%`, `%%pt_plural%%`,
+  `%%sitename%%`, `%%sitedesc%%`, `%%sep%%`, `%%page%%` ("Page 2 of 5" only on later pages) and
+  `%%count%%`. What empty variables leave behind (doubled spaces and separators) is tidied.
+- **A blank template changes nothing.**
+- **Without an SEO plugin,** templates set the page title and print a `<meta name="description">`.
+- **With Yoast or Rank Math active,** they go through that plugin's own title and description
+  filters (`wpseo_title`/`wpseo_metadesc`, `rank_math/frontend/*`), and this plugin prints
+  nothing itself, so there's never a second description tag. Structured data is still added: it
+  describes the business, alongside the SEO plugin's own data.
+
+`CD_VERSION` 0.43.0 → 0.44.0. No table changes (settings in the `cd_seo` option, category
+overrides in term meta).
+
+**Verified against the WordPress 6.8.3 (SQLite) test install, over HTTP:**
+- **Cactus Coffee** (in Food, set to Café in its category) output a `CafeOrCoffeeShop` with its
+  full address, coordinates, phone, `$$`, its website in `sameAs`, its photo, and
+  opening hours of Mon–Fri 07:00–15:00 and Sat 08:00–13:00, with Sunday "Closed" left out.
+- **Blue Bonnet Books,** marked private, output only its town and state: no street, no ZIP, no
+  coordinates.
+- **An event** output `Event` with its start date in the site's timezone and a Place.
+- **Templates:**
+  - The listing page title read "Cactus Coffee – Food in Goliad – Test" and its description
+    was the excerpt.
+  - The archive read "Businesses in Goliad – Test" with "Find 8 local Businesses in Goliad."
+  - The Food page read "Food in Goliad – Test" and printed no description (its template was
+    blank).
+- **SEO screen:** it loaded for Events with Event preselected and saved over a real form post.
+- **With a Yoast stand-in:**
+  - The page kept WordPress's own title and printed no description tag.
+  - The `wpseo_title` filter returned the template's title.
+
+`php -l` was clean.
+
+**Not verified:**
+- Google's Rich Results Test against these pages (this environment can't reach it). The output
+  follows schema.org's property names, and it was checked as valid JSON.
+- Real Yoast or Rank Math installs, beyond the stand-in above.
+
+## Phase 49 — Per-Type Reviews and Ratings, Recently Viewed, Report a Listing (done)
+
+From the agreed roadmap (see "Planned roadmap" below).
+
+**Reviews and star ratings are switched per type** (Settings → Reviews & Ratings)
+- **The site-wide checkbox is replaced by a table:** one row per type, with **Allow reviews**
+  and **Show star ratings**. Both are off by default: the owner wants to avoid friction from bad
+  reviews, so nothing shows for a type unless it's switched on. Star ratings need reviews on.
+- **What each switch controls:**
+  - **Reviews:** the review list and form on the listing page, the `[cd_listing_reviews]` tag,
+    and whether a review sent straight to `wp-comments-post.php` is accepted (403 when off).
+  - **Ratings:**
+    - the stars on the form (required when on, not shown when off)
+    - the stars on the listing, on cards and in reviews
+    - the Rating and Number of reviews sort options, and the Minimum rating filter
+    - `aggregateRating` in the structured data
+
+  So a type can take written reviews without stars.
+- **API:** `CD_Reviews::reviews_on( $type )` and `ratings_on( $type )`. `enabled()` with no type
+  now means "any type has ratings on" (for settings offered site-wide).
+- **Migration:** a site that had the old site-wide switch on gets both switches on for every
+  type, once. A site that had it off (every site so far) stays off everywhere.
+
+**Recently Viewed block, `[cd_recently_viewed]`**
+- **Settings:** a heading, the type (or all types), how many, and the Spotlight's layout,
+  carousel and card settings. It has a block, a Divi module and a Shortcode Builder entry.
+- **History lives only in the visitor's browser** (localStorage, the last 20). Each listing page
+  adds itself; the page tells the script which listing it is through a small `wp_footer` line,
+  which works with custom listing-page templates too.
+- **How it draws:** the block prints a hidden shell. The script asks a new public REST route,
+  `city-directory/v1/recent`, to render those cards (published listings only, at most 30 IDs,
+  in the visitor's order), leaving out the listing being viewed. The block appears only when
+  there's something to show.
+- There's no editor preview, since what shows depends on each visitor.
+
+**Report this listing** (`CD_Reports`, new `wp_cd_reports` table, `CD_DB_VERSION` 21 → 22)
+- **The form:** a folded "Report this listing" link on listing pages (and a
+  `[cd_listing_report]` tag).
+  - **Reasons:** wrong details, permanently closed, duplicate, spam or scam, offensive, or
+    something else. "Something else" needs details.
+  - Name and email are asked only when logged out. The listing's own owner doesn't see it.
+- **Protections,** the same as the contact form: nonce, honeypot, reCAPTCHA when configured, 5
+  reports an hour per visitor, and one open report per person per listing.
+- **Listings → Reports:**
+  - New/Resolved/Dismissed/All tabs, a count bubble for new reports, and Resolve, Dismiss,
+    Reopen and Delete (nonce-checked).
+  - Each new report is emailed to the admin address.
+  - A listing deleted for good takes its reports with it.
+- **It can be switched off** in Settings → Listing Claims ("Report This Listing", on by default).
+
+**Also fixed:** the Recently Viewed script found that with plain permalinks the REST base
+already has a query string (`?rest_route=…`). Its URL is now built with `&` when needed.
+
+`CD_VERSION` 0.44.0 → 0.45.0.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install, over HTTP and in headless
+Chromium:**
+- **Database:** the upgrade created `wp_cd_reports`, and `cd_db_version` became 22.
+- **Reviews and ratings over real HTTP:**
+  - With Businesses on for both and Events on for reviews only: the business page showed the
+    star field, reviews and the rating summary, and the event page showed reviews without stars.
+  - A 4-star business review was saved with its rating. A business review without stars was
+    refused (400). An event review without stars was accepted and stored with no rating.
+  - With Events switched off, an event review was refused (403).
+  - "Highest Rated" was offered for Businesses only.
+
+  WordPress's own flood control (one IP, several posts) had to be switched off for the test run.
+- **Recently Viewed, in the browser:**
+  - The block stayed hidden before any views.
+  - After four listing pages, history held them newest first, and the block showed the last
+    three (Frontier Feed, Cactus Coffee, Dune Hardware).
+- **Reports, in the browser:**
+  - A "permanently closed" report with details was saved and showed the thank-you.
+  - The same person reporting again got a 400 with "You've already reported this listing".
+- **Admin:**
+  - Reports showed the report with its reason and a count bubble of 1.
+  - Resolve moved it to resolved (count 0), and a forged nonce got a 403.
+  - Settings showed the per-type table and the new toggle without errors.
+
+`php -l` was clean on every PHP file, `node --check` on every script, and `npm run build`
+compiled.
+
+**Not verified:**
+- The report email being received (the standing mail-transport gap); the call site was checked
+  only by reading the code.
+- reCAPTCHA on the report form (no keys here).
+
+## Phase 50 — Field Options, Show-If Fields, Editable Emails, Privacy Tools (done)
+
+From the agreed roadmap (see "Planned roadmap" below).
+
+**More options on every field** (the type's Custom Fields editor, each field's new "More options").
+They're stored in one new JSON `settings` column on the custom fields table
+(`CD_DB::ensure_field_settings_column()`, `CD_DB_VERSION` 22 → 23) and read with
+`CD_Custom_Fields::setting()`.
+- **Where the value shows:** on the listing page (on by default), on cards, and in the map pop-up.
+  - Cards list the chosen fields with their icon, or label. Links such as phone numbers stay
+    clickable over the card's link.
+  - The pop-up gets them as plain text (they travel in the map's JSON).
+  - Hiding one from the listing page also hides it from `[cd_listing_fields]`.
+- **Placeholder, default value and required message:**
+  - The default only pre-fills a brand-new listing, never an existing one left blank.
+  - The required message replaces the label in the "please fill in" error.
+- **Admin only:** the field never appears on the front-end add or edit forms, and a front-end
+  save never changes it. This is the Phase 17 Private Address safeguard reused: only the admin
+  form sends a `cd_admin_fields_present` marker, and without it `sanitize_submitted()` skips
+  admin-only fields, since an unticked checkbox sends nothing and would otherwise wipe the
+  admin's value.
+- **Icon:** a Dashicon (the shared picker) shown with the value on the listing page and on cards.
+- **Validation:**
+  - Text, phone, URL and email fields can require a pattern (e.g. `\d{5}` for a ZIP) with its
+    own message. It's checked in the browser (`pattern`) and on the server
+    (`CD_Custom_Fields::invalid_values()`).
+  - Date fields can have an earliest and a latest date.
+  - Only valid regular expressions are saved.
+  - The server check runs before anything is saved. In the submission form that's before the
+    listing is created, and in the edit form before its title is changed.
+- **Show only when another field meets a rule** (is checked, is not checked, equals, is filled
+  in). For example, "Veteran branch" shows only when "Veteran Owned" is ticked.
+  - The form shows and hides the row as the other field changes
+    (`city-directory-listing-form.js`). A hidden row drops its `required` so the browser doesn't
+    block the form.
+  - The server doesn't require a hidden field, and the listing page, cards and pop-up don't show
+    one.
+  - It combines with the Phase 39 package rules: a field shows only when its package includes it
+    and its condition holds. A separate class is used so the two rules don't overwrite each
+    other's `hidden`.
+
+**Emails** (`CD_Emails`, a new **Listings → Emails** screen)
+- **Format:** **Plain** (the default, and how every email looked before) or **Branded**. Branded
+  is the same text, made safe and linked, in a simple HTML frame with the site's logo (or the
+  theme's logo, or the site name) on the brand color, plus a footer.
+- **Wording:** each of the 14 emails the plugin sends can have its own subject and/or body, using
+  `[#tags#]` (listing title and link, edit link, type, details, recipient's name, reason,
+  confirmation link, and so on; each email lists its own). A blank box keeps the built-in
+  wording, which stays in the code and translatable.
+- **One sender:** every email now goes through `CD_Emails::mail()`, so the format applies to all
+  of them: notifications, the account and claim confirmations, and the contact form (whose
+  visitor message isn't editable but follows the format). Everything still goes out through
+  `wp_mail()`, so Postmark delivers it.
+
+**Personal data** (`CD_Privacy`, through WordPress's Tools → Export/Erase Personal Data)
+- **Export:** the person's listings (every filled field), their claims and their reports.
+  Reviews are comments, which WordPress exports itself.
+- **Erase:**
+  - It deletes their reports, their email-confirmation tokens and any claim not yet approved.
+  - An approved claim is anonymized instead (name, email, phone and note blanked), so the
+    listing stays Claimed.
+  - Their listings are kept and reported as retained, with a message saying why: a listing is a
+    public business record, and erasing a person shouldn't silently take a business off the
+    directory.
+- **Privacy policy text:** suggested text is added to WordPress's privacy policy guide, covering
+  listings, claims, reports, the contact form, and Recently Viewed staying in the browser.
+
+`CD_VERSION` 0.45.0 → 0.46.0.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install, over HTTP and in headless
+Chromium:**
+- **Database:** the upgrade added the `settings` column.
+- **Test fields:**
+  - Phone: on cards, phone icon, placeholder, pattern with a message.
+  - Veteran branch: required, shown only when Veteran Owned is ticked, custom required message.
+  - Internal notes: admin only, not on the page.
+  - Average price: pop-up only, default 12.
+- **Display:**
+  - Cards showed the phone with its icon.
+  - The Map block's JSON carried "Average price: 9" for Cactus Coffee.
+  - The listing page showed the phone with its icon and hid the internal notes and average
+    price.
+- **Submission form, in the browser:**
+  - No Internal notes field. The phone had its placeholder, pattern and message. Average price
+    started at 12.
+  - Veteran branch was hidden and not required until Veteran Owned was ticked, then shown and
+    required, then hidden again when unticked.
+- **Server checks,** with the browser's own checks switched off:
+  - A bad phone got a 400 with "Please use the format 361-555-0100."
+  - Veteran Owned ticked with no branch got a 400 with the custom message.
+  - Unticked with a good phone, the listing was created, with the default average price and no
+    internal notes.
+- **Front-end edit:** the owner's edit form had no Internal notes field and no admin marker.
+  Saving it changed the phone and kept the admin's "Verified by phone". The admin screen showed
+  the field and the marker.
+- **Field editor:** setting a placeholder, "on cards" and an icon (through the picker's search)
+  for Average price saved them, and the other fields' settings were unchanged.
+- **Emails,** captured by a test-only `pre_wp_mail` logger (no mail transport here):
+  - The report email in Plain matched the built-in wording.
+  - With Branded and a custom subject and body, the subject read "Report on Dune Hardware", the
+    body had its tags filled and links made clickable, the email was HTML with the footer, and
+    it was checked in a screenshot.
+  - The Emails screen showed all 14 emails and saved a custom subject, ignoring an unknown key.
+- **Privacy:**
+  - Both exporters and the eraser were registered.
+  - The owner's export listed their listing with 7 fields and their claim.
+  - A visitor's reports were exported and then erased.
+  - Erasing the owner kept their listing, reported it as retained with the message, and
+    anonymized their approved claim, and the listing kept its Claimed badge.
+
+`php -l` was clean on every PHP file, `node --check` on every script, and `npm run build`
+compiled.
+
+**Not verified:**
+- A Branded email as rendered by real mail clients (Gmail, Outlook). The layout uses
+  table-based, inline-styled HTML for that reason, but only a browser screenshot was checked.
+- Real delivery (the standing mail gap).
+
+## Phase 51 — Listing Page Extras, Owner Delete, Settings Import/Export, Field History, Redirects (done)
+
+From the agreed roadmap (see "Planned roadmap" below). This completes Phases 45–51.
+
+**Listing page extras** (`CD_Listing_Page`, new; per-type settings in the option
+`cd_listing_page`, edited in a new **Listing pages** section of each type's Sorting & Layout
+screen)
+- **Photos:** either the main photo plus a grid of thumbnails (as before) or a **slider** of every
+  photo, main photo first.
+  - The slider reuses the Phase 45 carousel (arrows, dots, swipe), so no new script was needed.
+  - Autoplay is set in seconds (0 = off). It pauses on hover or touch and never runs for visitors
+    who ask for reduced motion.
+  - **Captions** (the Media Library caption) can show under each photo in either style.
+  - Clicking a photo still opens the lightbox.
+- **Default image per type:** used on cards, in map pop-ups (`CD_Listing_Page::thumbnail_url()`,
+  used by `CD_Listing_Card` and `CD_Search`), on the listing page and by `[cd_listing_image]`,
+  for listings without a main photo of their own. It is deliberately left out of the listing's
+  structured data, since it isn't a photo of that business.
+- **Next / previous listing** links, by date added, within the same type. They can be switched on
+  for the built-in listing page. On a custom detail page, `[cd_listing_next_prev]` or the Listing
+  Data block can limit them to the same category.
+- **Features list** (`[cd_listing_features]`, and "Features" in the Listing Data block): the
+  listing's ticked checkbox fields (each with its Phase 50 icon, or a tick) and/or its tags,
+  optionally limited to certain fields.
+- **Show If** (`[cd_listing_if field="…" rule="…" value="…"]…[/cd_listing_if]`, and a new **CD:
+  Show If** block that wraps other blocks): content shows only when a field meets a rule.
+  - Rules: is checked, is not checked, is not empty, is empty, equals, contains.
+  - Besides any field, two special names work: `badge` (the listing's badge slugs, e.g. "contains
+    veteran-owned") and `image` (has a main photo).
+  - It uses the same rule check as field-condition badges (`CD_Badges::rule_matches()`).
+- **Photos** (`[cd_listing_gallery]`) is also a new Listing Data option, following the type's
+  photo settings.
+- The Shortcode Builder lists Photos, Next / Previous and Features. `[cd_listing_if]` wraps other
+  content, which the builder doesn't generate, so it's typed by hand or added as the block.
+
+**Owners can delete their own listings** (`CD_Listing_Editor`, and a new Settings → **Listing
+Owners** section)
+- **"Owners Can Delete Listings"** is off by default. Admins can always delete.
+- When it's on, My Listings and the front-end edit form get a **Delete Listing** button.
+  - It asks the owner to confirm. The message says when a paid subscription will be canceled.
+  - It then cancels any live Stripe subscription first. If Stripe refuses, nothing is deleted and
+    the owner sees why.
+  - Then it moves the listing to the **trash**, so an admin can still restore it, and emails the
+    admin (`listing_deleted`, with a link to the trash).
+  - The owner lands back on My Listings with "Your listing was deleted."
+- **Fix:** a canceled subscription used to set its listing back to Draft, which would have pulled
+  a deleted listing out of the trash when Stripe's webhook confirmed the cancel. A trashed
+  listing is now left alone (`CD_Subscriptions::apply_publish_state()`).
+
+**Admin email when an owner edits a live listing** (`CD_Notifications::listing_edited()`)
+- It lists what changed (Name, Description, and each changed field, from the field history below)
+  with links to the listing and its edit screen.
+- It uses the Phase 50 editable email `listing_edited`, which now also offers `[#details#]`.
+- Two settings control it: **"Email Me When Owners Edit"** (on by default) under Listing Owners,
+  and the existing "Admin notifications" switch.
+- Admins' own edits never send it.
+
+**Field history** (`CD_Field_History`, new)
+- WordPress keeps revisions of titles and text, but a listing's address and custom fields live in
+  its type's details table. So each save that changes them now records the old and new value, who
+  made the change, and when. The record is kept in the listing's post meta `_cd_field_history`,
+  last 25 saves.
+- `CD_DB::save_details()` now passes the row as it was before to its `cd_details_saved` action,
+  so every save path is covered: forms, admin screen, CSV import, Google import.
+- A listing's very first save isn't counted as a change. An all-blank Weekly Hours isn't counted
+  as a change from empty.
+- The listing's edit screen has a **Field history** box (admins only) showing each save, newest
+  first, with old → new values. **Restore** puts that save's earlier values back. The restore is
+  itself recorded, so it can be undone the same way.
+
+**Settings, categories and badges export/import** (`CD_Site_Setup`, new, on Listings → Import /
+Export)
+- It downloads a JSON file, for setting up the next city's site like this one. The same file
+  imports back in.
+- **What it carries is an allow-list, both ways.** A setting not on the list is never written out
+  and never read back in, so a hand-edited file can't set anything else.
+  - **Included:** the plugin's general settings, sort options, archive and listing-page layout,
+    SEO templates, reviews switches, email wording and format, badges with their styles and
+    rules, and categories and tags with their icons, colors and schema types.
+  - **Never included:**
+    - API keys, Stripe keys, reCAPTCHA and Facebook credentials, and the update token.
+    - The service area, the brand color and email logo, and the admin email address.
+    - The terms page and the Stripe test/live mode.
+    - Images, which are attachments on the old site.
+- **Settings never changed** export their registered defaults, so the file describes the whole
+  setup, not just what was touched.
+- **Badges** travel by slug, and the built-in Featured, New and Claimed by role. A sort option
+  that sorts by a badge is written as that badge's slug and turned back into the new site's own
+  badge on import. After a badge import, field-condition badges are re-applied to existing
+  listings.
+- **Categories and tags** are matched by slug: missing ones are added, existing ones updated,
+  parents kept, and nothing is deleted. Types the site doesn't have are skipped and named in the
+  result.
+
+**Redirects when an address changes** (`CD_Redirects`, new)
+- **A listing's own address:** nothing was needed. WordPress already remembers old slugs for
+  every post type and redirects them.
+- **A type's address** (its slug, e.g. `/businesses/` becoming `/local-businesses/`): WordPress
+  has no memory of this, so every listing, category and tag address of the type broke.
+  - Old slugs are now kept in `cd_old_type_slugs`. A request that would 404 under one is sent,
+    with a 301, to the same path under the current slug, including `-category/` and `-tag/`
+    pages and the query string.
+  - Reusing an old slug takes it off the list.
+  - Changing a slug also schedules one more rewrite flush on the next request. The flush in the
+    save request itself still had the old archive rule registered, so the old archive address
+    kept serving the listings instead of redirecting. This was a pre-existing issue.
+
+`CD_VERSION` 0.46.0 → 0.47.0. No database table changes, so `CD_DB_VERSION` stays 23.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install, over HTTP and in headless
+Chromium:**
+- **Photos:**
+  - The grid markup was unchanged from before.
+  - With Slider, 5-second autoplay and captions, Harbor Pizza's page showed one slider of 3
+    photos (main photo first), no separate main image, 3 dots and the caption "Front counter".
+  - Next scrolled exactly one slide, and clicking a slide opened the lightbox.
+  - There was no sideways scroll at phone width.
+- **Default image:** for a listing without a photo, the card data, the search results
+  (`CD_Search`) and the listing page all used the type's default image. Listings with their own
+  photo kept it.
+- **Next / previous:** the right neighbours by date. The global post was left as it was. The
+  same-category option returned nothing for a listing alone in its category.
+- **Features, Show If:**
+  - Features showed Veteran Owned and two tags as links. Each option narrowed the list.
+  - Show If gave the right result for checked, not checked, badge contains, image, city equals
+    and phone empty.
+  - The Show If block rendered its inner blocks only when the rule held.
+  - In the real block editor, both the Show If block (with an inner paragraph) and the Features
+    option inserted and serialized without errors, and the block showed its condition.
+- **Owner flow**, as a logged-in Subscriber owner in the browser:
+  - My Listings and the edit form showed Delete Listing.
+  - Saving an edit to a live listing emailed the admin "Changed: Name, Phone".
+  - Dismissing the confirm did nothing. Accepting it trashed the listing, emailed the admin with
+    the trash link, and returned to My Listings with the notice.
+  - With the setting off, the owner couldn't delete (no button, `can_delete()` false), and
+    couldn't delete someone else's listing with it on. An admin always could.
+  - Emails were captured by a test-only `pre_wp_mail` logger.
+- **Field history:** the owner's save recorded the phone change. The edit screen's box showed it,
+  and Restore put the old value back and added a new entry.
+- **Redirects** (pretty permalinks, slug changed through the real type form, twice):
+  - `/businesses/`, `/businesses/harbor-pizza/`, `/businesses-category/food/` and
+    `/businesses-tag/wifi/` all got a 301 to the new slug. The old archive now redirects too.
+  - Unknown paths still 404.
+  - A listing whose own slug had also changed reached its new address in two hops (ours, then
+    WordPress's).
+  - Setting the slug back to `businesses` removed it from the list.
+- **Settings file:**
+  - It downloaded as JSON, with 22 site settings, and without the planted Maps key, Stripe key,
+    city, brand color, email logo or default image.
+  - Sort keys were written as `badge-ref:slug:veteran-owned` and `badge-ref:builtin:featured`.
+    After deleting and recreating the Veteran Owned badge (a new ID), importing the file pointed
+    the sort option at the new ID.
+  - A crafted file couldn't set the Maps key, add an unknown option, or add categories to a type
+    the site lacks (which was skipped and named).
+  - Deleted categories and badges came back, with the badge's rule, and Alamo Diner got its
+    Veteran Owned badge back.
+  - A file that isn't an export was refused.
+
+`php -l` was clean on every PHP file, `node --check` on the changed script, and `npm run build`
+compiled (including the new Show If block).
+
+**Not verified:**
+- Canceling a real Stripe subscription on delete (no Stripe keys here). The cancel uses the
+  existing `CD_Subscriptions::cancel()`, and a failure stops the delete.
+- A settings import into a genuinely separate second site. The round trip was run on the same
+  install, after deleting and changing things to stand in for a fresh one.
+- Real delivery of the two new emails (the standing mail gap).
+
+## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
+
+Goal: match GeoDirectory's block settings and listing features as closely as its code shows,
+leaving out what doesn't fit a single-city directory. GeoDirectory 2.8.185's public source
+(`AyeCode/geodirectory` on GitHub, GPLv3) was read as a **reference only**. Every feature here is
+written fresh for this plugin's own structure (per-type details tables, packages, Divi modules), not
+copied. Each phase gets its own write-up below when it ships.
+
+**Phase 45 — Listings block settings and a per-type Sorting screen** — *done, see Phase 45 above (the results bar became a setting rather than its own block, and the carousel is the plugin's own rather than Swiper).*
+- **A Sorting screen for each type**, replacing the four hard-coded sort choices:
+  - Built-in options are date added, date updated, title, rating (only when reviews are on for the
+    type), random, distance (nearest or farthest, after a "near me" search), and next event date
+    for Events. Any badge can be an option ("Featured first", "Veteran Owned first"), and so can a
+    sortable custom field (number, price, date).
+  - You drag options into order, rename them, turn them on or off, and mark one as the default.
+  - An option can have tie-breakers, e.g. "Featured first → then Newest".
+  - The visitor Sort dropdown, archive and category pages, Listings blocks, Divi modules and the
+    Shortcode Builder all read from this list.
+  - Existing sites start with "Featured first → then Newest", which is how they behave today.
+    Events default to next event date, soonest first.
+- **"Boost to Top" is removed from badges**, along with the hidden featured-first rule in search.
+  Badges become sort options instead.
+- **Listings block, Content settings:**
+  - One type per block.
+  - Categories picked from a checklist (several allowed), and tags.
+  - Sort, chosen from the type's list or "type default".
+  - How many to show, and pagination on or off.
+  - Filters: badge, with photos only, minimum rating (only when reviews are on), and specific
+    listings by ID.
+  - "Use the type or category of the page it's on", "Hide if empty", and a "View all" link.
+- **Listings block, Style settings:**
+  - Layout: List, Grid with 1–5 columns (with tablet and phone drop-offs), or Carousel.
+  - Carousel options: autoplay, speed, arrows, dots, and slides visible.
+  - Card options: image shape, description length, a "Read more" link, and which parts show.
+  - Column and row gaps, card border and shadow.
+  - "Let visitors switch view", off by default on blocks.
+- **A results-bar block** for archive and search pages: the sort dropdown, layout buttons (with a
+  "Hide layouts" setting) and "Showing 1–20 of 84". Pagination can go at the top, the bottom or
+  both. The default layout is set per type, and a visitor's choice is still remembered in their
+  browser.
+- **The same settings in the Divi Listings module and the Shortcode Builder.** Existing shortcodes
+  and blocks with none of the new settings render exactly as before.
+- **Featured Spotlight:**
+  - Its settings pick which badge(s) it shows, defaulting to Featured.
+  - It gets the Style settings, including the carousel.
+  - It gets a **reshuffle interval** you set: hourly, every few hours, daily at a chosen time, or
+    weekly. The order stays the same for every visitor until the next reshuffle, so paid spots
+    rotate fairly.
+- **A GPL license line** in the plugin header.
+
+**Phase 46 — Map block, Categories block, Tags block, map and search settings** — *done, see Phase 46 above.*
+- **A standalone Map block:**
+  - Pick one or more types, and visitors can switch each type on or off on the map.
+  - Category filter on the map itself.
+  - Height, starting zoom, sticky map, scroll-wheel zoom, clustering on or off.
+  - A "Show on map" link on cards that opens that listing's marker.
+- **Categories can have an icon, a color and an image**, used as their own map markers and on
+  cards.
+- **A Categories block** (grid or list, with icons, images and counts) and **a Tags block**.
+- **Map settings:** default marker icon, map language, and loading the map only when it's
+  scrolled into view.
+- **Search form options:** hide the keyword box or the "near" box, custom placeholder text, a
+  default search radius, and miles or kilometres.
+
+**Phase 47 — Hours, Open now, badges, directions** — *done, see Phase 47 above.*
+- **"Open now / Closed now" and today's hours** on cards and listing pages, using the site's
+  timezone. An "Open now" search filter.
+- **Temporarily Closed** hides the hours and shows a notice.
+- **Badges get full styling:**
+  - Text and/or icon (using the Phase 29 icon picker), colors, badge or pill shape, and size.
+  - Shadow, and position on the card and on the listing page (corners, angled ribbons, or in a
+    row under the title).
+  - An optional link or tooltip, and a live preview on the badge's edit screen.
+- **Built-in badges:** Featured, New and **Claimed**.
+  - Claimed is added when a claim is approved and removed if the owner is taken off.
+  - All three can be restyled like any other badge.
+- **Three badge sources**, and each badge can be limited to some of them:
+  - **package**
+  - **admin** (per listing)
+  - **field condition**, e.g. a "Veteran Owned" checkbox field; the rule can be is checked,
+    equals, is not empty or contains.
+
+  There's no admin approval: a field-condition badge shows as soon as the owner ticks the box, and
+  goes away if they untick it. **No other automatic badges** (nothing like "added in the last 30
+  days").
+- **Fix:** badges added by hand are no longer wiped when the package is re-applied.
+- **Badges actually show** on cards and listing pages. Today only a hard-coded "Featured" label
+  does.
+- **Get Directions** button and **distance from you** on cards.
+
+**Phase 48 — Structured data and SEO** — *done, see Phase 48 above.*
+- **schema.org LocalBusiness data** on listing pages: name, address, coordinates, phone, hours,
+  price range and photos. Ratings are included only when reviews are on.
+- **SEO title and description templates** per type and category page, e.g.
+  `%%category%% in %%city%% | %%sitename%%`. They work alongside Yoast or Rank Math.
+
+**Phase 49 — Reviews switches, recently viewed, report a listing** — *done, see Phase 49 above.*
+- **Reviews and star ratings get separate on/off switches per type**, both off by default. The
+  owner wants to avoid friction from bad reviews, so nothing shows unless it's switched on for a
+  type.
+- **A Recently Viewed block.**
+- **Report this listing:** reasons, an admin "Reported" list, and an email to the admin.
+
+**Phase 50 — Field options, conditional fields, emails, privacy** — *done, see Phase 50 above.*
+- **Choose where each field shows:** card, map pop-up, or listing page only.
+- **More options on each field:**
+  - Placeholder text, a default value, and a custom "required" message.
+  - **Admin-only fields**, protected with the same safeguard the Phase 17 Private Address checkbox
+    uses.
+  - An icon per field.
+  - Validation (e.g. a 5-digit ZIP), and date range limits.
+- **Conditional fields**, e.g. show "End time" only if "Multi-day" is checked. These combine with
+  the Phase 39 fields-per-package rules.
+- **Editable email text** with tags like `[#listing_title#]`, and a **Plain / Branded** setting
+  (logo and brand color), defaulting to Plain.
+- **Privacy export and erase** through WordPress's built-in tools.
+
+**Phase 51 — Listing page extras and admin conveniences** — *done, see Phase 51 above (the Show If block wraps other blocks, and "delete" moves a listing to the trash so an admin can restore it).*
+- **Listing page blocks:** next and previous listing links, a features list (tags or checkbox
+  fields shown as icons), and show-if-field content.
+- **Photo slider options:** slider or grid, autoplay, captions.
+- **Owners can delete their own listings**, as a setting (admins can always delete).
+  - It asks the owner to confirm, cancels any active Stripe subscription first, and emails the
+    admin.
+- **A default image per type** for listings without a photo.
+- **An admin email when an owner edits a live listing.**
+- **Import and export of categories and settings**, never including API keys, Stripe keys or the
+  update token.
+- **Custom-field revision history** (a small history store, since details live in per-type tables
+  rather than postmeta).
+- **Redirects when a listing's web address changes**, added on top of WordPress's own
+  guess-the-moved-post redirect.
+
+**Considered and left out:**
+- **Favorites.** The owner doesn't want the extra user features.
+- **Automatic rule-based badges** other than Claimed.
+- **Listing limits per user.** There's no limit, which is what the owner wants.
+- **Admin approval for field-condition badges.**
+- **The OpenStreetMap fallback.** Real sites will have a Google key.
+- **Review-only extras**, held until reviews are actually switched on for a type: a Recent Reviews
+  block, rating star styles, and one review per user.
+- **Posting while logged out**, which contradicts Phase 7.
+- **GeoDirectory's setup wizard, sample data and maintenance tools.**
+- **Location-based permalinks and multi-city settings** (out of scope).
+- **Classifieds statuses, "Big Data" mode, an API-key REST API, Elementor/Bricks support, and a
+  details-tab builder.**
+
 ## Not yet built (later phases)
 
 **Franchise mode — explicitly ruled out, not deferred.** GeoDirectory's own Franchise add-on
@@ -3266,13 +4286,41 @@ the owner before any of it was built:
 
 ## Shortcodes
 
-- `[cd_listings]` — map + grid of listings, reads `cd_keyword`/`cd_category`/`cd_lat`/`cd_lng`/`cd_radius` from the query string.
-- `[cd_search_form]` — the search form that drives the above (keyword, category, location autocomplete, "Use My Location", radius).
+- `[cd_listings]` — listings as a grid, list or carousel with an optional map. It reads
+  `cd_keyword`/`cd_category`/`cd_lat`/`cd_lng`/`cd_radius`/`cd_orderby` from the query string.
+  Settings (Phase 45; see `CD_Listing_Display::schema()`):
+  - Content: `post_type`, `use_current`, `categories`, `tags`, `badges`, `ids`, `with_photos`,
+    `min_rating`, `sort`, `count`, `pagination`, `pagination_position`, `hide_empty`, `view_all`,
+    `view_all_text`
+  - Results bar: `results_bar`, `results_count`, `results_sort`, `view_switch`, `switch_layouts`
+  - Layout: `layout` (grid/list/carousel), `columns`, `columns_tablet`, `columns_mobile`, `gap`,
+    `row_gap`
+  - Carousel: `autoplay`, `autoplay_speed`, `arrows`, `dots`
+  - Cards: `image_ratio`, `show_image`, `show_badges`, `show_rating`, `show_address`,
+    `show_distance`, `show_excerpt`, `excerpt_length`, `read_more`, `read_more_text`,
+    `card_border`, `card_shadow`
+  - Map: `show_map`, `map_height`
+
+  The older `category` and `orderby` still work.
+- `[cd_search_form]` — the search form that drives the above (keyword, category, location
+  autocomplete, "Use My Location", radius, sort). Settings (Phase 46): `post_type`,
+  `show_keyword`, `keyword_placeholder`, `show_category`, `show_fields`, `show_near`,
+  `near_placeholder`, `show_radius`, `radius`, `show_my_location`, `show_sort`, `button_text`.
+- `[cd_map]` — a map of one or more types (Phase 46): `post_types`, `categories`,
+  `type_toggles`, `category_filter`, `follow_search`, `limit`, `height`, `zoom`, `sticky`,
+  `scrollwheel`, `cluster`.
+- `[cd_categories]` — a type's categories with icons, colors and images (Phase 46): `post_type`,
+  `top_level`, `hide_empty`, `orderby`, `limit`, `layout`, `columns`, `show_icon`, `show_image`,
+  `show_count`, `show_description`.
+- `[cd_tags]` — a type's tags (Phase 46): `post_type`, `orderby`, `limit`, `hide_empty`,
+  `style` (pills/list/cloud), `show_count`.
 - `[cd_submit_listing]` — front-end listing submission form.
 - `[cd_login]` — a branded front-end login form (Phase 18), an alternative to `wp-login.php` for
   visitors — not a replacement; the native login screen still works unchanged.
-- `[cd_featured_spotlight badge="" count="6" post_type=""]` — a rotating showcase of listings
-  currently holding a "boost to top" badge (Phase 19).
+- `[cd_featured_spotlight]` — a showcase of listings holding chosen badges (Phase 19; the
+  Featured badge when none are chosen), reshuffled on a schedule. Settings: `badges`, `count`,
+  `post_type`, `reshuffle` (hourly/3h/6h/12h/daily/weekly), `reshuffle_time`, `reshuffle_day`,
+  plus the layout, carousel and card settings above. The older `badge` still works.
 
 Both the archive/search page and the single-listing page also work as real URLs
 (`/listings/`, `/listings/{slug}/`, `/listing-category/{slug}/`) without needing the shortcodes —

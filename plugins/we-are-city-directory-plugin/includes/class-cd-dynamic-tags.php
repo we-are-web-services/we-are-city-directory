@@ -30,6 +30,10 @@ class CD_Dynamic_Tags {
 		add_shortcode( 'cd_listing_contact', array( __CLASS__, 'tag_contact' ) );
 		add_shortcode( 'cd_listing_event_details', array( __CLASS__, 'tag_event_details' ) );
 		add_shortcode( 'cd_listing_linked', array( __CLASS__, 'tag_linked' ) );
+		add_shortcode( 'cd_listing_badges', array( __CLASS__, 'tag_badges' ) );
+		add_shortcode( 'cd_listing_hours', array( __CLASS__, 'tag_hours' ) );
+		add_shortcode( 'cd_listing_directions', array( __CLASS__, 'tag_directions' ) );
+		add_shortcode( 'cd_listing_report', array( __CLASS__, 'tag_report' ) );
 	}
 
 	public static function set_current_listing( $post ) {
@@ -52,6 +56,59 @@ class CD_Dynamic_Tags {
 		return null;
 	}
 
+	/** The listing's badges, as styled on each badge (Phase 47). */
+	public static function tag_badges() {
+		$listing = self::current_listing();
+		if ( ! $listing ) {
+			return '';
+		}
+		$html = '';
+		foreach ( CD_Badges::for_listing( $listing->ID ) as $term ) {
+			$html .= CD_Badge_Display::badge_html( $term, 'page' );
+		}
+		return $html ? '<div class="cd-listing-badges">' . $html . '</div>' : '';
+	}
+
+	/** "Open now / Closed now" plus the week's hours, or the Temporarily Closed notice (Phase 47). */
+	public static function tag_hours() {
+		$listing = self::current_listing();
+		if ( ! $listing ) {
+			return '';
+		}
+		$details = CD_DB::get_details( $listing->ID, $listing->post_type );
+		$status  = CD_Hours::status( $details, $listing->post_type );
+		$html    = $status ? '<p class="cd-hours-status cd-hours-' . esc_attr( str_replace( '_', '-', $status['state'] ) ) . '">' . esc_html( $status['label'] ) . '</p>' : '';
+		$key     = CD_Hours::hours_field_key( $listing->post_type );
+		if ( $key && ! CD_Hours::is_temporarily_closed( $details ) ) {
+			foreach ( CD_Custom_Fields::for_type( $listing->post_type ) as $field ) {
+				if ( $field['field_key'] === $key ) {
+					$html .= CD_Custom_Fields::display_value( $field, $details[ $key ] ?? '' );
+				}
+			}
+		}
+		return $html;
+	}
+
+	/** A "Get Directions" link; nothing for a private address (Phase 47). */
+	public static function tag_directions() {
+		$listing = self::current_listing();
+		if ( ! $listing ) {
+			return '';
+		}
+		$details = CD_DB::get_details( $listing->ID, $listing->post_type );
+		if ( CD_DB::is_private_address( $details ) ) {
+			return '';
+		}
+		$url = CD_Listing_Card::directions_url( $details['lat'] ?? null, $details['lng'] ?? null );
+		return $url ? '<p class="cd-get-directions"><a class="cd-button" href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html__( 'Get Directions', 'city-directory' ) . '</a></p>' : '';
+	}
+
+	/** "Report this listing" (Phase 49). */
+	public static function tag_report() {
+		$listing = self::current_listing();
+		return $listing ? CD_Reports::render_box( $listing ) : '';
+	}
+
 	public static function tag_title() {
 		$listing = self::current_listing();
 		return $listing ? esc_html( get_the_title( $listing ) ) : '';
@@ -64,11 +121,11 @@ class CD_Dynamic_Tags {
 
 	public static function tag_image( $atts ) {
 		$listing = self::current_listing();
-		if ( ! $listing || ! has_post_thumbnail( $listing ) ) {
+		if ( ! $listing ) {
 			return '';
 		}
 		$atts = shortcode_atts( array( 'size' => 'large' ), (array) $atts );
-		return get_the_post_thumbnail( $listing, $atts['size'] );
+		return CD_Listing_Page::main_image_html( $listing, $atts['size'] ); // Falls back to the type's default image (Phase 51).
 	}
 
 	public static function tag_address() {
@@ -132,7 +189,7 @@ class CD_Dynamic_Tags {
 
 	public static function tag_rating() {
 		$listing = self::current_listing();
-		if ( ! $listing || ! CD_Reviews::enabled() ) {
+		if ( ! $listing || ! CD_Reviews::ratings_on( $listing->post_type ) ) {
 			return '';
 		}
 		$details = CD_DB::get_details( $listing->ID, $listing->post_type );
@@ -147,7 +204,7 @@ class CD_Dynamic_Tags {
 	 */
 	public static function tag_reviews() {
 		$listing = self::current_listing();
-		if ( ! $listing || ! CD_Reviews::enabled() ) {
+		if ( ! $listing || ! CD_Reviews::reviews_on( $listing->post_type ) ) {
 			return '';
 		}
 

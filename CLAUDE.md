@@ -76,6 +76,10 @@ deleting it, matching the convention already used throughout.
 - Block editor source: `plugins/we-are-city-directory-plugin/src/blocks/*`, compiled via `@wordpress/scripts`
   to `build/`. `CD_Blocks` registers whatever it finds in `build/` and no-ops gracefully if the
   build hasn't been run yet — block work requires a separate `npm run build` in that subfolder.
+- Every listings display (`[cd_listings]`, `[cd_featured_spotlight]`, their blocks, Divi modules,
+  the Shortcode Builder and archive pages) reads one settings list, `CD_Listing_Display::schema()`
+  (Phase 45) — add a display setting there, not in one of those places. Sorting comes from each
+  type's Sorting & Layout screen (`CD_Sorting`), never from hard-coded ORDER BY clauses.
 - Bump `CD_VERSION`/`CD_DB_VERSION` in `city-directory.php`'s header when shipping a schema or
   version-relevant change — `CD_DB_VERSION` gates the table-migration path.
 
@@ -129,9 +133,10 @@ against the real dev environment (see Verification discipline below), plus `php 
 - **Stripe's hosted side is unverified** — webhook logic, package CRUD, and checkout markup are
   verified by code tracing; real payment confirmation/3D Secure/proration need real Stripe
   test-mode keys.
-- **No real transactional email has been sent/received** — `wp_mail()` call sites are verified by
-  tracing the code path and DB token records only; this dev environment has no mail transport
-  configured.
+- **None of the plugin's own emails has been received for real yet** — the owner confirmed on
+  2026-09-27 that a Postmark test email arrived from a real site, so delivery works. The plugin's
+  own emails (verification, claim, notifications) are still verified only by tracing the code and
+  DB token records; this dev environment has no mail transport configured.
 
 ## Coding conventions observed in this codebase
 

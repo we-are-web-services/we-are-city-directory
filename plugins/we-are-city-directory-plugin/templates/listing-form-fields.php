@@ -25,6 +25,9 @@ $cd_lat_value = isset( $details['lat'] ) && '' !== (string) $details['lat'] ? (s
 $cd_lng_value = isset( $details['lng'] ) && '' !== (string) $details['lng'] ? (string) $details['lng'] : '';
 ?>
 <div class="cd-listing-form-fields cd-listing-form-<?php echo esc_attr( $context ); ?>">
+	<?php if ( $cd_is_admin ) : ?>
+		<input type="hidden" name="cd_admin_fields_present" value="1" />
+	<?php endif; ?>
 
 	<?php // ── Package ───────────────────────────────────────────────────────────── ?>
 	<?php if ( 'submit' === $context ) : ?>
@@ -76,7 +79,7 @@ $cd_lng_value = isset( $details['lng'] ) && '' !== (string) $details['lng'] ? (s
 			<?php endif; ?>
 			<?php continue; ?>
 		<?php endif; ?>
-		<?php CD_Custom_Fields::render_form_row( $field, $details[ $field['field_key'] ] ?? '', ! $cd_is_admin ); ?>
+		<?php CD_Custom_Fields::render_form_row( $field, $details[ $field['field_key'] ] ?? '', ! $cd_is_admin, ! $post || 'auto-draft' === $post->post_status ); ?>
 	<?php endforeach; ?>
 
 	<?php if ( CD_Events::type_supports_events( $post_type ) ) : ?>

@@ -172,6 +172,11 @@ class CD_Submission_Form {
 				array( 'response' => 400, 'back_link' => true )
 			);
 		}
+		// Field rules (Phase 50: patterns, date limits) — checked before the listing is created.
+		$invalid = CD_Custom_Fields::invalid_values( $post_type, CD_Custom_Fields::sanitize_submitted( $post_type, $package_id ), $package_id );
+		if ( $invalid ) {
+			wp_die( esc_html( implode( ' ', $invalid ) ), '', array( 'response' => 400, 'back_link' => true ) );
+		}
 
 		// Every image is checked (size, type, landscape featured image, how many) before the listing
 		// is created, so a rejected image never leaves a half-made listing behind.
@@ -265,5 +270,17 @@ class CD_Submission_Form {
 
 		$url = $page_id ? get_permalink( $page_id ) : home_url( '/' );
 		return $url;
+	}
+
+	/** A published Page with the My Listings manager (shortcode or block), or '' (Phase 51). */
+	public static function find_my_listings_url() {
+		global $wpdb;
+		$page_id = $wpdb->get_var(
+			"SELECT ID FROM {$wpdb->posts}
+			WHERE post_type = 'page' AND post_status = 'publish'
+			AND ( post_content LIKE '%[cd_my_subscription%' OR post_content LIKE '%wp:city-directory/my-subscription%' )
+			ORDER BY ID ASC LIMIT 1"
+		);
+		return $page_id ? (string) get_permalink( $page_id ) : '';
 	}
 }

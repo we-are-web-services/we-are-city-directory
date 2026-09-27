@@ -20,3 +20,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<button type="submit"><?php esc_html_e( 'Save Changes', 'city-directory' ); ?></button>
 	</div>
 </form>
+
+<?php $cd_delete_form = CD_Listing_Editor::delete_form_html( $post ); ?>
+<?php if ( $cd_delete_form ) : ?>
+	<p class="cd-listing-delete"><?php echo $cd_delete_form; // phpcs:ignore -- escaped in CD_Listing_Editor. ?></p>
+<?php endif; ?>

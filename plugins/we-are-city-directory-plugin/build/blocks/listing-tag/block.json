@@ -30,6 +30,18 @@
     "linkedPostType": {
       "type": "string",
       "default": ""
+    },
+    "sameCategory": {
+      "type": "boolean",
+      "default": false
+    },
+    "featuresSource": {
+      "type": "string",
+      "default": "all"
+    },
+    "featuresFields": {
+      "type": "string",
+      "default": ""
     }
   },
   "supports": {

@@ -46,7 +46,18 @@ class CD_Assets {
 			return;
 		}
 
-		wp_enqueue_style( 'cd-city-directory', CD_PLUGIN_URL . 'assets/css/city-directory.css', array(), CD_VERSION );
+		// Dashicons for category and badge icons on cards (Phase 46).
+		wp_enqueue_style( 'cd-city-directory', CD_PLUGIN_URL . 'assets/css/city-directory.css', array( 'dashicons' ), CD_VERSION );
+		wp_enqueue_script( 'cd-listings', CD_PLUGIN_URL . 'assets/js/city-directory-listings.js', array(), CD_VERSION, true );
+		wp_localize_script(
+			'cd-listings',
+			'cdListingsI18n',
+			/* translators: %d: slide number */
+			array(
+				'slide'    => __( 'Slide %d', 'city-directory' ),
+				'restBase' => esc_url_raw( rest_url( 'city-directory/v1/' ) ),
+			)
+		);
 
 		// The MarkerClusterer library (Google's own official clustering package, no bundler in
 		// this plugin so it's loaded straight from its CDN-hosted UMD build, same convention as
@@ -99,7 +110,7 @@ class CD_Assets {
 		// (CD_Contact). Only loaded when reCAPTCHA is actually configured, matching this
 		// plugin's no-op-until-configured convention for Maps/Stripe/Facebook above.
 		$needs_recaptcha = self::has_shortcode( 'cd_submit_listing' ) || self::has_shortcode( 'cd_login' )
-			|| ( CD_Contact::enabled() && is_singular( wp_list_pluck( CD_Directory_Types::all( true ), 'post_type' ) ) );
+			|| ( ( CD_Contact::enabled() || CD_Reports::enabled() ) && is_singular( wp_list_pluck( CD_Directory_Types::all( true ), 'post_type' ) ) );
 		if ( CD_Recaptcha::is_configured() && $needs_recaptcha ) {
 			wp_enqueue_script(
 				'cd-recaptcha-api',
@@ -125,6 +136,8 @@ class CD_Assets {
 			'clusterColorMedium' => get_option( 'cd_cluster_color_medium', '#f9ab00' ),
 			'clusterColorLarge'  => get_option( 'cd_cluster_color_large', '#ea4335' ),
 			'clusterRadius'      => (int) get_option( 'cd_cluster_radius', 60 ),
+			'lazyMaps'           => (bool) CD_Admin_Settings::get( 'cd_map_lazy_load' ),
+			'defaultMarker'      => esc_url_raw( (string) CD_Admin_Settings::get( 'cd_default_marker_icon' ) ),
 		);
 	}
 
@@ -174,17 +187,20 @@ class CD_Assets {
 		if ( ! $api_key ) {
 			return;
 		}
+		$query = array(
+			'key'       => $api_key,
+			'libraries' => 'places',
+			'loading'   => 'async',
+			'callback'  => 'cdInitMap',
+		);
+		// Settings → Map & Search → Map Language (Phase 46); blank follows the visitor's browser.
+		$language = preg_replace( '/[^A-Za-z-]/', '', (string) CD_Admin_Settings::get( 'cd_map_language' ) );
+		if ( $language ) {
+			$query['language'] = $language;
+		}
 		wp_enqueue_script(
 			'cd-google-maps',
-			add_query_arg(
-				array(
-					'key'       => $api_key,
-					'libraries' => 'places',
-					'loading'   => 'async',
-					'callback'  => 'cdInitMap',
-				),
-				'https://maps.googleapis.com/maps/api/js'
-			),
+			add_query_arg( $query, 'https://maps.googleapis.com/maps/api/js' ),
 			array( $dependency ),
 			null,
 			true
@@ -216,7 +232,21 @@ class CD_Assets {
 			// singular/archive/taxonomy page) never triggered city-directory.css to load at all,
 			// rendering completely unstyled. Found while adding the Divi-tag awareness below.
 			|| self::has_shortcode( 'cd_events_calendar' )
-			|| self::has_shortcode( 'cd_featured_spotlight' );
+			|| self::has_shortcode( 'cd_featured_spotlight' )
+			|| self::has_shortcode( 'cd_map' )
+			|| self::has_shortcode( 'cd_categories' )
+			|| self::has_shortcode( 'cd_tags' )
+			|| self::has_shortcode( 'cd_recently_viewed' )
+			|| self::has_plugin_block();
+	}
+
+	/**
+	 * A page built with this plugin's blocks stores them as block comments, not shortcodes, so
+	 * has_shortcode() never saw them: a block on an otherwise-plain page rendered unstyled.
+	 */
+	protected static function has_plugin_block() {
+		global $post;
+		return $post instanceof WP_Post && false !== strpos( $post->post_content, '<!-- wp:city-directory/' );
 	}
 
 	/**
@@ -236,6 +266,10 @@ class CD_Assets {
 		'cd_login'              => 'cd_divi_login',
 		'cd_events_calendar'    => 'cd_divi_events_calendar',
 		'cd_featured_spotlight' => 'cd_divi_featured_spotlight',
+		'cd_map'                => 'cd_divi_map',
+		'cd_categories'         => 'cd_divi_categories',
+		'cd_tags'               => 'cd_divi_tags',
+		'cd_recently_viewed'    => 'cd_divi_recently_viewed',
 	);
 
 	protected static function has_shortcode( $tag ) {

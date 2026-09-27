@@ -29,10 +29,22 @@ class CD_Listing_Form {
 	 */
 	public static function open_row( $label, array $args = array() ) {
 		$packages = $args['packages'] ?? null;
+		$condition = '';
+		if ( ! empty( $args['condition'] ) ) {
+			// Show-if (Phase 50): city-directory-listing-form.js shows the row only while the other
+			// field meets the rule, and the server doesn't require it while hidden.
+			$condition = sprintf(
+				' data-cd-cond-field="%s" data-cd-cond-rule="%s" data-cd-cond-value="%s"',
+				esc_attr( $args['condition']['field'] ),
+				esc_attr( $args['condition']['rule'] ),
+				esc_attr( $args['condition']['value'] )
+			);
+		}
 		printf(
-			'<div class="cd-form-row %1$s"%2$s><div class="cd-form-label">',
+			'<div class="cd-form-row %1$s"%2$s%3$s><div class="cd-form-label">',
 			esc_attr( $args['class'] ?? '' ),
-			self::packages_attr( $packages )
+			self::packages_attr( $packages ),
+			$condition // phpcs:ignore -- escaped above.
 		);
 		if ( '' !== (string) $label ) {
 			$required = ! empty( $args['required'] ) ? ' <span class="cd-required" aria-hidden="true">*</span>' : '';

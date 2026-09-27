@@ -9,6 +9,10 @@ $submission_page   = CD_Submission_Form::find_submission_page_url();
 <div class="cd-my-subscriptions">
 	<h2><?php esc_html_e( 'My Listings', 'city-directory' ); ?></h2>
 
+	<?php if ( ! empty( $_GET['cd_deleted'] ) ) : ?>
+		<p class="cd-notice" role="status"><?php esc_html_e( 'Your listing was deleted.', 'city-directory' ); ?></p>
+	<?php endif; ?>
+
 	<?php if ( empty( $listings ) ) : ?>
 		<p><?php esc_html_e( "You don't have any listings yet.", 'city-directory' ); ?></p>
 	<?php endif; ?>
@@ -28,6 +32,10 @@ $submission_page   = CD_Submission_Form::find_submission_page_url();
 
 			<p>
 				<a class="cd-edit-listing-link" href="<?php echo esc_url( add_query_arg( 'cd_edit', $listing->ID, $submission_page ) ); ?>"><?php esc_html_e( 'Edit Listing', 'city-directory' ); ?></a>
+				<?php $cd_delete_form = CD_Listing_Editor::delete_form_html( $listing ); ?>
+				<?php if ( $cd_delete_form ) : ?>
+					&middot; <?php echo $cd_delete_form; // phpcs:ignore -- escaped in CD_Listing_Editor. ?>
+				<?php endif; ?>
 			</p>
 
 			<?php if ( $sub_row && $package ) : ?>

@@ -52,6 +52,75 @@
 .cd-sb-field select {
 	width: 100%;
 }
+/* Listings / Featured Spotlight settings (Phase 45): grouped, with checklists. */
+.cd-sb-group {
+	margin: 8px 0 0;
+	padding-top: 8px;
+	border-top: 1px solid #dcdcde;
+	font-size: 13px;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	color: #50575e;
+}
+.cd-sb-field .cd-sb-check {
+	display: block;
+	font-weight: 400;
+	margin: 0 0 2px;
+}
+.cd-sb-field .cd-sb-check input {
+	width: auto;
+}
+.cd-sb-checklist {
+	max-height: 160px;
+	overflow-y: auto;
+}
+.cd-sb-field .description {
+	margin: 4px 0 0;
+}
+
+/* <Type> → Sorting & Layout (Phase 45) */
+.cd-sort-table td,
+.cd-sort-table th {
+	vertical-align: middle;
+}
+.cd-sort-handle-col,
+.cd-sort-handle {
+	width: 24px;
+}
+.cd-sort-handle {
+	cursor: move;
+	color: #787c82;
+}
+.cd-sort-center {
+	text-align: center;
+	white-space: nowrap;
+}
+.cd-sort-keys {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+.cd-sort-key {
+	display: inline-flex;
+	gap: 4px;
+}
+.cd-sort-key select {
+	max-width: 220px;
+}
+.cd-sort-then {
+	color: #787c82;
+	font-style: italic;
+}
+.cd-sort-row.ui-sortable-helper {
+	background: #fff;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+.cd-inline-choice {
+	display: inline-block;
+	margin-right: 12px;
+}
+
 .cd-sb-output-row {
 	display: flex;
 	gap: 8px;
@@ -364,3 +433,24 @@
 .cd-package-boxes { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
 .cd-package-boxes-label { font-weight: 600; }
 .cd-row-packages { margin-left: 8px; padding: 1px 8px; border-radius: 10px; background: #f0f6fc; color: #135e96; font-size: 12px; }
+
+/* Listings → Emails (Phase 50) */
+.cd-email-template {
+	max-width: 820px;
+	margin: 0 0 8px;
+	padding: 8px 12px;
+	border: 1px solid #dcdcde;
+	background: #fff;
+}
+.cd-email-template summary {
+	cursor: pointer;
+}
+.cd-field-more {
+	margin-top: 8px;
+	padding-top: 6px;
+	border-top: 1px dashed #dcdcde;
+}
+.cd-field-more summary {
+	cursor: pointer;
+	font-weight: 600;
+}

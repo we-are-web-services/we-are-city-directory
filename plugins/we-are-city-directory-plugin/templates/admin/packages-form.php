@@ -14,7 +14,7 @@ $p = $editing ?: array(
 	'sort_order'       => 0,
 );
 $selected_badge_ids = $p['badge_term_ids'] ? array_map( 'absint', (array) json_decode( $p['badge_term_ids'], true ) ) : array();
-$all_badges         = get_terms( array( 'taxonomy' => CD_Badges::TAXONOMY, 'hide_empty' => false ) );
+$all_badges         = CD_Badges::badges_with_source( 'package' ); // Only badges set to accept packages (Phase 47).
 ?>
 <div class="wrap">
 	<h2><?php echo $editing ? esc_html__( 'Edit Package', 'city-directory' ) : esc_html__( 'Add Package', 'city-directory' ); ?></h2>
@@ -82,7 +82,7 @@ $all_badges         = get_terms( array( 'taxonomy' => CD_Badges::TAXONOMY, 'hide
 								<?php echo esc_html( $badge->name ); ?>
 							</label><br />
 						<?php endforeach; ?>
-						<p class="description"><?php esc_html_e( 'A listing on this package gets exactly these badges (replacing whatever it had before) — manage the badges themselves, including which ones boost a listing to the top of search results, under Listings → Listing Badges.', 'city-directory' ); ?></p>
+						<p class="description"><?php esc_html_e( 'A listing on this package gets exactly these badges (replacing whatever it had before). Manage the badges under Listing Badges. To list badge holders first, add the badge as a sort option on a type\'s Sorting & Layout screen.', 'city-directory' ); ?></p>
 					<?php endif; ?>
 				</td>
 			</tr>

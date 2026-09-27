@@ -9,7 +9,10 @@
 	'use strict';
 
 	function init(picker) {
-		var input = picker.querySelector('input[name="icon"]');
+		var input = picker.querySelector('input[data-cd-icon-input]') || picker.querySelector('input[name="icon"]');
+		// What the preview shows for an empty or invalid value: the type form's location pin, or
+		// nothing where an icon is optional (categories, badges).
+		var fallback = picker.hasAttribute('data-cd-icon-default') ? picker.getAttribute('data-cd-icon-default') : 'dashicons-location-alt';
 		var preview = picker.querySelector('.cd-icon-preview');
 		var toggle = picker.querySelector('.cd-icon-toggle');
 		var panel = picker.querySelector('.cd-icon-panel');
@@ -21,7 +24,7 @@
 		}
 
 		function setPreview(value) {
-			preview.className = 'cd-icon-preview dashicons ' + (/^dashicons-[a-z0-9-]+$/.test(value) ? value : 'dashicons-location-alt');
+			preview.className = 'cd-icon-preview dashicons ' + (/^dashicons-[a-z0-9-]+$/.test(value) ? value : fallback);
 			options.forEach(function (option) {
 				var on = option.getAttribute('data-icon') === value;
 				option.classList.toggle('is-selected', on);

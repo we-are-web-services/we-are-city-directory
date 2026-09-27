@@ -215,6 +215,53 @@ $cd_core_icons  = array(
 									<?php if ( $cd_packages && 'claimable' !== $ftype ) : ?>
 										<p><?php $cd_package_boxes( $base . '[packages]', $field['package_ids'] ?? null ); ?></p>
 									<?php endif; ?>
+									<?php if ( $has_value && 'claimable' !== $ftype ) : ?>
+										<?php
+										$cd_set  = static fn( $key ) => CD_Custom_Fields::setting( $field, $key );
+										$cd_sbase = $base . '[settings]';
+										$cd_others = array_filter( $fields, static fn( $f ) => $f['field_key'] !== $field['field_key'] && CD_Custom_Fields::has_value( $f['field_type'] ) && ! in_array( $f['field_type'], array( 'hours', 'image', 'file', 'video', 'claimable' ), true ) );
+										?>
+										<details class="cd-field-more"<?php echo $cd_set( 'cond_field' ) || $cd_set( 'admin_only' ) || $cd_set( 'pattern' ) ? ' open' : ''; ?>>
+											<summary><?php esc_html_e( 'More options', 'city-directory' ); ?></summary>
+											<p><strong><?php esc_html_e( 'Show the value', 'city-directory' ); ?></strong><br />
+												<label><input type="checkbox" name="<?php echo esc_attr( $cd_sbase ); ?>[show_page]" value="1" <?php checked( $cd_set( 'show_page' ) ); ?> /> <?php esc_html_e( 'On the listing page', 'city-directory' ); ?></label> &nbsp;
+												<label><input type="checkbox" name="<?php echo esc_attr( $cd_sbase ); ?>[show_card]" value="1" <?php checked( $cd_set( 'show_card' ) ); ?> /> <?php esc_html_e( 'On cards', 'city-directory' ); ?></label> &nbsp;
+												<label><input type="checkbox" name="<?php echo esc_attr( $cd_sbase ); ?>[show_map]" value="1" <?php checked( $cd_set( 'show_map' ) ); ?> /> <?php esc_html_e( 'In the map pop-up', 'city-directory' ); ?></label>
+											</p>
+											<p><label><input type="checkbox" name="<?php echo esc_attr( $cd_sbase ); ?>[admin_only]" value="1" <?php checked( $cd_set( 'admin_only' ) ); ?> /> <?php esc_html_e( 'Admin only: hidden from the add and edit forms owners use; only admins can set it', 'city-directory' ); ?></label></p>
+											<?php if ( in_array( $ftype, array( 'text', 'textarea', 'number', 'url', 'email', 'phone', 'video', 'html' ), true ) ) : ?>
+												<p><label><?php esc_html_e( 'Placeholder (grey hint inside the box)', 'city-directory' ); ?><br /><input type="text" name="<?php echo esc_attr( $cd_sbase ); ?>[placeholder]" value="<?php echo esc_attr( $cd_set( 'placeholder' ) ); ?>" class="regular-text" /></label></p>
+											<?php endif; ?>
+											<p><label><?php esc_html_e( 'Default value for new listings', 'city-directory' ); ?><br /><input type="text" name="<?php echo esc_attr( $cd_sbase ); ?>[default]" value="<?php echo esc_attr( $cd_set( 'default' ) ); ?>" class="regular-text" placeholder="<?php echo 'checkbox' === $ftype ? esc_attr__( 'yes to start ticked', 'city-directory' ) : ''; ?>" /></label></p>
+											<p><label><?php esc_html_e( 'Message when left empty (if required)', 'city-directory' ); ?><br /><input type="text" name="<?php echo esc_attr( $cd_sbase ); ?>[required_message]" value="<?php echo esc_attr( $cd_set( 'required_message' ) ); ?>" class="regular-text" /></label></p>
+											<?php if ( in_array( $ftype, array( 'text', 'phone', 'url', 'email' ), true ) ) : ?>
+												<p><label><?php esc_html_e( 'Must match (a regular expression, e.g. \d{5} for a 5-digit ZIP)', 'city-directory' ); ?><br /><input type="text" name="<?php echo esc_attr( $cd_sbase ); ?>[pattern]" value="<?php echo esc_attr( $cd_set( 'pattern' ) ); ?>" class="regular-text code" /></label><br />
+												<label><?php esc_html_e( 'Message when it does not match', 'city-directory' ); ?><br /><input type="text" name="<?php echo esc_attr( $cd_sbase ); ?>[pattern_message]" value="<?php echo esc_attr( $cd_set( 'pattern_message' ) ); ?>" class="regular-text" /></label></p>
+											<?php endif; ?>
+											<?php if ( 'date' === $ftype ) : ?>
+												<p><label><?php esc_html_e( 'Earliest date', 'city-directory' ); ?> <input type="date" name="<?php echo esc_attr( $cd_sbase ); ?>[date_min]" value="<?php echo esc_attr( $cd_set( 'date_min' ) ); ?>" /></label> &nbsp;
+												<label><?php esc_html_e( 'Latest date', 'city-directory' ); ?> <input type="date" name="<?php echo esc_attr( $cd_sbase ); ?>[date_max]" value="<?php echo esc_attr( $cd_set( 'date_max' ) ); ?>" /></label></p>
+											<?php endif; ?>
+											<div class="cd-field-icon-setting"><strong><?php esc_html_e( 'Icon', 'city-directory' ); ?></strong><?php CD_Directory_Types::render_icon_picker( $cd_sbase . '[icon]', 'cd_field_icon_' . $fid, $cd_set( 'icon' ) ); ?></div>
+											<?php if ( $cd_others ) : ?>
+												<p><strong><?php esc_html_e( 'Only show this field when', 'city-directory' ); ?></strong><br />
+													<select name="<?php echo esc_attr( $cd_sbase ); ?>[cond_field]">
+														<option value=""><?php esc_html_e( '— Always show —', 'city-directory' ); ?></option>
+														<?php foreach ( $cd_others as $cd_other ) : ?>
+															<option value="<?php echo esc_attr( $cd_other['field_key'] ); ?>" <?php selected( $cd_set( 'cond_field' ), $cd_other['field_key'] ); ?>><?php echo esc_html( $cd_other['label'] ); ?></option>
+														<?php endforeach; ?>
+													</select>
+													<select name="<?php echo esc_attr( $cd_sbase ); ?>[cond_rule]">
+														<?php foreach ( array( 'checked' => __( 'is checked', 'city-directory' ), 'not_checked' => __( 'is not checked', 'city-directory' ), 'equals' => __( 'equals', 'city-directory' ), 'not_empty' => __( 'is filled in', 'city-directory' ) ) as $cd_rule => $cd_rule_label ) : ?>
+															<option value="<?php echo esc_attr( $cd_rule ); ?>" <?php selected( $cd_set( 'cond_rule' ), $cd_rule ); ?>><?php echo esc_html( $cd_rule_label ); ?></option>
+														<?php endforeach; ?>
+													</select>
+													<input type="text" name="<?php echo esc_attr( $cd_sbase ); ?>[cond_value]" value="<?php echo esc_attr( $cd_set( 'cond_value' ) ); ?>" placeholder="<?php esc_attr_e( 'value, for "equals"', 'city-directory' ); ?>" />
+												</p>
+												<p class="description"><?php esc_html_e( 'A hidden field is not required. This works together with the package choices above: the field shows only when both allow it.', 'city-directory' ); ?></p>
+											<?php endif; ?>
+										</details>
+									<?php endif; ?>
 									<p class="cd-row-meta">
 										<?php
 										/* translators: %s: internal field key */

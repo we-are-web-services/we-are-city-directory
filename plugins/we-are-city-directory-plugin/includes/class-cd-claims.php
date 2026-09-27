@@ -230,6 +230,9 @@ class CD_Claims {
 			)
 		);
 
+		// The Claimed badge (Phase 47) — only now, since the claim row is approved just above.
+		CD_Badges::sync_listing( $claim['listing_id'] );
+
 		CD_Notifications::claim_approved( $claim, $auto );
 		foreach ( $moot_claims as $moot_claim ) {
 			CD_Notifications::claim_rejected( $moot_claim, true );

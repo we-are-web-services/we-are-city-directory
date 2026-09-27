@@ -359,3 +359,8 @@
 		height: 280px;
 	}
 }
+
+/* A field whose show-if condition isn't met (Phase 50). */
+.cd-form-row.cd-cond-hidden {
+	display: none;
+}

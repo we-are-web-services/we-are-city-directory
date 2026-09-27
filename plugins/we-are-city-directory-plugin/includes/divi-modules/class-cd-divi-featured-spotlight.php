@@ -4,8 +4,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Divi module wrapping [cd_featured_spotlight]. See CD_Divi's own docblock for the shared
- * conventions.
+ * Divi module wrapping [cd_featured_spotlight], with the same settings as its block and
+ * shortcode (CD_Listing_Display::schema( 'spotlight' )). See CD_Divi's own docblock for the
+ * shared conventions.
  */
 class CD_Divi_Featured_Spotlight extends ET_Builder_Module {
 
@@ -17,54 +18,14 @@ class CD_Divi_Featured_Spotlight extends ET_Builder_Module {
 	}
 
 	public function get_fields() {
-		return array(
-			'badge'     => array(
-				'label'           => esc_html__( 'Badge Slug (optional)', 'city-directory' ),
-				'type'            => 'text',
-				'option_category' => 'basic_option',
-				'default'         => '',
-				'description'     => esc_html__( 'Restrict to one specific badge by its slug — leave blank to show every "boost to top" badge (Listings → Listing Badges).', 'city-directory' ),
-				'toggle_slug'     => 'main_content',
-			),
-			'count'     => array(
-				'label'           => esc_html__( 'Number of Listings', 'city-directory' ),
-				'type'            => 'text',
-				'option_category' => 'basic_option',
-				'default'         => '6',
-				'toggle_slug'     => 'main_content',
-			),
-			'post_type' => array(
-				'label'           => esc_html__( 'Custom Post Type', 'city-directory' ),
-				'type'            => 'select',
-				'option_category' => 'basic_option',
-				'options'         => CD_Divi::post_type_field_options(),
-				'default'         => '',
-				'description'     => esc_html__( 'Leave as Default to span every custom post type.', 'city-directory' ),
-				'toggle_slug'     => 'main_content',
-			),
-		);
+		return CD_Divi::display_fields( 'spotlight' );
 	}
 
 	public function get_settings_modal_toggles() {
-		return array(
-			'general' => array(
-				'toggles' => array(
-					'main_content' => array(
-						'title'    => esc_html__( 'Content', 'city-directory' ),
-						'priority' => 1,
-					),
-				),
-			),
-		);
+		return CD_Divi::display_toggles( 'spotlight' );
 	}
 
 	public function render( $attrs, $content, $render_slug ) {
-		return CD_Search::render_featured_spotlight(
-			array(
-				'badge'     => $this->props['badge'] ?? '',
-				'count'     => $this->props['count'] ?? 6,
-				'post_type' => $this->props['post_type'] ?? '',
-			)
-		);
+		return CD_Search::render_featured_spotlight( CD_Divi::display_atts( 'spotlight', $this->props, (array) $attrs ) );
 	}
 }

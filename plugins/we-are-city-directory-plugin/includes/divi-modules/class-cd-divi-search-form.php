@@ -4,7 +4,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Divi module wrapping [cd_search_form]. See CD_Divi's own docblock for the shared conventions.
+ * Divi module wrapping [cd_search_form], with the same settings as its block and shortcode
+ * (CD_Listing_Display::schema( 'search' ), via CD_Divi::display_fields()). See CD_Divi's own
+ * docblock for the shared conventions.
  */
 class CD_Divi_Search_Form extends ET_Builder_Module {
 
@@ -16,34 +18,14 @@ class CD_Divi_Search_Form extends ET_Builder_Module {
 	}
 
 	public function get_fields() {
-		return array(
-			'post_type' => array(
-				'label'           => esc_html__( 'Custom Post Type', 'city-directory' ),
-				'type'            => 'select',
-				'option_category' => 'basic_option',
-				'options'         => CD_Divi::post_type_field_options(),
-				'default'         => '',
-				'toggle_slug'     => 'main_content',
-			),
-		);
+		return CD_Divi::display_fields( 'search' );
 	}
 
 	public function get_settings_modal_toggles() {
-		return array(
-			'general' => array(
-				'toggles' => array(
-					'main_content' => array(
-						'title'    => esc_html__( 'Content', 'city-directory' ),
-						'priority' => 1,
-					),
-				),
-			),
-		);
+		return CD_Divi::display_toggles( 'search' );
 	}
 
 	public function render( $attrs, $content, $render_slug ) {
-		return CD_Search::render_search_form(
-			array( 'post_type' => $this->props['post_type'] ?? '' )
-		);
+		return CD_Search::render_search_form( CD_Divi::display_atts( 'search', $this->props, (array) $attrs ) );
 	}
 }

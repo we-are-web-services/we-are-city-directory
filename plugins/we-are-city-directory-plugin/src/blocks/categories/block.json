@@ -1,0 +1,14 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "city-directory/categories",
+	"title": "CD: Categories",
+	"category": "widgets",
+	"icon": "category",
+	"description": "A grid or list of a custom post type's categories with their icons, colors and images — same as the [cd_categories] shortcode.",
+	"attributes": {},
+	"supports": { "html": false },
+	"textdomain": "city-directory",
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php"
+}

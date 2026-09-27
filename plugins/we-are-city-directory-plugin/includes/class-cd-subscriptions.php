@@ -88,7 +88,7 @@ class CD_Subscriptions {
 		$listing_id = (int) $listing_id;
 		if ( ! $package_id ) {
 			$wpdb->delete( self::table_name(), array( 'listing_id' => $listing_id ) );
-			wp_set_object_terms( $listing_id, array(), CD_Badges::TAXONOMY );
+			CD_Badges::sync_listing( $listing_id );
 			CD_DB::set_featured_package( $listing_id, null, false );
 			return;
 		}
@@ -261,23 +261,36 @@ class CD_Subscriptions {
 	 * Also syncs the listing's cd_listing_badge terms to match its package's badge_term_ids
 	 * (CD_Badges) — a full replace, not an append, since badges here are package-driven rather
 	 * than independently, manually stackable. `featured` is then recomputed from whichever of
-	 * those badges (if any) is marked "boost to top", rather than a single hardcoded flag.
+	 * those badges is the built-in Featured badge (CD_Badges::featured_badge_id()).
 	 */
+	/**
+	 * The badges the listing's package grants right now: none unless the package is active
+	 * (free, paid and current, or given by an admin).
+	 *
+	 * @return int[]
+	 */
+	public static function package_badge_ids( $listing_id ) {
+		$row = self::get_by_listing( $listing_id );
+		if ( ! $row || ! in_array( $row['status'], array( 'free', 'active', 'manual' ), true ) ) {
+			return array();
+		}
+		$package = CD_Packages::get( $row['package_id'] );
+		if ( ! $package || empty( $package['badge_term_ids'] ) ) {
+			return array();
+		}
+		return array_map( 'absint', (array) json_decode( $package['badge_term_ids'], true ) );
+	}
+
 	public static function sync_listing_columns( $listing_id ) {
 		$row = self::get_by_listing( $listing_id );
 		if ( ! $row ) {
 			return;
 		}
-		$package   = CD_Packages::get( $row['package_id'] );
-		$is_active = in_array( $row['status'], array( 'free', 'active', 'manual' ), true );
+		// Badges from every source, the package's included (Phase 47: this used to replace the
+		// listing's badges with the package's, wiping any added by hand).
+		CD_Badges::sync_listing( $listing_id );
 
-		$badge_term_ids = array();
-		if ( $is_active && $package && ! empty( $package['badge_term_ids'] ) ) {
-			$badge_term_ids = array_map( 'absint', (array) json_decode( $package['badge_term_ids'], true ) );
-		}
-		wp_set_object_terms( $listing_id, $badge_term_ids, CD_Badges::TAXONOMY );
-
-		$is_featured = CD_Badges::listing_has_boost_badge( $listing_id );
+		$is_featured = CD_Badges::listing_has_featured_badge( $listing_id );
 		CD_DB::set_featured_package( $listing_id, $row['package_id'], $is_featured );
 	}
 
@@ -305,7 +318,8 @@ class CD_Subscriptions {
 	 */
 	protected static function apply_publish_state( $listing_id, $status ) {
 		$post = get_post( $listing_id );
-		if ( ! $post || ! CD_Directory_Types::is_registered( $post->post_type ) ) {
+		// A listing its owner deleted (Phase 51) stays in the trash when Stripe confirms the cancel.
+		if ( ! $post || ! CD_Directory_Types::is_registered( $post->post_type ) || 'trash' === $post->post_status ) {
 			return;
 		}
 

@@ -49,8 +49,11 @@ class CD_Shortcode_Builder {
 		wp_enqueue_style( 'cd-admin', CD_PLUGIN_URL . 'assets/css/city-directory-admin.css', array(), CD_VERSION );
 		wp_enqueue_script( 'cd-shortcode-builder', CD_PLUGIN_URL . 'assets/js/city-directory-shortcode-builder.js', array(), CD_VERSION, true );
 		wp_localize_script( 'cd-shortcode-builder', 'cdShortcodeBuilder', array(
-			'registry'    => self::registry(),
+			'registry'     => self::registry(),
 			'fieldsByType' => CD_Custom_Fields::fields_by_type(),
+			'sources'      => CD_Listing_Display::sources(),
+			'yes'          => __( 'Yes', 'city-directory' ),
+			'no'           => __( 'No', 'city-directory' ),
 		) );
 	}
 
@@ -89,17 +92,32 @@ class CD_Shortcode_Builder {
 
 		return array(
 			'cd_listings'         => array(
-				'label'  => __( 'Listings Grid + Map', 'city-directory' ),
-				'fields' => array(
-					array( 'key' => 'post_type', 'label' => __( 'Custom Post Type', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true ),
-					array( 'key' => 'category', 'label' => __( 'Category Slug', 'city-directory' ), 'type' => 'text', 'optional' => true ),
-				),
+				'label'  => __( 'Listings (grid, list or carousel, with map)', 'city-directory' ),
+				'fields' => self::display_fields( 'listings' ),
+			),
+			'cd_featured_spotlight' => array(
+				'label'  => __( 'Featured Spotlight', 'city-directory' ),
+				'fields' => self::display_fields( 'spotlight' ),
 			),
 			'cd_search_form'      => array(
 				'label'  => __( 'Search Form', 'city-directory' ),
-				'fields' => array(
-					array( 'key' => 'post_type', 'label' => __( 'Custom Post Type', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true ),
-				),
+				'fields' => self::display_fields( 'search' ),
+			),
+			'cd_map'              => array(
+				'label'  => __( 'Map', 'city-directory' ),
+				'fields' => self::display_fields( 'map' ),
+			),
+			'cd_categories'       => array(
+				'label'  => __( 'Categories', 'city-directory' ),
+				'fields' => self::display_fields( 'categories' ),
+			),
+			'cd_recently_viewed'  => array(
+				'label'  => __( 'Recently Viewed', 'city-directory' ),
+				'fields' => self::display_fields( 'recent' ),
+			),
+			'cd_tags'             => array(
+				'label'  => __( 'Tags', 'city-directory' ),
+				'fields' => self::display_fields( 'tags' ),
 			),
 			'cd_submit_listing'   => array(
 				'label'  => __( 'Submission Form', 'city-directory' ),
@@ -124,6 +142,24 @@ class CD_Shortcode_Builder {
 			'cd_listing_claim'      => array( 'label' => __( 'Listing: Claim This Listing', 'city-directory' ), 'fields' => array() ),
 			'cd_listing_contact'    => array( 'label' => __( 'Listing: Contact Form', 'city-directory' ), 'fields' => array() ),
 			'cd_listing_event_details' => array( 'label' => __( 'Listing: Event Details', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_badges'     => array( 'label' => __( 'Listing: Badges', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_hours'      => array( 'label' => __( 'Listing: Hours (Open now)', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_directions' => array( 'label' => __( 'Listing: Get Directions', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_report'     => array( 'label' => __( 'Listing: Report This Listing', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_gallery'    => array( 'label' => __( 'Listing: Photos (slider or grid)', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_next_prev'  => array(
+				'label'  => __( 'Listing: Next / Previous Listing', 'city-directory' ),
+				'fields' => array(
+					array( 'key' => 'same_category', 'label' => __( 'Only listings in the same category', 'city-directory' ), 'type' => 'select', 'options' => array( array( 'value' => 'yes', 'label' => __( 'Yes', 'city-directory' ) ) ), 'optional' => true ),
+				),
+			),
+			'cd_listing_features'   => array(
+				'label'  => __( 'Listing: Features (ticked boxes and tags)', 'city-directory' ),
+				'fields' => array(
+					array( 'key' => 'source', 'label' => __( 'Show', 'city-directory' ), 'type' => 'select', 'options' => array( array( 'value' => 'fields', 'label' => __( 'Ticked checkbox fields only', 'city-directory' ) ), array( 'value' => 'tags', 'label' => __( 'Tags only', 'city-directory' ) ) ), 'optional' => true ),
+					array( 'key' => 'fields', 'label' => __( 'Only these checkbox fields (keys, comma-separated)', 'city-directory' ), 'type' => 'text', 'optional' => true ),
+				),
+			),
 			'cd_listing_linked'     => array(
 				'label'  => __( 'Listing: Linked Listings', 'city-directory' ),
 				'fields' => array(
@@ -150,5 +186,40 @@ class CD_Shortcode_Builder {
 				),
 			),
 		);
+	}
+
+	/**
+	 * Builder fields for a listings display, from CD_Listing_Display::schema() — the same
+	 * settings as the block and the Divi module. Blank always means "the default", so the
+	 * generated shortcode only carries what was changed.
+	 */
+	protected static function display_fields( $kind ) {
+		$groups = CD_Listing_Display::groups( $kind );
+		$fields = array();
+		foreach ( CD_Listing_Display::schema( $kind ) as $key => $field ) {
+			$out = array(
+				'key'      => $key,
+				'label'    => $field['label'],
+				'type'     => $field['type'],
+				'group'    => $groups[ $field['group'] ] ?? '',
+				'optional' => true,
+			);
+			if ( isset( $field['options'] ) && 'toggle' !== $field['type'] ) {
+				$out['options'] = array();
+				foreach ( $field['options'] as $value => $label ) {
+					if ( '' !== (string) $value ) {
+						$out['options'][] = array( 'value' => (string) $value, 'label' => $label );
+					}
+				}
+			}
+			if ( isset( $field['source'] ) ) {
+				$out['source'] = $field['source'];
+			}
+			if ( ! empty( $field['help'] ) ) {
+				$out['help'] = $field['help'];
+			}
+			$fields[] = $out;
+		}
+		return $fields;
 	}
 }

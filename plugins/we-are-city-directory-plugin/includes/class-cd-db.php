@@ -108,6 +108,20 @@ class CD_DB {
 	}
 
 	/**
+	 * Phase 50: one JSON `settings` column on the custom fields table for every per-field option
+	 * added from then on (display places, placeholder, default, admin-only, icon, validation,
+	 * condition — see CD_Custom_Fields::setting_defaults()). Safe to call repeatedly.
+	 */
+	public static function ensure_field_settings_column() {
+		global $wpdb;
+		$table   = CD_Custom_Fields::table_name();
+		$columns = $wpdb->get_col( "SHOW COLUMNS FROM {$table}", 0 );
+		if ( $columns && ! in_array( 'settings', $columns, true ) ) {
+			$wpdb->query( "ALTER TABLE {$table} ADD COLUMN `settings` LONGTEXT DEFAULT NULL" );
+		}
+	}
+
+	/**
 	 * Same reasoning and same pattern as the ensure_*_column() methods above, for the two new
 	 * columns on wp_cd_packages (max_photos, badge_term_ids) added after that table already
 	 * existed. Packages is a single shared table (not one per directory type), so this only
@@ -364,6 +378,24 @@ class CD_DB {
 			UNIQUE KEY place_id (place_id)
 		) {$charset_collate};";
 
+		// "Report this listing" (Phase 49, CD_Reports).
+		$reports_table = CD_Reports::table_name();
+		$sql          .= "CREATE TABLE {$reports_table} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			listing_id BIGINT UNSIGNED NOT NULL,
+			reason VARCHAR(20) NOT NULL,
+			message TEXT DEFAULT NULL,
+			reporter_name VARCHAR(150) NOT NULL DEFAULT '',
+			reporter_email VARCHAR(190) NOT NULL DEFAULT '',
+			user_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			status VARCHAR(20) NOT NULL DEFAULT 'new',
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			resolved_at DATETIME DEFAULT NULL,
+			PRIMARY KEY  (id),
+			KEY listing_id (listing_id),
+			KEY status (status)
+		) {$charset_collate};";
+
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta( $sql );
 
@@ -379,6 +411,7 @@ class CD_DB {
 		self::ensure_linking_column();
 		self::ensure_facebook_columns();
 		self::ensure_private_address_column();
+		self::ensure_field_settings_column();
 		self::ensure_package_columns();
 		self::maybe_move_photo_limits_to_gallery_field();
 		CD_Packages::maybe_seed_default();
@@ -822,6 +855,13 @@ class CD_DB {
 			$data['created_at'] = current_time( 'mysql' );
 			$wpdb->insert( $table, $data );
 		}
+
+		/**
+		 * Fires after a listing's details row is written, from any form or import. CD_Badges
+		 * recomputes field-condition badges here (Phase 47), and CD_Field_History records what
+		 * changed, from the row as it was before ($existing, Phase 51).
+		 */
+		do_action( 'cd_details_saved', $listing_id, $post_type, $existing );
 
 		return is_wp_error( $geocoded ?? null ) ? $geocoded : true;
 	}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "city-directory/featured-spotlight",
+  "title": "CD: Featured Spotlight",
+  "category": "widgets",
+  "icon": "star-filled",
+  "description": "A showcase of listings holding chosen badges (Featured by default), reshuffled on a schedule — same as the [cd_featured_spotlight] shortcode.",
+  "attributes": {},
+  "supports": {
+    "html": false
+  },
+  "textdomain": "city-directory",
+  "editorScript": "file:./index.js",
+  "render": "file:./render.php"
+}

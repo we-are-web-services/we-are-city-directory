@@ -38,7 +38,7 @@ class CD_REST {
 			'category'  => $request->get_param( 'category' ),
 			'lat'       => $request->get_param( 'lat' ),
 			'lng'       => $request->get_param( 'lng' ),
-			'radius_km' => $request->get_param( 'radius' ),
+			'radius_km' => null !== $request->get_param( 'radius' ) ? CD_Units::to_km( (float) $request->get_param( 'radius' ) ) : null,
 			'orderby'   => $request->get_param( 'orderby' ),
 			'paged'     => $request->get_param( 'page' ) ?: 1,
 		);

@@ -15,6 +15,7 @@ class CD_Reviews {
 	const META_KEY = 'cd_rating';
 
 	public static function init() {
+		add_action( 'init', array( __CLASS__, 'maybe_migrate' ), 5 );
 		add_filter( 'comments_template', array( __CLASS__, 'comments_template' ) );
 		add_action( 'comment_form_logged_in_after', array( __CLASS__, 'rating_field' ) );
 		add_action( 'comment_form_after_fields', array( __CLASS__, 'rating_field' ) );
@@ -29,16 +30,79 @@ class CD_Reviews {
 		add_action( 'deleted_comment', array( __CLASS__, 'recalculate_from_comment' ), 10, 2 );
 	}
 
+	const TYPES_OPTION = 'cd_reviews_types';
+
 	/**
-	 * Off unless turned on in Settings → Reviews & Ratings (owner decision, 2026-09-25 — it used
-	 * to default on). A site that has already saved its Settings keeps whatever it saved.
+	 * Per-type switches (Phase 49), set in Settings → Reviews & Ratings: "reviews" (the review
+	 * form and the list of reviews) and "ratings" (stars, on the form, the listing, cards, sorting
+	 * and the structured data). Both are off unless turned on — the owner wants to avoid friction
+	 * from bad reviews, so nothing shows for a type until it's switched on there. A site that had
+	 * the old site-wide switch on gets both on for every type, once (maybe_migrate()).
+	 *
+	 * @return array{reviews:bool, ratings:bool}
 	 */
-	public static function enabled() {
-		return (bool) get_option( 'cd_reviews_enabled', 0 );
+	public static function type_settings( $post_type ) {
+		$all = get_option( self::TYPES_OPTION, array() );
+		$own = is_array( $all ) && isset( $all[ $post_type ] ) ? (array) $all[ $post_type ] : array();
+		return array(
+			'reviews' => ! empty( $own['reviews'] ),
+			'ratings' => ! empty( $own['reviews'] ) && ! empty( $own['ratings'] ),
+		);
+	}
+
+	/** Reviews (the form and the list) are on for this type. */
+	public static function reviews_on( $post_type ) {
+		return $post_type && self::type_settings( $post_type )['reviews'];
+	}
+
+	/** Star ratings are on for this type (they need reviews on too). */
+	public static function ratings_on( $post_type ) {
+		return $post_type && self::type_settings( $post_type )['ratings'];
+	}
+
+	/**
+	 * Star ratings for a type, or — with no type — whether any type has them on (used where a
+	 * setting or sort option is offered site-wide, e.g. a block's "Minimum rating").
+	 */
+	public static function enabled( $post_type = null ) {
+		if ( null !== $post_type ) {
+			return self::ratings_on( $post_type );
+		}
+		foreach ( CD_Directory_Types::all( true ) as $type ) {
+			if ( self::ratings_on( $type['post_type'] ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** The old site-wide switch, carried over once to every type. */
+	public static function maybe_migrate() {
+		if ( false !== get_option( self::TYPES_OPTION, false ) ) {
+			return;
+		}
+		$on  = (bool) get_option( 'cd_reviews_enabled', 0 );
+		$all = array();
+		foreach ( CD_Directory_Types::all( false ) as $type ) {
+			$all[ $type['post_type'] ] = array( 'reviews' => $on ? 1 : 0, 'ratings' => $on ? 1 : 0 );
+		}
+		update_option( self::TYPES_OPTION, $all );
+	}
+
+	public static function sanitize_types( $value ) {
+		$out = array();
+		foreach ( CD_Directory_Types::all( false ) as $type ) {
+			$row                      = is_array( $value ) && isset( $value[ $type['post_type'] ] ) ? (array) $value[ $type['post_type'] ] : array();
+			$out[ $type['post_type'] ] = array(
+				'reviews' => empty( $row['reviews'] ) ? 0 : 1,
+				'ratings' => empty( $row['ratings'] ) ? 0 : 1,
+			);
+		}
+		return $out;
 	}
 
 	public static function comments_template( $template ) {
-		if ( ! self::enabled() || ! CD_Directory_Types::is_registered( get_post_type() ) || ! is_singular() ) {
+		if ( ! self::reviews_on( get_post_type() ) || ! CD_Directory_Types::is_registered( get_post_type() ) || ! is_singular() ) {
 			return $template;
 		}
 		return CD_Template_Loader::locate( 'reviews.php', $template );
@@ -51,7 +115,7 @@ class CD_Reviews {
 	 * prevents printing twice on a theme where both happen to fire.
 	 */
 	public static function rating_field() {
-		if ( ! self::enabled() || ! CD_Directory_Types::is_registered( get_post_type() ) ) {
+		if ( ! self::ratings_on( get_post_type() ) || ! CD_Directory_Types::is_registered( get_post_type() ) ) {
 			return;
 		}
 		// Guard against printing twice if a theme happens to fire both hooks this targets.
@@ -69,7 +133,8 @@ class CD_Reviews {
 			return $commentdata;
 		}
 
-		if ( ! self::enabled() ) {
+		$post_type = get_post_type( $commentdata['comment_post_ID'] );
+		if ( ! self::reviews_on( $post_type ) ) {
 			wp_die(
 				esc_html__( 'Reviews are currently disabled for this directory.', 'city-directory' ),
 				esc_html__( 'Review Error', 'city-directory' ),
@@ -78,7 +143,7 @@ class CD_Reviews {
 		}
 
 		$rating = isset( $_POST[ self::META_KEY ] ) ? (int) $_POST[ self::META_KEY ] : 0;
-		if ( $rating < 1 || $rating > 5 ) {
+		if ( self::ratings_on( $post_type ) && ( $rating < 1 || $rating > 5 ) ) {
 			wp_die(
 				esc_html__( 'Please choose a star rating (1-5) before submitting your review.', 'city-directory' ),
 				esc_html__( 'Review Error', 'city-directory' ),
@@ -112,7 +177,7 @@ class CD_Reviews {
 			return;
 		}
 		$rating = isset( $_POST[ self::META_KEY ] ) ? (int) $_POST[ self::META_KEY ] : 0;
-		if ( $rating >= 1 && $rating <= 5 ) {
+		if ( $rating >= 1 && $rating <= 5 && self::ratings_on( get_post_type( $commentdata['comment_post_ID'] ) ) ) {
 			add_comment_meta( $comment_id, self::META_KEY, $rating, true );
 		}
 	}
@@ -177,7 +242,9 @@ class CD_Reviews {
 				<?php echo get_avatar( $comment, 48 ); ?>
 				<div>
 					<span class="cd-review-author"><?php comment_author(); ?></span>
-					<span class="cd-review-stars" aria-hidden="true"><?php echo esc_html( str_repeat( '★', $rating ) . str_repeat( '☆', 5 - $rating ) ); ?></span>
+					<?php if ( $rating && self::ratings_on( get_post_type( $comment->comment_post_ID ) ) ) : ?>
+						<span class="cd-review-stars" aria-hidden="true"><?php echo esc_html( str_repeat( '★', $rating ) . str_repeat( '☆', 5 - $rating ) ); ?></span>
+					<?php endif; ?>
 					<span class="cd-review-date"><?php echo esc_html( get_comment_date( '', $comment ) ); ?></span>
 				</div>
 			</div>

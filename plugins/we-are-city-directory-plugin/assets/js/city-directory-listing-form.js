@@ -391,6 +391,60 @@
 		document.querySelectorAll('.cd-pin-map').forEach(initPinMap);
 	};
 
+	// ── Show-if conditions (Phase 50) ─────────────────────────────────────────────────────
+
+	/** The current value of a custom field's input(s), matching how the server reads it. */
+	function fieldValue(key) {
+		var inputs = document.querySelectorAll('[name="cd_field_' + key + '"], [name="cd_field_' + key + '[]"]');
+		var values = [];
+		inputs.forEach(function (input) {
+			if (input.type === 'checkbox' || input.type === 'radio') {
+				if (input.checked) {
+					values.push(input.type === 'checkbox' && input.name.slice(-2) !== '[]' ? '1' : input.value);
+				}
+			} else if (input.value) {
+				values.push(input.value);
+			}
+		});
+		return values;
+	}
+
+	function conditionMet(row) {
+		var values = fieldValue(row.getAttribute('data-cd-cond-field'));
+		var joined = values.join(',').trim();
+		var on = joined !== '' && joined !== '0';
+		switch (row.getAttribute('data-cd-cond-rule')) {
+			case 'not_checked':
+				return !on;
+			case 'equals':
+				var want = (row.getAttribute('data-cd-cond-value') || '').toLowerCase();
+				return values.some(function (v) { return v.toLowerCase() === want; });
+			case 'not_empty':
+				return joined !== '';
+			default:
+				return on;
+		}
+	}
+
+	function applyConditions() {
+		document.querySelectorAll('[data-cd-cond-field]').forEach(function (row) {
+			var show = conditionMet(row);
+			// A class rather than the hidden attribute, which the package rules above already use:
+			// a row shows only when both its package and its condition allow it.
+			row.classList.toggle('cd-cond-hidden', !show);
+			// A hidden required input would block the browser from submitting the form.
+			row.querySelectorAll('input, select, textarea').forEach(function (input) {
+				if (!show && input.required) {
+					input.required = false;
+					input.setAttribute('data-cd-was-required', '1');
+				} else if (show && input.hasAttribute('data-cd-was-required')) {
+					input.required = true;
+					input.removeAttribute('data-cd-was-required');
+				}
+			});
+		});
+	}
+
 	// ── Wiring ────────────────────────────────────────────────────────────────────────────
 
 	document.addEventListener('DOMContentLoaded', function () {
@@ -398,6 +452,20 @@
 			input.addEventListener('change', applyPackage);
 		});
 		applyPackage();
+
+		if (document.querySelector('[data-cd-cond-field]')) {
+			document.addEventListener('change', function (e) {
+				if (e.target.name && e.target.name.indexOf('cd_field_') === 0) {
+					applyConditions();
+				}
+			});
+			document.addEventListener('input', function (e) {
+				if (e.target.name && e.target.name.indexOf('cd_field_') === 0) {
+					applyConditions();
+				}
+			});
+			applyConditions();
+		}
 
 		document.querySelectorAll('input[type="file"][data-cd-image-role]').forEach(function (input) {
 			input.addEventListener('change', function () {

@@ -61,26 +61,145 @@ class CD_Notifications {
 	 * Subject lines get a "[Site Name]" prefix, same as WordPress core's own notification emails,
 	 * so they're easy to filter in an inbox that receives mail from more than one city's site.
 	 */
-	protected static function send( $to, $subject, $body ) {
+	protected static function send( $to, $subject, $body, $key = '', array $tags = array() ) {
 		if ( ! is_email( $to ) ) {
 			return false;
 		}
+		// The admin's own wording for this email, when set on Listings → Emails (Phase 50).
+		if ( $key ) {
+			list( $subject, $body ) = CD_Emails::apply( $key, $subject, $body, $tags );
+		}
 		$site_name = html_entity_decode( get_bloginfo( 'name' ), ENT_QUOTES, 'UTF-8' );
-		return wp_mail(
+		return CD_Emails::mail(
 			$to,
 			sprintf( '[%1$s] %2$s', $site_name, $subject ),
 			$body . "\n\n— " . $site_name . "\n" . home_url( '/' )
 		);
 	}
 
-	protected static function send_to_admin( $subject, $body ) {
+	/** The [#tags#] every listing email offers (CD_Emails::registry()). */
+	protected static function listing_tags( WP_Post $post, array $extra = array() ) {
+		return array_merge(
+			array(
+				'listing_title' => self::listing_title( $post ),
+				'listing_url'   => get_permalink( $post ),
+				'edit_url'      => self::edit_listing_url( $post->ID ),
+				'type'          => CD_Directory_Types::singular_name( $post ),
+			),
+			$extra
+		);
+	}
+
+	/** A visitor reported a listing (Phase 49, CD_Reports). Sent even when other admin emails are off: it's a direct request for attention. */
+	public static function listing_reported( WP_Post $post, $reason, $message, $name, $email ) {
+		$title = html_entity_decode( $post->post_title, ENT_QUOTES, 'UTF-8' );
+		$lines = array(
+			/* translators: %s: listing title */
+			sprintf( __( 'Someone reported "%s".', 'city-directory' ), $title ),
+			'',
+			/* translators: %s: report reason */
+			sprintf( __( 'Reason: %s', 'city-directory' ), $reason ),
+		);
+		if ( '' !== $message ) {
+			$lines[] = '';
+			$lines[] = $message;
+		}
+		$lines[] = '';
+		/* translators: 1: reporter name, 2: reporter email */
+		$lines[] = sprintf( __( 'From: %1$s <%2$s>', 'city-directory' ), $name ?: '—', $email );
+		/* translators: %s: URL */
+		$lines[] = sprintf( __( 'Listing: %s', 'city-directory' ), get_permalink( $post ) );
+		/* translators: %s: URL */
+		$lines[] = sprintf( __( 'All reports: %s', 'city-directory' ), admin_url( 'admin.php?page=' . CD_Reports::PAGE_SLUG ) );
+		/* translators: %s: listing title */
+		return self::send(
+			self::admin_address(),
+			sprintf( __( 'Listing reported: %s', 'city-directory' ), $title ),
+			implode( "\n", $lines ),
+			'listing_reported',
+			array(
+				'listing_title' => $title,
+				'listing_url'   => get_permalink( $post ),
+				'reason'        => $reason,
+				'message'       => $message,
+				'reporter'      => trim( $name . ' <' . $email . '>' ),
+				'reports_url'   => admin_url( 'admin.php?page=' . CD_Reports::PAGE_SLUG ),
+			)
+		);
+	}
+
+	/**
+	 * An owner deleted their own listing (Phase 51, CD_Listing_Editor::handle_delete()). The
+	 * listing is in the trash by now, so the email says how to restore it.
+	 */
+	public static function listing_deleted( $post, WP_User $user ) {
+		if ( ! self::is_listing( $post ) ) {
+			return false;
+		}
+		$title = self::listing_title( $post );
+		$lines = array(
+			/* translators: 1: owner name, 2: listing title */
+			sprintf( __( '%1$s deleted their listing "%2$s".', 'city-directory' ), $user->display_name, $title ),
+			'',
+			/* translators: %s: URL */
+			sprintf( __( 'It is in the trash and can be restored from there: %s', 'city-directory' ), admin_url( 'edit.php?post_status=trash&post_type=' . $post->post_type ) ),
+		);
+		return self::send_to_admin(
+			/* translators: %s: listing title */
+			sprintf( __( 'Listing deleted by its owner: %s', 'city-directory' ), $title ),
+			implode( "\n", $lines ),
+			'listing_deleted',
+			array(
+				'listing_title' => $title,
+				'type'          => CD_Directory_Types::singular_name( $post ),
+				'user_name'     => $user->display_name,
+			)
+		);
+	}
+
+	/**
+	 * An owner edited a listing that's already live (Phase 51, CD_Listing_Editor). Lists what
+	 * changed, from the field history, so the admin can check it without opening the listing.
+	 *
+	 * @param string[] $changed Labels of the changed fields.
+	 */
+	public static function listing_edited( WP_Post $post, WP_User $user, array $changed ) {
+		if ( ! self::is_listing( $post ) || ! CD_Admin_Settings::get( 'cd_notify_owner_edits' ) ) {
+			return false;
+		}
+		$title   = self::listing_title( $post );
+		$details = $changed
+			/* translators: %s: comma-separated field names */
+			? sprintf( __( 'Changed: %s', 'city-directory' ), implode( ', ', $changed ) )
+			: __( 'No field values changed (the listing was saved as it was).', 'city-directory' );
+		$lines   = array(
+			/* translators: 1: owner name, 2: listing title */
+			sprintf( __( '%1$s edited their live listing "%2$s".', 'city-directory' ), $user->display_name, $title ),
+			'',
+			$details,
+			'',
+			/* translators: %s: URL */
+			sprintf( __( 'View: %s', 'city-directory' ), get_permalink( $post ) ),
+			/* translators: %s: URL */
+			sprintf( __( 'Edit or see the field history: %s', 'city-directory' ), self::edit_listing_url( $post->ID ) ),
+		);
+		return self::send_to_admin(
+			/* translators: %s: listing title */
+			sprintf( __( 'Listing edited by its owner: %s', 'city-directory' ), $title ),
+			implode( "\n", $lines ),
+			'listing_edited',
+			self::listing_tags( $post, array( 'user_name' => $user->display_name, 'details' => $details ) )
+		);
+	}
+
+	protected static function send_to_admin( $subject, $body, $key = '', array $tags = array() ) {
 		if ( ! self::admin_enabled() ) {
 			return false;
 		}
-		return self::send( self::admin_address(), $subject, $body );
+		return self::send( self::admin_address(), $subject, $body, $key, $tags );
 	}
 
-	protected static function send_to_user( $user_id, $subject, $body ) {
+	protected static function send_to_user( $user_id, $subject, $body, $key = '', array $tags = array() ) {
 		if ( ! self::owners_enabled() ) {
 			return false;
 		}
@@ -88,7 +207,8 @@ class CD_Notifications {
 		if ( ! $user ) {
 			return false;
 		}
-		return self::send( $user->user_email, $subject, sprintf( __( 'Hi %s,', 'city-directory' ), $user->display_name ) . "\n\n" . $body );
+		$tags['user_name'] = $user->display_name;
+		return self::send( $user->user_email, $subject, sprintf( __( 'Hi %s,', 'city-directory' ), $user->display_name ) . "\n\n" . $body, $key, $tags );
 	}
 
 	/**
@@ -142,8 +262,9 @@ class CD_Notifications {
 					sprintf( __( '%1$s awaiting review: %2$s', 'city-directory' ), CD_Directory_Types::singular_name( $post ), self::listing_title( $post ) ),
 					/* translators: %s: type name, lowercase */
 					sprintf( __( 'A new %s is waiting for your review.', 'city-directory' ), CD_Directory_Types::singular_name( $post, true ) ) . "\n\n" . implode( "\n", $lines )
-						. "\n\n" . __( 'Review and publish it here:', 'city-directory' ) . "\n" . self::edit_listing_url( $post->ID )
-				);
+						. "\n\n" . __( 'Review and publish it here:', 'city-directory' ) . "\n" . self::edit_listing_url( $post->ID ),
+			'listing_pending', self::listing_tags( $post, array( 'details' => implode( "\n", $lines ) ) )
+		);
 			} else {
 				self::send_to_admin(
 					/* translators: 1: type name, 2: listing title */
@@ -151,8 +272,9 @@ class CD_Notifications {
 					/* translators: %s: type name, lowercase */
 					sprintf( __( 'A %s was just published on your directory (no review was required).', 'city-directory' ), CD_Directory_Types::singular_name( $post, true ) ) . "\n\n" . implode( "\n", $lines )
 						. "\n\n" . __( 'View it:', 'city-directory' ) . "\n" . get_permalink( $post )
-						. "\n\n" . __( 'Edit it:', 'city-directory' ) . "\n" . self::edit_listing_url( $post->ID )
-				);
+						. "\n\n" . __( 'Edit it:', 'city-directory' ) . "\n" . self::edit_listing_url( $post->ID ),
+			'listing_live', self::listing_tags( $post, array( 'details' => implode( "\n", $lines ) ) )
+		);
 			}
 		}
 
@@ -169,8 +291,9 @@ class CD_Notifications {
 				sprintf( __( 'Your %1$s is live: %2$s', 'city-directory' ), CD_Directory_Types::singular_name( $post, true ), self::listing_title( $post ) ),
 				/* translators: 1: type name, lowercase, 2: listing title */
 				sprintf( __( 'Good news — your %1$s "%2$s" has been approved and is now live on the directory.', 'city-directory' ), CD_Directory_Types::singular_name( $post, true ), self::listing_title( $post ) )
-					. "\n\n" . __( 'View it:', 'city-directory' ) . "\n" . get_permalink( $post )
-			);
+					. "\n\n" . __( 'View it:', 'city-directory' ) . "\n" . get_permalink( $post ),
+			'listing_approved', self::listing_tags( $post )
+		);
 		}
 	}
 
@@ -191,7 +314,8 @@ class CD_Notifications {
 			/* translators: %s: type name, lowercase */
 			sprintf( __( 'Someone has claimed a %s and confirmed their email. The claim is waiting for your approval.', 'city-directory' ), CD_Directory_Types::singular_name( $post, true ) )
 				. "\n\n" . self::claim_details( $claim, $post )
-				. "\n\n" . __( 'Approve or reject it here:', 'city-directory' ) . "\n" . admin_url( 'admin.php?page=' . CD_Claims::PAGE_SLUG )
+				. "\n\n" . __( 'Approve or reject it here:', 'city-directory' ) . "\n" . admin_url( 'admin.php?page=' . CD_Claims::PAGE_SLUG ),
+			'claim_pending', self::listing_tags( $post, array( 'details' => self::claim_details( $claim, $post ), 'claims_url' => admin_url( 'admin.php?page=' . CD_Claims::PAGE_SLUG ) ) )
 		);
 	}
 
@@ -211,8 +335,9 @@ class CD_Notifications {
 				/* translators: %s: type name, lowercase */
 				sprintf( __( 'A %s was claimed and approved automatically (admin review for claims is turned off in Settings).', 'city-directory' ), CD_Directory_Types::singular_name( $post, true ) )
 					. "\n\n" . self::claim_details( $claim, $post )
-					. "\n\n" . __( 'Review all claims here:', 'city-directory' ) . "\n" . admin_url( 'admin.php?page=' . CD_Claims::PAGE_SLUG )
-			);
+					. "\n\n" . __( 'Review all claims here:', 'city-directory' ) . "\n" . admin_url( 'admin.php?page=' . CD_Claims::PAGE_SLUG ),
+			'claim_auto', self::listing_tags( $post, array( 'details' => self::claim_details( $claim, $post ), 'claims_url' => admin_url( 'admin.php?page=' . CD_Claims::PAGE_SLUG ) ) )
+		);
 		}
 
 		self::send_to_user(
@@ -221,7 +346,8 @@ class CD_Notifications {
 			/* translators: 1: listing title, 2: type name, lowercase */
 			sprintf( __( 'Your claim for "%1$s" has been approved — the %2$s is now yours to manage.', 'city-directory' ), self::listing_title( $post ), CD_Directory_Types::singular_name( $post, true ) )
 				/* translators: %s: type name, lowercase */
-				. "\n\n" . sprintf( __( 'View your %s:', 'city-directory' ), CD_Directory_Types::singular_name( $post, true ) ) . "\n" . get_permalink( $post )
+				. "\n\n" . sprintf( __( 'View your %s:', 'city-directory' ), CD_Directory_Types::singular_name( $post, true ) ) . "\n" . get_permalink( $post ),
+			'claim_approved', self::listing_tags( $post )
 		);
 	}
 
@@ -243,7 +369,8 @@ class CD_Notifications {
 			(int) $claim['user_id'],
 			/* translators: 1: type name, lowercase, 2: listing title */
 			sprintf( __( 'Update on your %1$s claim: %2$s', 'city-directory' ), CD_Directory_Types::singular_name( $post, true ), self::listing_title( $post ) ),
-			$reason . "\n\n" . sprintf( __( 'If you think this is a mistake, please reply to this email or contact us through %s.', 'city-directory' ), home_url( '/' ) )
+			$reason . "\n\n" . sprintf( __( 'If you think this is a mistake, please reply to this email or contact us through %s.', 'city-directory' ), home_url( '/' ) ),
+			'claim_rejected', self::listing_tags( $post, array( 'reason' => $reason ) )
 		);
 	}
 
@@ -298,7 +425,8 @@ class CD_Notifications {
 				: __( 'A new review is waiting for your approval.', 'city-directory' ) )
 				. "\n\n" . self::review_details( $comment, $post, $rating )
 				. "\n\n" . ( $is_approved ? __( 'Manage it here:', 'city-directory' ) : __( 'Approve or remove it here:', 'city-directory' ) )
-				. "\n" . admin_url( 'comment.php?action=editcomment&c=' . (int) $comment_id )
+				. "\n" . admin_url( 'comment.php?action=editcomment&c=' . (int) $comment_id ),
+			'review_admin', self::listing_tags( $post, array( 'details' => self::review_details( $comment, $post, $rating ), 'manage_url' => admin_url( 'comment.php?action=editcomment&c=' . (int) $comment_id ) ) )
 		);
 
 		if ( $is_approved ) {
@@ -339,7 +467,8 @@ class CD_Notifications {
 			sprintf( __( 'Your %1$s "%2$s" just received a new review.', 'city-directory' ), CD_Directory_Types::singular_name( $post, true ), self::listing_title( $post ) )
 				. "\n\n" . self::review_details( $comment, $post, $rating, false )
 				/* translators: %s: type name, lowercase */
-				. "\n\n" . sprintf( __( 'See it on your %s:', 'city-directory' ), CD_Directory_Types::singular_name( $post, true ) ) . "\n" . get_comment_link( $comment )
+				. "\n\n" . sprintf( __( 'See it on your %s:', 'city-directory' ), CD_Directory_Types::singular_name( $post, true ) ) . "\n" . get_comment_link( $comment ),
+			'review_owner', self::listing_tags( $post, array( 'details' => self::review_details( $comment, $post, $rating, false ), 'review_url' => get_comment_link( $comment ) ) )
 		);
 	}
 
