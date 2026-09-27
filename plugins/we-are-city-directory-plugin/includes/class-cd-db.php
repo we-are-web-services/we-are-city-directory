@@ -823,6 +823,12 @@ class CD_DB {
 			$wpdb->insert( $table, $data );
 		}
 
+		/**
+		 * Fires after a listing's details row is written, from any form or import. CD_Badges
+		 * recomputes field-condition badges here (Phase 47).
+		 */
+		do_action( 'cd_details_saved', $listing_id, $post_type );
+
 		return is_wp_error( $geocoded ?? null ) ? $geocoded : true;
 	}
 

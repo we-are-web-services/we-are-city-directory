@@ -16,16 +16,20 @@ if ( $card['show_excerpt'] ) {
 	$excerpt = wp_trim_words( wp_strip_all_tags( strip_shortcodes( (string) $excerpt ) ), $card['excerpt_length'] );
 }
 $category = $card['show_category'] ? ( $item['category'] ?? null ) : null;
+$badges   = $card['show_badges'] ? CD_Badge_Display::card_html( CD_Badges::for_listing( $item['id'] ) ) : array( 'inline' => '', 'overlay' => '' );
 $classes  = 'cd-listing-card' . ( $item['featured'] ? ' cd-listing-featured' : '' );
 ?>
 <article class="<?php echo esc_attr( $classes ); ?>" data-cd-listing-id="<?php echo esc_attr( $item['id'] ); ?>">
 	<?php if ( $card['show_image'] && $item['thumbnail'] ) : ?>
-		<img src="<?php echo esc_url( $item['thumbnail'] ); ?>" alt="" loading="lazy" />
+		<div class="cd-card-media">
+			<img src="<?php echo esc_url( $item['thumbnail'] ); ?>" alt="" loading="lazy" />
+			<?php echo $badges['overlay']; // phpcs:ignore -- escaped in CD_Badge_Display. ?>
+		</div>
+	<?php else : ?>
+		<?php echo $badges['overlay']; // phpcs:ignore -- escaped in CD_Badge_Display. ?>
 	<?php endif; ?>
 	<div class="cd-listing-card-body">
-		<?php if ( $card['show_badges'] && $item['featured'] ) : ?>
-			<span class="cd-featured-badge"><?php esc_html_e( 'Featured', 'city-directory' ); ?></span>
-		<?php endif; ?>
+		<?php echo $badges['inline']; // phpcs:ignore -- escaped in CD_Badge_Display. ?>
 		<?php if ( $category ) : ?>
 			<span class="cd-card-category"<?php echo $category['color'] ? ' style="--cd-category-color:' . esc_attr( $category['color'] ) . '"' : ''; ?>>
 				<?php if ( $category['icon'] ) : ?>
@@ -38,6 +42,9 @@ $classes  = 'cd-listing-card' . ( $item['featured'] ? ' cd-listing-featured' : '
 		<?php if ( $card['show_rating'] ) : ?>
 			<?php echo CD_Reviews::stars_html( $item['rating_avg'], $item['rating_count'] ); ?>
 		<?php endif; ?>
+		<?php if ( $card['show_hours'] && ! empty( $item['hours_status'] ) ) : ?>
+			<p class="cd-hours-status cd-hours-<?php echo esc_attr( str_replace( '_', '-', $item['hours_status']['state'] ) ); ?>"><?php echo esc_html( $item['hours_status']['label'] ); ?></p>
+		<?php endif; ?>
 		<?php if ( $card['show_address'] && $item['address'] ) : ?>
 			<p class="cd-listing-address"><?php echo esc_html( $item['address'] ); ?></p>
 		<?php endif; ?>
@@ -49,6 +56,10 @@ $classes  = 'cd-listing-card' . ( $item['featured'] ? ' cd-listing-featured' : '
 		<?php endif; ?>
 		<?php if ( '' !== $card['read_more'] ) : ?>
 			<span class="cd-listing-read-more"><?php echo esc_html( $card['read_more'] ); ?></span>
+		<?php endif; ?>
+		<?php $directions = $card['show_directions'] ? CD_Listing_Card::directions_url( $item['lat'], $item['lng'] ) : ''; ?>
+		<?php if ( $directions ) : ?>
+			<a class="cd-card-action cd-directions-link" href="<?php echo esc_url( $directions ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Directions', 'city-directory' ); ?></a>
 		<?php endif; ?>
 		<?php if ( $card['show_map_link'] && null !== $item['lat'] ) : ?>
 			<button type="button" class="cd-card-action cd-show-on-map" data-cd-show-on-map="<?php echo esc_attr( $item['id'] ); ?>"><?php esc_html_e( 'Show on map', 'city-directory' ); ?></button>

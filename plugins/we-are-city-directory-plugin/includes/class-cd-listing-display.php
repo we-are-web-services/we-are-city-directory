@@ -151,6 +151,12 @@ class CD_Listing_Display {
 				'default' => '',
 				'group'   => 'content',
 			);
+			$fields['open_now'] = array(
+				'label'   => __( 'Only listings open right now', 'city-directory' ),
+				'type'    => 'toggle',
+				'default' => 'no',
+				'group'   => 'content',
+			);
 			$fields['with_photos'] = array(
 				'label'   => __( 'Only listings with a photo', 'city-directory' ),
 				'type'    => 'toggle',
@@ -383,6 +389,12 @@ class CD_Listing_Display {
 			'default' => 'no',
 			'group'   => 'card',
 		);
+		$fields['show_hours'] = array(
+			'label'   => __( 'Open now / Closed now', 'city-directory' ),
+			'type'    => 'toggle',
+			'default' => 'yes',
+			'group'   => 'card',
+		);
 		$fields['show_address'] = array(
 			'label'   => __( 'Address', 'city-directory' ),
 			'type'    => 'toggle',
@@ -394,6 +406,13 @@ class CD_Listing_Display {
 			'type'    => 'toggle',
 			'default' => 'yes',
 			'group'   => 'card',
+		);
+		$fields['show_directions'] = array(
+			'label'   => __( '"Directions" button', 'city-directory' ),
+			'type'    => 'toggle',
+			'default' => 'no',
+			'group'   => 'card',
+			'help'    => __( 'Opens Google Maps directions. Never shown for a private address.', 'city-directory' ),
 		);
 		$fields['show_excerpt'] = array(
 			'label'   => __( 'Description', 'city-directory' ),
@@ -506,6 +525,7 @@ class CD_Listing_Display {
 				'radius'              => array( 'label' => __( 'Default radius', 'city-directory' ), 'type' => 'number', 'default' => '', 'group' => 'content', 'help' => __( 'Blank uses the site setting (Settings → Map & Search).', 'city-directory' ), 'show_if' => array( 'show_near' => array( 'yes' ) ) ),
 				'show_my_location'    => $t( __( '"Use My Location" button', 'city-directory' ), 'yes', 'content', array( 'show_if' => array( 'show_near' => array( 'yes' ) ) ) ),
 				'show_sort'           => $t( __( 'Sort dropdown', 'city-directory' ), 'yes' ),
+				'show_open_now'       => $t( __( '"Open now" checkbox', 'city-directory' ), 'no', 'content', array( 'help' => __( 'Uses each listing\'s Weekly Hours.', 'city-directory' ) ) ),
 				'button_text'         => array( 'label' => __( 'Button text', 'city-directory' ), 'type' => 'text', 'default' => __( 'Search', 'city-directory' ), 'group' => 'content' ),
 			);
 		}
@@ -832,6 +852,7 @@ class CD_Listing_Display {
 			'badge_ids'   => self::badge_ids( self::list_value( $s['badges'] ) ),
 			'ids'         => self::list_value( $s['ids'] ),
 			'with_photos' => 'yes' === $s['with_photos'],
+			'open_now'    => 'yes' === $s['open_now'] || ! empty( $_GET['cd_open_now'] ),
 			'min_rating'  => $s['min_rating'] ?? '',
 			'lat'         => isset( $_GET['cd_lat'] ) && '' !== $_GET['cd_lat'] ? (float) $_GET['cd_lat'] : null,
 			'lng'         => isset( $_GET['cd_lng'] ) && '' !== $_GET['cd_lng'] ? (float) $_GET['cd_lng'] : null,
@@ -1018,6 +1039,8 @@ class CD_Listing_Display {
 			'excerpt_length' => max( 1, (int) ( $s['excerpt_length'] ?: 20 ) ),
 			'read_more'      => 'yes' === $s['read_more'] ? $s['read_more_text'] : '',
 			'show_category'  => 'yes' === $s['show_category'],
+			'show_hours'     => 'yes' === $s['show_hours'],
+			'show_directions' => 'yes' === $s['show_directions'],
 			'show_map_link'  => 'listings' === $for && 'yes' === ( $s['show_map_link'] ?? 'no' ) && 'yes' === ( $s['show_map'] ?? 'no' ),
 		);
 

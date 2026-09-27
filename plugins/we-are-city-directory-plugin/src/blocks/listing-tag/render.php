@@ -4,7 +4,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 /** @var array $attributes */
 
-$allowed_tags = array( 'title', 'content', 'image', 'address', 'map', 'categories', 'rating', 'reviews', 'field', 'fields', 'claim', 'contact', 'event_details', 'linked' );
+$allowed_tags = array( 'title', 'content', 'image', 'address', 'map', 'categories', 'rating', 'reviews', 'field', 'fields', 'claim', 'contact', 'event_details', 'linked', 'badges', 'hours', 'directions' );
 $tag          = in_array( $attributes['tag'] ?? '', $allowed_tags, true ) ? $attributes['tag'] : 'title';
 
 $shortcode_atts = '';

@@ -64,7 +64,8 @@ class CD_Widgets {
 				$args['categories'] = $own;
 			}
 			if ( $search ) {
-				$args['keyword'] = sanitize_text_field( wp_unslash( $_GET['cd_keyword'] ?? '' ) );
+				$args['keyword']  = sanitize_text_field( wp_unslash( $_GET['cd_keyword'] ?? '' ) );
+				$args['open_now'] = ! empty( $_GET['cd_open_now'] );
 				if ( isset( $_GET['cd_lat'], $_GET['cd_lng'] ) && '' !== $_GET['cd_lat'] && '' !== $_GET['cd_lng'] ) {
 					$args['lat'] = (float) $_GET['cd_lat'];
 					$args['lng'] = (float) $_GET['cd_lng'];

@@ -3459,6 +3459,137 @@ compiled.
 - **Choosing a category image through the media library.** The chooser is WordPress's own; only
   its markup and the save were checked.
 
+## Phase 47 — Open Now, Temporarily Closed, Styled Badges, Directions (done)
+
+From the agreed roadmap (see "Planned roadmap" below).
+
+**Open now / Closed now** (`CD_Hours`)
+- **Where it shows:** cards (a new "Open now / Closed now" card setting, on by default), the
+  listing page above the hours table, and a new `[cd_listing_hours]` tag.
+- **Worked out in the site's timezone,** from the type's first Weekly Hours field.
+- **Reading free-text hours:** hours are whatever the owner typed, or Google's wording from a
+  Places import, so `parse_day()` reads all of these:
+  - "9:00 AM - 5:00 PM", "9am-5pm", "17:00-23:30"
+  - split days such as "11:00 AM – 2:00 PM, 5:00 – 9:00 PM" (the start borrows the end's PM)
+  - Google's narrow no-break spaces and en dashes
+  - "Closed" and "Open 24 hours"
+  - ranges past midnight ("6 PM - 2 AM" still counts as open at 1:30 the next morning)
+
+  Text it can't read (e.g. "call for hours") is shown as typed and just gets no status.
+- **Labels:** "Open now · until 5:00 pm", "Closed now · opens at 9:00 am / tomorrow at … /
+  Friday at …", "Open 24 hours".
+- **Open now filter:** an optional "Open now" checkbox on the search form, and an "Only listings
+  open right now" setting on the Listings display. Hours can't be read in SQL, so
+  `CD_Search::query()` asks `CD_Hours::open_now_ids()` and narrows the query to those IDs.
+
+**Temporarily Closed:** a listing whose type has the field-library "Temporarily Closed" checkbox
+(Phase 38), ticked, shows:
+- a "This listing is temporarily closed" notice on its page
+- "Temporarily closed" in place of Open/Closed
+- no hours table
+
+It's also never counted as open.
+
+**Badges get their own look** (`CD_Badge_Display`, on each badge's edit screen with a live
+preview on a sample card)
+- **Content:** text (blank uses the badge name), an icon (the shared icon picker), and show icon
+  and text, text only, or icon only (the text stays for screen readers).
+- **Style:** background and text colors, badge or pill shape, small/medium/large, and shadow.
+- **Position on cards:** a row above the name; the top-left, top-right, bottom-left or
+  bottom-right corner of the photo; or an angled ribbon across either top corner. A corner badge
+  moves aside when a ribbon shares its corner.
+- **Position on the listing page:** above or below the name, or hidden.
+- **Link and tooltip:** an optional link (optionally in a new tab), and an optional tooltip
+  shown on hover and keyboard focus.
+- **Badges actually show now,** on cards and listing pages and through a new
+  `[cd_listing_badges]` tag. Before this phase only a hard-coded "Featured" label ever appeared.
+
+**Where badges come from** (`CD_Badges`): each badge says which ways it can reach a listing.
+- **Packages can grant it:** only such badges are listed on the package screen.
+- **Admins can tick it on a listing:** the listing's Badges box now lists only those, and
+  shows which other badges it has from elsewhere.
+- **A field decides it:** a field (any type's) plus a rule (is checked, is not empty, equals,
+  contains). E.g. a "Veteran Owned" checkbox + "is checked". There's no admin approval, as
+  agreed: the badge appears when the owner ticks the box and goes away when they untick it.
+- **Claimed:** it has no settings. It's added to every listing with an approved claim whose
+  claimant still owns it, and removed if the owner changes.
+
+`CD_Badges::sync_listing()` recomputes a listing's badges from all of these and writes them as
+its terms, which is what filters, sort options and the Spotlight read. It runs when:
+- details are saved from any form or import (a new `cd_details_saved` action)
+- the listing is saved in wp-admin
+- a package is applied or re-synced
+- a claim is approved
+- a badge's sources or rule change (every listing is re-synced then)
+
+**Built-in badges:** Featured (Phase 45), plus **New** and **Claimed**, created on every site
+with their own starting looks (star, megaphone, check).
+
+**Fixed:** hand-added badges were wiped when a package was re-applied, because
+`CD_Subscriptions::sync_listing_columns()` replaced the listing's badges with the package's.
+
+**One-time migration** (`maybe_migrate_phase47()`, flag `cd_badges_phase47_done`):
+- It creates New and Claimed and gives Featured its starting look.
+- Any badge a listing held that didn't come from its package is recorded as admin-given, so
+  nothing disappears.
+- Then every listing is synced, which also adds Claimed where it belongs.
+
+**The block editor's own badge panel is off** (the taxonomy is no longer in REST). Badges can
+only change through the sources above.
+
+**Directions**
+- A "Get Directions" button on the listing page opens Google Maps directions.
+- There's an optional "Directions" button for cards (card setting, off by default), and a
+  `[cd_listing_directions]` tag.
+- **Private addresses get none:** directions would give the location away.
+- "X km/mi away" on cards after a location search already existed.
+
+**Also added:**
+- The Listing Tag block and the Shortcode Builder offer Badges, Hours (Open now) and Get
+  Directions.
+- Front-end pages load Dashicons for badge and category icons.
+
+`CD_VERSION` 0.42.0 → 0.43.0. No table changes (badge settings are term meta, admin badges post
+meta).
+
+**Verified against the WordPress 6.8.3 (SQLite) test install, with wp-cli and in headless
+Chromium:**
+- **Parser:** the ten formats above parsed as expected (and "call for hours" didn't).
+- **Status labels,** checked at seven fixed times across a sample week: open until 5, opens at 9,
+  opens tomorrow, opens Friday (skipping a blank Thursday), open until 2 am past midnight, and
+  so on.
+- **Migration** on the test site: Veteran Owned, Featured and Featured stayed on their three
+  listings, recorded as admin badges, and New and Claimed were created.
+- **Badge sources:**
+  - Veteran Owned was set to "field: veteran_owned is checked" only. Goliad Garage (hand-given
+    before) lost it, Alamo Diner gained it when ticked, lost it when unticked, and gained it
+    again.
+  - Dune Hardware had New from an admin tick, then got Featured from the Standard package with
+    New kept, including after a package re-sync. Its `featured` column became 1.
+  - Approving a claim gave Elm Street Bakery Claimed. Changing its owner to an admin removed it,
+    and restoring the claimant brought it back.
+- **Open now:** with two listings open all day today, one closed, one Temporarily Closed and the
+  rest without hours, the filter returned exactly the two (wp-cli and `?cd_open_now=1` over
+  HTTP).
+- **Browser:**
+  - Cards showed a corner pill (Veteran Owned, with its tooltip), ribbons (Featured), a top-left
+    pill that moved aside for the ribbon (New), an inline pill (Claimed), and green/red
+    Open/Closed labels.
+  - The listing page put Veteran Owned below the name and offered Get Directions.
+  - Harbor Pizza showed the notice, "Temporarily closed" and no hours table.
+  - On the badge edit screen, changing the shape, position and text updated the preview's
+    classes and sample card, and the saved sources and rule showed.
+  - The listing edit screen's Badges box listed Featured and New (New ticked) and "Also has,
+    from its package…: Featured".
+
+`php -l` was clean on every PHP file, `node --check` on every script, and `npm run build`
+compiled.
+
+**Not verified:**
+- Saving the Badges box through the block editor's meta-box save. It posts the same form fields
+  WordPress always does, but only the rendered box was checked.
+- Real Google Maps directions opening on a phone.
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,
@@ -3523,7 +3654,7 @@ copied. Each phase gets its own write-up below when it ships.
 - **Search form options:** hide the keyword box or the "near" box, custom placeholder text, a
   default search radius, and miles or kilometres.
 
-**Phase 47 — Hours, Open now, badges, directions**
+**Phase 47 — Hours, Open now, badges, directions** — *done, see Phase 47 above.*
 - **"Open now / Closed now" and today's hours** on cards and listing pages, using the site's
   timezone. An "Open now" search filter.
 - **Temporarily Closed** hides the hours and shows a notice.

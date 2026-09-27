@@ -14,7 +14,7 @@ $p = $editing ?: array(
 	'sort_order'       => 0,
 );
 $selected_badge_ids = $p['badge_term_ids'] ? array_map( 'absint', (array) json_decode( $p['badge_term_ids'], true ) ) : array();
-$all_badges         = get_terms( array( 'taxonomy' => CD_Badges::TAXONOMY, 'hide_empty' => false ) );
+$all_badges         = CD_Badges::badges_with_source( 'package' ); // Only badges set to accept packages (Phase 47).
 ?>
 <div class="wrap">
 	<h2><?php echo $editing ? esc_html__( 'Edit Package', 'city-directory' ) : esc_html__( 'Add Package', 'city-directory' ); ?></h2>

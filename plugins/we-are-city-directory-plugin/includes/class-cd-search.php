@@ -17,7 +17,7 @@ class CD_Search {
 	 * @param array $args {
 	 *   post_type, keyword, category (one slug, kept for older callers), categories (slugs),
 	 *   tags (slugs), badge_ids (term IDs: listings with any of them), ids (post IDs),
-	 *   with_photos (bool), min_rating (1-5, only while reviews are on), lat, lng, radius_km,
+	 *   with_photos (bool), min_rating (1-5, only while reviews are on), open_now (bool), lat, lng, radius_km,
 	 *   paged, per_page, sort (a CD_Sorting option id; `orderby` is the older name for it),
 	 *   custom_fields (array<field_key, value> — only fields marked searchable for this
 	 *   post_type are ever actually used; see the loop below)
@@ -133,6 +133,14 @@ class CD_Search {
 			$where[] = "EXISTS (SELECT 1 FROM {$wpdb->postmeta} pm WHERE pm.post_id = p.ID AND pm.meta_key = '_thumbnail_id' AND pm.meta_value NOT IN ('', '0'))";
 		}
 
+		// Open now (Phase 47): hours are free text, so CD_Hours works out which listings are open
+		// and the query is narrowed to those.
+		if ( ! empty( $args['open_now'] ) ) {
+			$candidates = $wpdb->get_col( "SELECT listing_id FROM {$details_table}" );
+			$open       = CD_Hours::open_now_ids( $args['post_type'], array_map( 'intval', $candidates ) );
+			$where[]    = 'p.ID IN (' . ( $open ? implode( ', ', $open ) : '0' ) . ')';
+		}
+
 		if ( ! empty( $args['min_rating'] ) && CD_Reviews::enabled() ) {
 			$where[]        = 'd.rating_avg >= %f';
 			$where_values[] = (float) $args['min_rating'];
@@ -221,6 +229,7 @@ class CD_Search {
 			'featured'    => ! empty( $row['featured'] ),
 			'post_type'   => $row['post_type'] ?? '',
 			'private_address' => $private,
+			'hours_status' => CD_Hours::status( $row, $row['post_type'] ?? '' ),
 		) + CD_Listing_Card::category_data( (int) $row['ID'], $row['post_type'] ?? '' );
 	}
 

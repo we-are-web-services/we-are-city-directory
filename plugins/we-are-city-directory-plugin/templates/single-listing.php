@@ -13,15 +13,19 @@ while ( have_posts() ) :
 	?>
 	<article <?php post_class( 'cd-single-listing' ); ?>>
 		<header class="cd-listing-header">
-			<?php if ( ! empty( $details['featured'] ) ) : ?>
-				<span class="cd-featured-badge"><?php esc_html_e( 'Featured', 'city-directory' ); ?></span>
-			<?php endif; ?>
+			<?php $cd_badges = CD_Badges::for_listing( get_the_ID() ); ?>
+			<?php echo CD_Badge_Display::page_html( $cd_badges, 'above_title' ); // phpcs:ignore -- escaped in CD_Badge_Display. ?>
 			<h1><?php the_title(); ?></h1>
+			<?php echo CD_Badge_Display::page_html( $cd_badges, 'below_title' ); // phpcs:ignore -- escaped in CD_Badge_Display. ?>
 			<?php if ( CD_Reviews::enabled() ) : ?>
 				<?php echo CD_Reviews::stars_html( $details['rating_avg'], $details['rating_count'] ); ?>
 			<?php endif; ?>
 			<?php echo get_the_term_list( get_the_ID(), CD_Directory_Types::category_tax( $post_type ), '<div class="cd-listing-categories">', ', ', '</div>' ); ?>
 		</header>
+
+		<?php if ( CD_Hours::is_temporarily_closed( $details ) ) : ?>
+			<p class="cd-notice cd-temporarily-closed-notice" role="status"><?php esc_html_e( 'This listing is temporarily closed.', 'city-directory' ); ?></p>
+		<?php endif; ?>
 
 		<?php if ( has_post_thumbnail() ) : ?>
 			<div class="cd-listing-thumbnail"><?php the_post_thumbnail( 'large' ); ?></div>
@@ -49,6 +53,7 @@ while ( have_posts() ) :
 				<?php endif; ?>
 
 				<?php if ( $details['lat'] && $details['lng'] && ! CD_DB::is_private_address( $details ) ) : ?>
+					<p class="cd-get-directions"><a class="cd-button" href="<?php echo esc_url( CD_Listing_Card::directions_url( $details['lat'], $details['lng'] ) ); ?>" target="_blank" rel="noopener"><span class="dashicons dashicons-location" aria-hidden="true"></span> <?php esc_html_e( 'Get Directions', 'city-directory' ); ?></a></p>
 					<div class="cd-map cd-single-map" id="cd-map"
 						data-listings="<?php echo esc_attr( wp_json_encode( array( array( 'id' => get_the_ID(), 'title' => get_the_title(), 'lat' => (float) $details['lat'], 'lng' => (float) $details['lng'], 'permalink' => get_permalink() ) ) ) ); ?>"></div>
 				<?php endif; ?>
@@ -65,10 +70,17 @@ while ( have_posts() ) :
 					<?php echo CD_Custom_Fields::render_values( $custom_fields, $details, false, array(), true ); // phpcs:ignore -- escaped inside render_values(). ?>
 				</div>
 
+				<?php $cd_hours_status = CD_Hours::status( $details, $post_type ); ?>
+				<?php if ( $cd_hours_status ) : ?>
+					<p class="cd-hours-status cd-hours-<?php echo esc_attr( str_replace( '_', '-', $cd_hours_status['state'] ) ); ?>"><?php echo esc_html( $cd_hours_status['label'] ); ?></p>
+				<?php endif; ?>
 				<?php
-				foreach ( $custom_fields as $field ) {
-					if ( 'hours' === $field['field_type'] ) {
-						echo CD_Custom_Fields::display_value( $field, $details[ $field['field_key'] ] ?? '' ); // phpcs:ignore -- already escaped inside display_value().
+				// A temporarily closed listing hides its regular hours (Phase 47).
+				if ( ! CD_Hours::is_temporarily_closed( $details ) ) {
+					foreach ( $custom_fields as $field ) {
+						if ( 'hours' === $field['field_type'] ) {
+							echo CD_Custom_Fields::display_value( $field, $details[ $field['field_key'] ] ?? '' ); // phpcs:ignore -- already escaped inside display_value().
+						}
 					}
 				}
 				?>

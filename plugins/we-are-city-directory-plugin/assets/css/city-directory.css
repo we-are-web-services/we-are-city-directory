@@ -1139,3 +1139,146 @@
 	color: #666;
 	font-size: 0.85em;
 }
+
+/* Open now / Closed now (Phase 47) */
+.cd-hours-status {
+	margin: 2px 0;
+	font-size: 13px;
+	font-weight: 600;
+}
+.cd-hours-open { color: #1e7e34; }
+.cd-hours-closed { color: #b02a37; }
+.cd-hours-temporarily-closed { color: #8a5a00; }
+.cd-temporarily-closed-notice {
+	padding: 10px 14px;
+	border-left: 4px solid #f0ad4e;
+	background: #fff8e6;
+}
+.cd-open-now-filter {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+/* Badges (Phase 47): look set per badge (CD_Badge_Display). */
+.cd-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 3px 8px;
+	border-radius: 3px;
+	background: var(--cd-badge-bg, #f5a623);
+	color: var(--cd-badge-color, #1a1a1a);
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 1.3;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	text-decoration: none;
+	white-space: nowrap;
+	position: relative;
+	z-index: 2; /* above a card's stretched link, so a badge's link or tooltip works */
+}
+a.cd-badge:hover,
+a.cd-badge:focus {
+	color: var(--cd-badge-color, #1a1a1a);
+	filter: brightness(0.95);
+}
+.cd-badge .dashicons {
+	width: 1.2em;
+	height: 1.2em;
+	font-size: 1.2em;
+}
+.cd-badge-pill { border-radius: 999px; padding-left: 10px; padding-right: 10px; }
+.cd-badge-size-medium { font-size: 13px; padding: 4px 10px; }
+.cd-badge-size-large { font-size: 15px; padding: 6px 12px; }
+.cd-badge-shadow-small { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); }
+.cd-badge-shadow-medium { box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25); }
+.cd-badge-shadow-large { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3); }
+.cd-has-tooltip[data-cd-tooltip]:hover::after,
+.cd-has-tooltip[data-cd-tooltip]:focus::after {
+	content: attr(data-cd-tooltip);
+	position: absolute;
+	left: 50%;
+	bottom: calc(100% + 6px);
+	transform: translateX(-50%);
+	padding: 4px 8px;
+	border-radius: 4px;
+	background: #222;
+	color: #fff;
+	font-size: 12px;
+	font-weight: 400;
+	text-transform: none;
+	letter-spacing: 0;
+	white-space: nowrap;
+	z-index: 10;
+}
+.cd-card-badges,
+.cd-listing-badges {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-bottom: 6px;
+}
+.cd-card-badge-corner {
+	position: absolute;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	z-index: 2;
+	pointer-events: none;
+}
+.cd-card-badge-corner .cd-badge {
+	pointer-events: auto;
+}
+.cd-card-badge-corner-top-left { top: 8px; left: 8px; }
+.cd-card-badge-corner-top-right { top: 8px; right: 8px; justify-content: flex-end; }
+.cd-card-badge-corner-bottom-left { bottom: 8px; left: 8px; }
+.cd-card-badge-corner-bottom-right { bottom: 8px; right: 8px; justify-content: flex-end; }
+.cd-card-media {
+	position: relative;
+	overflow: hidden;
+}
+.cd-listing-grid.cd-view-list .cd-card-media {
+	flex-shrink: 0;
+}
+.cd-card-badge-corner-ribbon-left,
+.cd-card-badge-corner-ribbon-right {
+	top: 0;
+	width: 100%;
+	height: 0;
+}
+.cd-badge-pos-ribbon-left,
+.cd-badge-pos-ribbon-right {
+	position: absolute;
+	top: 18px;
+	width: 150px;
+	justify-content: center;
+	border-radius: 0;
+}
+.cd-badge-pos-ribbon-left { left: -40px; transform: rotate(-45deg); }
+.cd-badge-pos-ribbon-right { right: -40px; transform: rotate(45deg); }
+.cd-listing-badges-below-title {
+	margin-top: -4px;
+}
+a.cd-card-action {
+	display: inline-block;
+	margin-right: 6px;
+	color: inherit;
+	text-decoration: none;
+}
+.cd-get-directions .cd-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 6px 12px;
+	border-radius: 4px;
+	background: var(--cd-primary-color, #185fa5);
+	color: #fff;
+	text-decoration: none;
+}
+/* A corner badge moves aside when a ribbon shares its corner. */
+.cd-listing-card :has(> .cd-card-badge-corner-ribbon-left) > .cd-card-badge-corner-top-left,
+.cd-listing-card:has(> .cd-card-badge-corner-ribbon-left) > .cd-card-badge-corner-top-left { left: 64px; }
+.cd-listing-card :has(> .cd-card-badge-corner-ribbon-right) > .cd-card-badge-corner-top-right,
+.cd-listing-card:has(> .cd-card-badge-corner-ribbon-right) > .cd-card-badge-corner-top-right { right: 64px; }

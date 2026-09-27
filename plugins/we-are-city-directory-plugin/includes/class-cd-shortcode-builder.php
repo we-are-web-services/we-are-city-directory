@@ -138,6 +138,9 @@ class CD_Shortcode_Builder {
 			'cd_listing_claim'      => array( 'label' => __( 'Listing: Claim This Listing', 'city-directory' ), 'fields' => array() ),
 			'cd_listing_contact'    => array( 'label' => __( 'Listing: Contact Form', 'city-directory' ), 'fields' => array() ),
 			'cd_listing_event_details' => array( 'label' => __( 'Listing: Event Details', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_badges'     => array( 'label' => __( 'Listing: Badges', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_hours'      => array( 'label' => __( 'Listing: Hours (Open now)', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_directions' => array( 'label' => __( 'Listing: Get Directions', 'city-directory' ), 'fields' => array() ),
 			'cd_listing_linked'     => array(
 				'label'  => __( 'Listing: Linked Listings', 'city-directory' ),
 				'fields' => array(

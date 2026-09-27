@@ -37,6 +37,7 @@ class CD_Listing_Card {
 			'featured'     => ! empty( $details['featured'] ),
 			'post_type'    => $post->post_type,
 			'private_address' => $private,
+			'hours_status' => CD_Hours::status( $details, $post->post_type ),
 		) + self::category_data( $post->ID, $post->post_type );
 	}
 
@@ -50,6 +51,17 @@ class CD_Listing_Card {
 			'category'       => CD_Category_Meta::primary_category( $post_id, $post_type ),
 			'category_slugs' => is_wp_error( $slugs ) ? array() : $slugs,
 		);
+	}
+
+	/**
+	 * Google Maps directions to a listing (Phase 47), or '' for a private-address listing or one
+	 * without coordinates — directions would give its location away.
+	 */
+	public static function directions_url( $lat, $lng ) {
+		if ( null === $lat || null === $lng || '' === $lat || '' === $lng ) {
+			return '';
+		}
+		return add_query_arg( array( 'api' => 1, 'destination' => (float) $lat . ',' . (float) $lng ), 'https://www.google.com/maps/dir/' );
 	}
 
 	public static function render( $post_id, array $card = array() ) {
@@ -75,6 +87,8 @@ class CD_Listing_Card {
 			'excerpt_length' => 20,
 			'read_more'      => '',
 			'show_category'  => false,
+			'show_hours'     => true,
+			'show_directions' => false,
 			'show_map_link'  => false,
 		);
 	}

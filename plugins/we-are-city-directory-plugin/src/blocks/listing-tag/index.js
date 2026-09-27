@@ -19,6 +19,9 @@ const tagOptions = [
 	{ label: 'Contact Form', value: 'contact' },
 	{ label: 'Event Details', value: 'event_details' },
 	{ label: 'Linked Listings', value: 'linked' },
+	{ label: 'Badges', value: 'badges' },
+	{ label: 'Hours (Open now)', value: 'hours' },
+	{ label: 'Get Directions', value: 'directions' },
 ];
 
 const imageSizeOptions = [

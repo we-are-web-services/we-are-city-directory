@@ -62,6 +62,10 @@ if ( ! in_array( $radius, $radius_choices, true ) ) {
 		<?php endif; ?>
 	<?php endif; ?>
 
+	<?php if ( 'yes' === $s['show_open_now'] ) : ?>
+		<label class="cd-open-now-filter"><input type="checkbox" name="cd_open_now" value="1" <?php checked( ! empty( $_GET['cd_open_now'] ) ); ?> /> <?php esc_html_e( 'Open now', 'city-directory' ); ?></label>
+	<?php endif; ?>
+
 	<?php if ( 'yes' === $s['show_sort'] ) : ?>
 		<select name="cd_orderby" aria-label="<?php esc_attr_e( 'Sort by', 'city-directory' ); ?>">
 			<?php CD_Listing_Display::sort_option_tags( $post_type, sanitize_key( wp_unslash( $_GET['cd_orderby'] ?? '' ) ) ); ?>
