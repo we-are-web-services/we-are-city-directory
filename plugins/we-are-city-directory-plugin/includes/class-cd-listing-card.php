@@ -37,6 +37,18 @@ class CD_Listing_Card {
 			'featured'     => ! empty( $details['featured'] ),
 			'post_type'    => $post->post_type,
 			'private_address' => $private,
+		) + self::category_data( $post->ID, $post->post_type );
+	}
+
+	/**
+	 * A listing's categories for its card and map marker: the first one with its icon, color and
+	 * image (CD_Category_Meta), and every slug for the map's category filter.
+	 */
+	public static function category_data( $post_id, $post_type ) {
+		$slugs = wp_get_post_terms( $post_id, CD_Directory_Types::category_tax( $post_type ), array( 'fields' => 'slugs' ) );
+		return array(
+			'category'       => CD_Category_Meta::primary_category( $post_id, $post_type ),
+			'category_slugs' => is_wp_error( $slugs ) ? array() : $slugs,
 		);
 	}
 
@@ -62,6 +74,8 @@ class CD_Listing_Card {
 			'show_excerpt'   => false,
 			'excerpt_length' => 20,
 			'read_more'      => '',
+			'show_category'  => false,
+			'show_map_link'  => false,
 		);
 	}
 

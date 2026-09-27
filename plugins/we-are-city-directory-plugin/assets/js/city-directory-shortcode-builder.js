@@ -19,6 +19,8 @@
 				return ( sources.sort || {} )[ type ] || [];
 			case 'categories':
 				return ( sources.categories || {} )[ type ] || [];
+			case 'categories_all':
+				return sources.categories_all || [];
 			case 'tags':
 				return ( sources.tags || {} )[ type ] || [];
 			case 'badges':

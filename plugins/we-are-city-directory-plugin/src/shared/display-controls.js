@@ -51,6 +51,8 @@ function optionsFor( field, postType ) {
 			return [ { value: '', label: field.empty || '' }, ...( ( sources.sort || {} )[ postType ] || [] ) ];
 		case 'categories':
 			return ( sources.categories || {} )[ postType ] || [];
+		case 'categories_all':
+			return sources.categories_all || [];
 		case 'tags':
 			return ( sources.tags || {} )[ postType ] || [];
 		case 'badges':
@@ -94,7 +96,7 @@ function Control( { field, value, postType, onChange } ) {
 				/>
 			);
 		case 'multicheck': {
-			const options = optionsFor( field, postType );
+			const options = optionsFor( field, postType ).filter( ( o ) => o.value !== '' );
 			const picked = String( value || '' ).split( ',' ).filter( Boolean );
 			return (
 				<BaseControl __nextHasNoMarginBottom label={ field.label } help={ help }>

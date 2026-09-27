@@ -37,6 +37,10 @@ something ships without being fully checked out, remove an item once it's actual
   oEmbed (`wp_oembed_get()`), which needs outbound access to YouTube/Vimeo; this test environment
   has none, so only the fallback (a plain link when a URL can't be embedded) was seen working. See
   Phase 38 below.
+- **Phase 46's map behavior has only run against a stand-in for Google Maps.** The Map block's
+  type switches, category filter, category-colored pins, lazy loading and "Show on map" were
+  driven in headless Chromium against a scripted stand-in; the real tiles, markers and
+  clustering still need a real key. See Phase 46 below.
 - **Phase 45's Divi settings panels haven't been opened in a real Divi.** The Listings and
   Featured Spotlight modules now build their fields from the shared settings list; the field
   definitions and the conversion of saved values were checked by calling the code, but no Divi
@@ -3347,6 +3351,114 @@ Veteran Owned badge on one) and 5 test events:
 - **Real touch swiping** on the carousel (only desktop and a narrow viewport in headless
   Chromium).
 
+## Phase 46 — Map, Categories and Tags Blocks; Map and Search Settings (done)
+
+From the agreed roadmap (see "Planned roadmap" below), built on Phase 45's shared settings list:
+each new display is one more `CD_Listing_Display::schema()` kind (`search`, `map`, `categories`,
+`tags`), so its block sidebar, Divi module and Shortcode Builder entry come from the same
+definitions.
+
+**Map block, `[cd_map]`** (`CD_Widgets::render_map()`, `templates/content-map.php`)
+- **What it shows:** one or more types' listings (none ticked means the default type), limited
+  by categories and a marker cap.
+  - A chosen category only narrows the types that have it; types without it show in full.
+  - With "Follow the page's search" on (the default), a search form on the page steers it:
+    keyword, category, location and radius, and the searched type.
+- **Visitor switches:** each type can be switched on and off (shown when there's more than one
+  type, with a count), plus an optional category dropdown. Both hide and show markers without
+  reloading.
+- **Map settings:** height, starting zoom (blank fits the markers), stick to the top while
+  scrolling, mouse-wheel zoom (off switches to Google's two-finger "cooperative" gestures), and
+  grouping nearby markers on or off.
+- **Private addresses stay off the map.** They never reach it: `CD_Search::hydrate_row()`
+  already strips their coordinates.
+
+**Category icon, color and image** (`CD_Category_Meta`, on every type's category add/edit
+screen)
+- **Icon** uses the Phase 29 icon picker, now reusable (`CD_Directory_Types::render_icon_picker()`).
+- **Color** uses WordPress's color picker; **image** uses the media library.
+- **Map markers** use the first category's image, else a pin in its color, else the new
+  **Default Map Marker Image** setting, else Google's red pin. This applies on both the Map
+  block and the listings display's map.
+- **Cards** can show the first category as a colored label with its icon (new card setting,
+  off by default).
+
+**Categories block, `[cd_categories]`:** grid (2–6 columns) or list.
+- Options: top level only, hide empty, order by name or count, and how many.
+- Parts shown: icon, image, count and description, with the category's color as an accent.
+
+**Tags block, `[cd_tags]`:** pills, a list, or a cloud (bigger for more listings).
+- Options: order by count or name, how many, hide empty, and counts.
+
+**Search form settings, `[cd_search_form]` and its block and Divi module:** each part can be
+hidden (keyword box, category dropdown, searchable fields, location box, radius, "Use My
+Location", Sort dropdown). There are also placeholder texts, a default radius for this form, and
+the button text. A search form with no settings looks as before.
+
+**Settings → Map & Search**
+- **Distance unit:** km or miles (`CD_Units`).
+  - Distances are still stored and queried in km; only what visitors see and pick changes: the
+    radius choices, the default-radius setting, "X away" on cards, and the REST `radius`
+    parameter.
+- **Map language.**
+- **Load maps when scrolled into view** (on by default): a map further down the page isn't drawn
+  until the visitor nears it.
+- **Default marker image.**
+
+These are declared as data (`CD_Admin_Settings::extra_fields()`) rather than a hand-written
+renderer each, for the settings the later phases add too.
+
+**"Show on map" button on cards** (listings display, Map settings, off by default): it draws the
+display's map if lazy loading hadn't yet, centers on that listing, zooms in and opens its pop-up.
+- **To make room for a real button,** the card changed from one big `<a>` to an `<article>`
+  whose title link is stretched over the whole card (`::after`). The whole card is still one
+  click target (checked in the browser), and a link can't legally contain a button.
+
+**Also fixed**
+- **Marker pop-ups** used to build HTML by joining strings, so a listing title containing markup
+  would have been inserted as markup. They are now built as DOM nodes.
+- **"Use My Location"** only worked on the first search form on a page; now every form's button
+  works.
+- **Several maps on one page** each get drawn. Before, only the element with `id="cd-map"` was.
+
+`CD_VERSION` 0.41.0 → 0.42.0. No table changes.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install, over HTTP and in headless Chromium
+(Playwright):**
+- **Rendered pages:**
+  - A two-type map listed 13 markers (8 businesses, 5 events), with type switches showing
+    counts and a category dropdown of Food, Music, Services and Shops. Each marker carried its
+    type and categories.
+  - The Categories block showed the Food category's color and icon, and correct counts.
+  - The tag cloud scaled font size by count.
+  - A search form with the keyword box and Sort hidden, a "Where?" placeholder and a "Go" button
+    rendered as set.
+- **Miles:** "Within 5 mi" choices, and a 5-mile search returned listings labelled "1.1 mi away"
+  and so on.
+- **Map behavior,** against a scripted stand-in for Google's library (no API key here):
+  - Switching Events off left 8 markers; adding Food left 4; Events back on plus Music left 2.
+  - A Food listing's marker was a pin in the category's red; one without a look used Google's
+    default.
+  - The pop-up showed the title and address.
+  - On a listings display with its map, "Show on map" opened that listing's pop-up at zoom 15.
+  - A map 2,500px down the page wasn't drawn until scrolled to.
+- **Admin:** on a category's edit screen, picking an icon through the picker's search and setting
+  a color saved both.
+- **Block editor:** the Map, Categories, Tags and Search Form blocks inserted with their settings
+  panels, and the Categories preview listed the categories.
+- **Divi:** the field lists for the four new modules and the conversion of saved values were
+  checked by calling the code.
+
+`php -l` was clean on every PHP file, `node --check` on every script, and `npm run build`
+compiled.
+
+**Not verified:**
+- **Real Google Maps:** tiles, real markers, clustering and pop-ups with a real key (the same
+  standing gap as earlier phases).
+- **Divi's own settings panels** for these modules.
+- **Choosing a category image through the media library.** The chooser is WordPress's own; only
+  its markup and the save were checked.
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,
@@ -3397,7 +3509,7 @@ copied. Each phase gets its own write-up below when it ships.
     rotate fairly.
 - **A GPL license line** in the plugin header.
 
-**Phase 46 — Map block, Categories block, Tags block, map and search settings**
+**Phase 46 — Map block, Categories block, Tags block, map and search settings** — *done, see Phase 46 above.*
 - **A standalone Map block:**
   - Pick one or more types, and visitors can switch each type on or off on the map.
   - Category filter on the map itself.
@@ -3615,7 +3727,18 @@ the owner before any of it was built:
   - Map: `show_map`, `map_height`
 
   The older `category` and `orderby` still work.
-- `[cd_search_form]` — the search form that drives the above (keyword, category, location autocomplete, "Use My Location", radius).
+- `[cd_search_form]` — the search form that drives the above (keyword, category, location
+  autocomplete, "Use My Location", radius, sort). Settings (Phase 46): `post_type`,
+  `show_keyword`, `keyword_placeholder`, `show_category`, `show_fields`, `show_near`,
+  `near_placeholder`, `show_radius`, `radius`, `show_my_location`, `show_sort`, `button_text`.
+- `[cd_map]` — a map of one or more types (Phase 46): `post_types`, `categories`,
+  `type_toggles`, `category_filter`, `follow_search`, `limit`, `height`, `zoom`, `sticky`,
+  `scrollwheel`, `cluster`.
+- `[cd_categories]` — a type's categories with icons, colors and images (Phase 46): `post_type`,
+  `top_level`, `hide_empty`, `orderby`, `limit`, `layout`, `columns`, `show_icon`, `show_image`,
+  `show_count`, `show_description`.
+- `[cd_tags]` — a type's tags (Phase 46): `post_type`, `orderby`, `limit`, `hide_empty`,
+  `style` (pills/list/cloud), `show_count`.
 - `[cd_submit_listing]` — front-end listing submission form.
 - `[cd_login]` — a branded front-end login form (Phase 18), an alternative to `wp-login.php` for
   visitors — not a replacement; the native login screen still works unchanged.

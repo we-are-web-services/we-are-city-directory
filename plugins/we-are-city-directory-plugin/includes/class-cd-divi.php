@@ -46,6 +46,9 @@ class CD_Divi {
 		require_once $dir . 'class-cd-divi-featured-spotlight.php';
 		require_once $dir . 'class-cd-divi-my-subscription.php';
 		require_once $dir . 'class-cd-divi-events-calendar.php';
+		require_once $dir . 'class-cd-divi-map.php';
+		require_once $dir . 'class-cd-divi-categories.php';
+		require_once $dir . 'class-cd-divi-tags.php';
 
 		new CD_Divi_Listings();
 		new CD_Divi_Search_Form();
@@ -54,6 +57,9 @@ class CD_Divi {
 		new CD_Divi_Featured_Spotlight();
 		new CD_Divi_My_Subscription();
 		new CD_Divi_Events_Calendar();
+		new CD_Divi_Map();
+		new CD_Divi_Categories();
+		new CD_Divi_Tags();
 	}
 
 	/**

@@ -46,7 +46,8 @@ class CD_Assets {
 			return;
 		}
 
-		wp_enqueue_style( 'cd-city-directory', CD_PLUGIN_URL . 'assets/css/city-directory.css', array(), CD_VERSION );
+		// Dashicons for category and badge icons on cards (Phase 46).
+		wp_enqueue_style( 'cd-city-directory', CD_PLUGIN_URL . 'assets/css/city-directory.css', array( 'dashicons' ), CD_VERSION );
 		wp_enqueue_script( 'cd-listings', CD_PLUGIN_URL . 'assets/js/city-directory-listings.js', array(), CD_VERSION, true );
 		wp_localize_script(
 			'cd-listings',
@@ -132,6 +133,8 @@ class CD_Assets {
 			'clusterColorMedium' => get_option( 'cd_cluster_color_medium', '#f9ab00' ),
 			'clusterColorLarge'  => get_option( 'cd_cluster_color_large', '#ea4335' ),
 			'clusterRadius'      => (int) get_option( 'cd_cluster_radius', 60 ),
+			'lazyMaps'           => (bool) CD_Admin_Settings::get( 'cd_map_lazy_load' ),
+			'defaultMarker'      => esc_url_raw( (string) CD_Admin_Settings::get( 'cd_default_marker_icon' ) ),
 		);
 	}
 
@@ -181,17 +184,20 @@ class CD_Assets {
 		if ( ! $api_key ) {
 			return;
 		}
+		$query = array(
+			'key'       => $api_key,
+			'libraries' => 'places',
+			'loading'   => 'async',
+			'callback'  => 'cdInitMap',
+		);
+		// Settings → Map & Search → Map Language (Phase 46); blank follows the visitor's browser.
+		$language = preg_replace( '/[^A-Za-z-]/', '', (string) CD_Admin_Settings::get( 'cd_map_language' ) );
+		if ( $language ) {
+			$query['language'] = $language;
+		}
 		wp_enqueue_script(
 			'cd-google-maps',
-			add_query_arg(
-				array(
-					'key'       => $api_key,
-					'libraries' => 'places',
-					'loading'   => 'async',
-					'callback'  => 'cdInitMap',
-				),
-				'https://maps.googleapis.com/maps/api/js'
-			),
+			add_query_arg( $query, 'https://maps.googleapis.com/maps/api/js' ),
 			array( $dependency ),
 			null,
 			true
@@ -224,6 +230,9 @@ class CD_Assets {
 			// rendering completely unstyled. Found while adding the Divi-tag awareness below.
 			|| self::has_shortcode( 'cd_events_calendar' )
 			|| self::has_shortcode( 'cd_featured_spotlight' )
+			|| self::has_shortcode( 'cd_map' )
+			|| self::has_shortcode( 'cd_categories' )
+			|| self::has_shortcode( 'cd_tags' )
 			|| self::has_plugin_block();
 	}
 
@@ -253,6 +262,9 @@ class CD_Assets {
 		'cd_login'              => 'cd_divi_login',
 		'cd_events_calendar'    => 'cd_divi_events_calendar',
 		'cd_featured_spotlight' => 'cd_divi_featured_spotlight',
+		'cd_map'                => 'cd_divi_map',
+		'cd_categories'         => 'cd_divi_categories',
+		'cd_tags'               => 'cd_divi_tags',
 	);
 
 	protected static function has_shortcode( $tag ) {

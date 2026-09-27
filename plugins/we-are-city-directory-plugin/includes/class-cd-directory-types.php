@@ -308,6 +308,33 @@ class CD_Directory_Types {
 	}
 
 	/**
+	 * The Dashicon picker (city-directory-icon-picker.js) for any form field — used for category
+	 * icons (Phase 46) and badge icons (Phase 47). The text field is the submitted value; the
+	 * picker only fills it in. $allow_none leaves the field optional (blank = no icon).
+	 */
+	public static function render_icon_picker( $name, $id, $current, $allow_none = true ) {
+		$current = (string) $current;
+		?>
+		<div class="cd-icon-picker" data-cd-icon-picker<?php echo $allow_none ? ' data-cd-icon-default=""' : ''; ?>>
+			<span class="cd-icon-preview dashicons <?php echo esc_attr( $current ); ?>" aria-hidden="true"></span>
+			<input type="text" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" data-cd-icon-input class="regular-text" placeholder="dashicons-store" value="<?php echo esc_attr( $current ); ?>" />
+			<button type="button" class="button cd-icon-toggle" aria-expanded="false" aria-controls="<?php echo esc_attr( $id ); ?>-panel"><?php esc_html_e( 'Choose Icon', 'city-directory' ); ?></button>
+			<div class="cd-icon-panel" id="<?php echo esc_attr( $id ); ?>-panel" hidden>
+				<input type="search" class="cd-icon-search" placeholder="<?php esc_attr_e( 'Search icons (e.g. store, calendar, food)…', 'city-directory' ); ?>" aria-label="<?php esc_attr_e( 'Search icons', 'city-directory' ); ?>" />
+				<div class="cd-icon-grid" role="listbox" aria-label="<?php esc_attr_e( 'Dashicons', 'city-directory' ); ?>">
+					<?php foreach ( self::dashicon_names() as $icon ) : ?>
+						<button type="button" class="cd-icon-option<?php echo $icon === $current ? ' is-selected' : ''; ?>" role="option" aria-selected="<?php echo $icon === $current ? 'true' : 'false'; ?>" data-icon="<?php echo esc_attr( $icon ); ?>" title="<?php echo esc_attr( $icon ); ?>" aria-label="<?php echo esc_attr( str_replace( '-', ' ', substr( $icon, strlen( 'dashicons-' ) ) ) ); ?>">
+							<span class="dashicons <?php echo esc_attr( $icon ); ?>" aria-hidden="true"></span>
+						</button>
+					<?php endforeach; ?>
+				</div>
+				<p class="cd-icon-empty" hidden><?php esc_html_e( 'No icons match that search.', 'city-directory' ); ?></p>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
 	 * A Dashicons class name, or the default location pin. WordPress treats any menu_icon that
 	 * isn't "dashicons-…", "none" or a data URI as an image URL, so a typo in the Menu Icon field
 	 * would otherwise show a broken image in the admin sidebar.

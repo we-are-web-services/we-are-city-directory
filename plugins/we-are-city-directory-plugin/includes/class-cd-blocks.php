@@ -45,7 +45,14 @@ class CD_Blocks {
 			if ( ! file_exists( $dir . '/block.json' ) ) {
 				continue;
 			}
-			$kind = array( 'listings' => 'listings', 'featured-spotlight' => 'spotlight' )[ basename( $dir ) ] ?? null;
+			$kind = array(
+				'listings'           => 'listings',
+				'featured-spotlight' => 'spotlight',
+				'search-form'        => 'search',
+				'map'                => 'map',
+				'categories'         => 'categories',
+				'tags'               => 'tags',
+			)[ basename( $dir ) ] ?? null;
 			if ( $kind ) {
 				register_block_type( $dir, array( 'attributes' => self::display_attributes( $dir, $kind ) ) );
 			} else {
@@ -82,14 +89,8 @@ class CD_Blocks {
 				'fieldsByType'   => CD_Custom_Fields::fields_by_type(),
 				'reviewsEnabled' => CD_Reviews::enabled(),
 				'listingDisplay' => array(
-					'schema'      => array(
-						'listings'  => array_values( CD_Listing_Display::schema( 'listings' ) ),
-						'spotlight' => array_values( CD_Listing_Display::schema( 'spotlight' ) ),
-					),
-					'groups'      => array(
-						'listings'  => CD_Listing_Display::groups( 'listings' ),
-						'spotlight' => CD_Listing_Display::groups( 'spotlight' ),
-					),
+					'schema'      => array_map( static fn( $kind ) => array_values( CD_Listing_Display::schema( $kind ) ), array_combine( CD_Listing_Display::KINDS, CD_Listing_Display::KINDS ) ),
+					'groups'      => array_map( array( 'CD_Listing_Display', 'groups' ), array_combine( CD_Listing_Display::KINDS, CD_Listing_Display::KINDS ) ),
 					'styleGroups' => CD_Listing_Display::STYLE_GROUPS,
 					'sources'     => CD_Listing_Display::sources(),
 				),

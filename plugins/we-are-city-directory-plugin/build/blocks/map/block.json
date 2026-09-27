@@ -1,0 +1,16 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "city-directory/map",
+  "title": "CD: Map",
+  "category": "widgets",
+  "icon": "location",
+  "description": "A map of one or more custom post types' listings, with type switches and a category filter for visitors — same as the [cd_map] shortcode.",
+  "attributes": {},
+  "supports": {
+    "html": false
+  },
+  "textdomain": "city-directory",
+  "editorScript": "file:./index.js",
+  "render": "file:./render.php"
+}

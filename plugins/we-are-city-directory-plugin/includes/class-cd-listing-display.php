@@ -21,6 +21,9 @@ class CD_Listing_Display {
 
 	const ARCHIVE_OPTION = 'cd_archive_display';
 
+	/** Every kind of display schema() describes. */
+	const KINDS = array( 'listings', 'spotlight', 'search', 'map', 'categories', 'tags' );
+
 	/** Visitor-selectable layouts, in button order. */
 	const LAYOUTS = array( 'list', 'grid1', 'grid2', 'grid3', 'grid4', 'grid5' );
 
@@ -35,6 +38,9 @@ class CD_Listing_Display {
 	 *         (a named dynamic list the editor fills in), help, show_if (key => allowed values).
 	 */
 	public static function schema( $for = 'listings' ) {
+		if ( in_array( $for, array( 'search', 'map', 'categories', 'tags' ), true ) ) {
+			return self::finish_fields( self::widget_schema( $for ) );
+		}
 		$yes_no  = array( 'yes' => __( 'Yes', 'city-directory' ), 'no' => __( 'No', 'city-directory' ) );
 		$columns = array( '1' => '1', '2' => '2', '3' => '3', '4' => '4', '5' => '5' );
 		$fields  = array();
@@ -371,6 +377,12 @@ class CD_Listing_Display {
 				'group'   => 'card',
 			);
 		}
+		$fields['show_category'] = array(
+			'label'   => __( 'Category (with its icon and color)', 'city-directory' ),
+			'type'    => 'toggle',
+			'default' => 'no',
+			'group'   => 'card',
+		);
 		$fields['show_address'] = array(
 			'label'   => __( 'Address', 'city-directory' ),
 			'type'    => 'toggle',
@@ -435,6 +447,14 @@ class CD_Listing_Display {
 				'default' => 'yes',
 				'group'   => 'map',
 			);
+			$fields['show_map_link'] = array(
+				'label'   => __( '"Show on map" button on cards', 'city-directory' ),
+				'type'    => 'toggle',
+				'default' => 'no',
+				'group'   => 'map',
+				'show_if' => array( 'show_map' => array( 'yes' ) ),
+				'help'    => __( 'Opens that listing\'s marker on the map above.', 'city-directory' ),
+			);
 			$fields['map_height'] = array(
 				'label'   => __( 'Map height (px)', 'city-directory' ),
 				'type'    => 'number',
@@ -444,15 +464,93 @@ class CD_Listing_Display {
 			);
 		}
 
+		return self::finish_fields( $fields );
+	}
+
+	protected static function finish_fields( array $fields ) {
 		foreach ( $fields as $key => &$field ) {
 			if ( 'toggle' === $field['type'] ) {
-				$field['options'] = $yes_no;
+				$field['options'] = array( 'yes' => __( 'Yes', 'city-directory' ), 'no' => __( 'No', 'city-directory' ) );
 			}
 			$field['key'] = $key;
 		}
 		unset( $field );
-
 		return $fields;
+	}
+
+	/**
+	 * The search form, map, categories and tags displays (Phase 46): same format as the listings
+	 * schema above, so the blocks, Divi modules and Shortcode Builder handle them the same way.
+	 */
+	protected static function widget_schema( $for ) {
+		$t = static fn( $label, $default, $group = 'content', $extra = array() ) => array_merge( array( 'label' => $label, 'type' => 'toggle', 'default' => $default, 'group' => $group ), $extra );
+		$post_type = array(
+			'label'   => __( 'Custom post type', 'city-directory' ),
+			'type'    => 'select',
+			'source'  => 'post_types',
+			'default' => '',
+			'group'   => 'content',
+			'empty'   => __( 'Default type', 'city-directory' ),
+		);
+
+		if ( 'search' === $for ) {
+			return array(
+				'post_type'           => $post_type,
+				'show_keyword'        => $t( __( 'Keyword box', 'city-directory' ), 'yes' ),
+				'keyword_placeholder' => array( 'label' => __( 'Keyword box placeholder', 'city-directory' ), 'type' => 'text', 'default' => __( 'Search listings…', 'city-directory' ), 'group' => 'content', 'show_if' => array( 'show_keyword' => array( 'yes' ) ) ),
+				'show_category'       => $t( __( 'Category dropdown', 'city-directory' ), 'yes' ),
+				'show_fields'         => $t( __( 'Searchable custom fields', 'city-directory' ), 'yes' ),
+				'show_near'           => $t( __( 'Location ("near") box', 'city-directory' ), 'yes' ),
+				'near_placeholder'    => array( 'label' => __( 'Location box placeholder', 'city-directory' ), 'type' => 'text', 'default' => __( 'City, address, or ZIP', 'city-directory' ), 'group' => 'content', 'show_if' => array( 'show_near' => array( 'yes' ) ) ),
+				'show_radius'         => $t( __( 'Radius dropdown', 'city-directory' ), 'yes', 'content', array( 'show_if' => array( 'show_near' => array( 'yes' ) ) ) ),
+				'radius'              => array( 'label' => __( 'Default radius', 'city-directory' ), 'type' => 'number', 'default' => '', 'group' => 'content', 'help' => __( 'Blank uses the site setting (Settings → Map & Search).', 'city-directory' ), 'show_if' => array( 'show_near' => array( 'yes' ) ) ),
+				'show_my_location'    => $t( __( '"Use My Location" button', 'city-directory' ), 'yes', 'content', array( 'show_if' => array( 'show_near' => array( 'yes' ) ) ) ),
+				'show_sort'           => $t( __( 'Sort dropdown', 'city-directory' ), 'yes' ),
+				'button_text'         => array( 'label' => __( 'Button text', 'city-directory' ), 'type' => 'text', 'default' => __( 'Search', 'city-directory' ), 'group' => 'content' ),
+			);
+		}
+
+		if ( 'map' === $for ) {
+			return array(
+				'post_types'      => array( 'label' => __( 'Custom post types', 'city-directory' ), 'type' => 'multicheck', 'source' => 'post_types', 'default' => '', 'group' => 'content', 'help' => __( 'None ticked means the default type.', 'city-directory' ) ),
+				'categories'      => array( 'label' => __( 'Categories', 'city-directory' ), 'type' => 'multicheck', 'source' => 'categories_all', 'default' => '', 'group' => 'content', 'help' => __( 'None ticked means every category.', 'city-directory' ) ),
+				'type_toggles'    => $t( __( 'Let visitors switch types on and off', 'city-directory' ), 'yes', 'content', array( 'help' => __( 'Shown when the map has more than one type.', 'city-directory' ) ) ),
+				'category_filter' => $t( __( 'Category filter on the map', 'city-directory' ), 'no' ),
+				'follow_search'   => $t( __( "Follow the page's search", 'city-directory' ), 'yes', 'content', array( 'help' => __( 'When a search form on the page has been used, show the matching listings (keyword, category, location).', 'city-directory' ) ) ),
+				'limit'           => array( 'label' => __( 'Most markers', 'city-directory' ), 'type' => 'number', 'default' => '500', 'group' => 'content' ),
+				'height'          => array( 'label' => __( 'Height (px)', 'city-directory' ), 'type' => 'number', 'default' => '450', 'group' => 'map' ),
+				'zoom'            => array( 'label' => __( 'Starting zoom (1-20)', 'city-directory' ), 'type' => 'number', 'default' => '', 'group' => 'map', 'help' => __( 'Blank fits the map to its markers.', 'city-directory' ) ),
+				'sticky'          => $t( __( 'Stick to the top while scrolling', 'city-directory' ), 'no', 'map' ),
+				'scrollwheel'     => $t( __( 'Zoom with the mouse wheel', 'city-directory' ), 'yes', 'map' ),
+				'cluster'         => $t( __( 'Group nearby markers', 'city-directory' ), 'yes', 'map' ),
+			);
+		}
+
+		if ( 'categories' === $for ) {
+			return array(
+				'post_type'        => $post_type,
+				'top_level'        => $t( __( 'Top-level categories only', 'city-directory' ), 'yes' ),
+				'hide_empty'       => $t( __( 'Hide categories with no listings', 'city-directory' ), 'no' ),
+				'orderby'          => array( 'label' => __( 'Order', 'city-directory' ), 'type' => 'select', 'options' => array( 'name' => __( 'Name', 'city-directory' ), 'count' => __( 'Most listings first', 'city-directory' ) ), 'default' => 'name', 'group' => 'content' ),
+				'limit'            => array( 'label' => __( 'How many', 'city-directory' ), 'type' => 'number', 'default' => '', 'group' => 'content', 'help' => __( 'Blank shows them all.', 'city-directory' ) ),
+				'layout'           => array( 'label' => __( 'Layout', 'city-directory' ), 'type' => 'select', 'options' => array( 'grid' => __( 'Grid', 'city-directory' ), 'list' => __( 'List', 'city-directory' ) ), 'default' => 'grid', 'group' => 'layout' ),
+				'columns'          => array( 'label' => __( 'Columns', 'city-directory' ), 'type' => 'select', 'options' => array( '2' => '2', '3' => '3', '4' => '4', '5' => '5', '6' => '6' ), 'default' => '4', 'group' => 'layout', 'show_if' => array( 'layout' => array( 'grid' ) ) ),
+				'show_icon'        => $t( __( 'Icon', 'city-directory' ), 'yes', 'layout' ),
+				'show_image'       => $t( __( 'Image', 'city-directory' ), 'no', 'layout' ),
+				'show_count'       => $t( __( 'Number of listings', 'city-directory' ), 'yes', 'layout' ),
+				'show_description' => $t( __( 'Description', 'city-directory' ), 'no', 'layout' ),
+			);
+		}
+
+		// tags
+		return array(
+			'post_type'  => $post_type,
+			'orderby'    => array( 'label' => __( 'Order', 'city-directory' ), 'type' => 'select', 'options' => array( 'name' => __( 'Name', 'city-directory' ), 'count' => __( 'Most listings first', 'city-directory' ) ), 'default' => 'count', 'group' => 'content' ),
+			'limit'      => array( 'label' => __( 'How many', 'city-directory' ), 'type' => 'number', 'default' => '30', 'group' => 'content' ),
+			'hide_empty' => $t( __( 'Hide tags with no listings', 'city-directory' ), 'yes' ),
+			'style'      => array( 'label' => __( 'Style', 'city-directory' ), 'type' => 'select', 'options' => array( 'cloud' => __( 'Cloud (bigger for more listings)', 'city-directory' ), 'list' => __( 'List', 'city-directory' ), 'pills' => __( 'Pills', 'city-directory' ) ), 'default' => 'pills', 'group' => 'layout' ),
+			'show_count' => $t( __( 'Number of listings', 'city-directory' ), 'no', 'layout' ),
+		);
 	}
 
 	/** @return array<string, string> group => panel title, in display order. */
@@ -467,6 +565,13 @@ class CD_Listing_Display {
 		);
 		if ( 'spotlight' === $for ) {
 			unset( $groups['results'], $groups['map'] );
+		}
+		if ( 'search' === $for ) {
+			$groups = array( 'content' => __( 'Content', 'city-directory' ) );
+		} elseif ( 'map' === $for ) {
+			$groups = array( 'content' => __( 'Content', 'city-directory' ), 'map' => __( 'Map', 'city-directory' ) );
+		} elseif ( in_array( $for, array( 'categories', 'tags' ), true ) ) {
+			$groups = array( 'content' => __( 'Content', 'city-directory' ), 'layout' => __( 'Layout', 'city-directory' ) );
 		}
 		return $groups;
 	}
@@ -492,9 +597,24 @@ class CD_Listing_Display {
 			'categories'      => $categories,
 			'tags'            => $tags,
 			'sort'            => CD_Sorting::select_options_by_type(),
+			'categories_all'  => self::all_category_options( $categories ),
 			'badges'          => self::term_options( CD_Badges::TAXONOMY ),
 			'layouts'         => self::layout_options(),
 		);
+	}
+
+	/** Every type's categories in one list for the multi-type map, merged by slug. */
+	protected static function all_category_options( array $by_type ) {
+		$out   = array();
+		$types = wp_list_pluck( CD_Directory_Types::all( true ), 'name_plural', 'post_type' );
+		foreach ( $by_type as $post_type => $options ) {
+			foreach ( $options as $option ) {
+				if ( ! isset( $out[ $option['value'] ] ) ) {
+					$out[ $option['value'] ] = array( 'value' => $option['value'], 'label' => $option['label'] . ' (' . ( $types[ $post_type ] ?? $post_type ) . ')' );
+				}
+			}
+		}
+		return array_values( $out );
 	}
 
 	protected static function term_options( $taxonomy ) {
@@ -715,7 +835,7 @@ class CD_Listing_Display {
 			'min_rating'  => $s['min_rating'] ?? '',
 			'lat'         => isset( $_GET['cd_lat'] ) && '' !== $_GET['cd_lat'] ? (float) $_GET['cd_lat'] : null,
 			'lng'         => isset( $_GET['cd_lng'] ) && '' !== $_GET['cd_lng'] ? (float) $_GET['cd_lng'] : null,
-			'radius_km'   => isset( $_GET['cd_radius'] ) ? (int) $_GET['cd_radius'] : null,
+			'radius_km'   => isset( $_GET['cd_radius'] ) && '' !== $_GET['cd_radius'] ? CD_Units::to_km( (float) $_GET['cd_radius'] ) : null,
 			'sort'        => isset( $_GET['cd_orderby'] ) ? sanitize_key( wp_unslash( $_GET['cd_orderby'] ) ) : $s['sort'],
 			'paged'       => $paged,
 			'per_page'    => $per_page,
@@ -897,6 +1017,8 @@ class CD_Listing_Display {
 			'show_excerpt'   => 'yes' === $s['show_excerpt'],
 			'excerpt_length' => max( 1, (int) ( $s['excerpt_length'] ?: 20 ) ),
 			'read_more'      => 'yes' === $s['read_more'] ? $s['read_more_text'] : '',
+			'show_category'  => 'yes' === $s['show_category'],
+			'show_map_link'  => 'listings' === $for && 'yes' === ( $s['show_map_link'] ?? 'no' ) && 'yes' === ( $s['show_map'] ?? 'no' ),
 		);
 
 		return array(

@@ -473,6 +473,7 @@
 	background: var(--cd-primary-color, #185fa5);
 }
 .cd-listing-card {
+	position: relative;
 	display: block;
 	border: 1px solid #e2e2e2;
 	border-radius: 8px;
@@ -492,6 +493,53 @@
 .cd-listing-card-body h3 {
 	margin: 0 0 4px;
 	font-size: 15px;
+}
+/* The title link covers the whole card (Phase 46), so the card stays one click target while
+   buttons such as "Show on map" sit above it. */
+.cd-listing-card-link {
+	color: inherit;
+	text-decoration: none;
+}
+.cd-listing-card-link::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+}
+.cd-listing-card:focus-within {
+	outline: 2px solid var(--cd-primary-color, #185fa5);
+	outline-offset: 2px;
+}
+.cd-listing-card-link:focus {
+	outline: none;
+}
+.cd-card-action {
+	position: relative;
+	z-index: 2;
+	margin-top: 8px;
+	padding: 4px 10px;
+	border: 1px solid #ccc;
+	border-radius: 4px;
+	background: #fff;
+	font-size: 13px;
+	cursor: pointer;
+}
+.cd-card-category {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin: 0 6px 6px 0;
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fff;
+	background: var(--cd-category-color, #6b7280);
+}
+.cd-card-category .dashicons {
+	font-size: 14px;
+	width: 14px;
+	height: 14px;
 }
 .cd-listing-address,
 .cd-listing-distance {
@@ -933,4 +981,161 @@
 	width: 100%;
 	height: 100%;
 	border: 0;
+}
+
+/* Map block (Phase 46) */
+.cd-map-block {
+	margin: 16px 0;
+}
+.cd-map-block.cd-map-sticky {
+	position: sticky;
+	top: 0;
+	z-index: 5;
+	background: #fff;
+}
+.cd-map-filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 16px;
+	margin-bottom: 8px;
+}
+.cd-map-type-toggles {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 14px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.cd-map-type-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 14px;
+}
+.cd-map-type-count {
+	color: #666;
+	font-size: 12px;
+}
+.cd-map-infowindow {
+	max-width: 220px;
+	font-size: 13px;
+}
+.cd-map-infowindow img {
+	display: block;
+	width: 100%;
+	height: 90px;
+	object-fit: cover;
+	margin-bottom: 6px;
+	border-radius: 4px;
+}
+.cd-map-infowindow a {
+	font-weight: 600;
+}
+.cd-map-infowindow p {
+	margin: 4px 0 0;
+	color: #555;
+}
+
+/* Categories block (Phase 46) */
+.cd-categories {
+	list-style: none;
+	margin: 16px 0;
+	padding: 0;
+}
+.cd-categories-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--cd-cols, 4), minmax(0, 1fr));
+	gap: 12px;
+}
+@media (max-width: 900px) {
+	.cd-categories-grid { grid-template-columns: repeat(min(var(--cd-cols, 4), 3), minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+	.cd-categories-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.cd-category-item a {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	height: 100%;
+	padding: 14px 10px;
+	border: 1px solid #e2e2e2;
+	border-top: 3px solid var(--cd-category-color, #e2e2e2);
+	border-radius: 8px;
+	text-align: center;
+	text-decoration: none;
+	color: inherit;
+}
+.cd-category-item a:hover,
+.cd-category-item a:focus {
+	border-color: var(--cd-category-color, var(--cd-primary-color, #185fa5));
+}
+.cd-categories-list .cd-category-item a {
+	flex-direction: row;
+	text-align: left;
+	margin-bottom: 8px;
+}
+.cd-category-image {
+	width: 100%;
+	max-height: 110px;
+	object-fit: cover;
+	border-radius: 4px;
+}
+.cd-categories-list .cd-category-image {
+	width: 48px;
+	height: 48px;
+}
+.cd-category-icon.dashicons {
+	width: 32px;
+	height: 32px;
+	font-size: 32px;
+	color: var(--cd-category-color, var(--cd-primary-color, #185fa5));
+}
+.cd-category-name {
+	font-weight: 600;
+}
+.cd-category-count {
+	font-size: 12px;
+	color: #666;
+}
+.cd-category-description {
+	font-size: 13px;
+	color: #555;
+}
+
+/* Tags block (Phase 46) */
+.cd-tags {
+	list-style: none;
+	margin: 16px 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 10px;
+	align-items: baseline;
+}
+.cd-tags-list {
+	display: block;
+}
+.cd-tags-list .cd-tag-item {
+	margin-bottom: 4px;
+}
+.cd-tags-pills .cd-tag-item a {
+	display: inline-block;
+	padding: 3px 10px;
+	border: 1px solid #ccc;
+	border-radius: 999px;
+	text-decoration: none;
+	color: inherit;
+	font-size: 13px;
+}
+.cd-tags-pills .cd-tag-item a:hover,
+.cd-tags-pills .cd-tag-item a:focus {
+	border-color: var(--cd-primary-color, #185fa5);
+}
+.cd-tag-count {
+	color: #666;
+	font-size: 0.85em;
 }

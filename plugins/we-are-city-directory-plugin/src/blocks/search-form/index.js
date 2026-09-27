@@ -1,32 +1,17 @@
 import { registerBlockType } from '@wordpress/blocks';
-import { InspectorControls } from '@wordpress/block-editor';
-import { PanelBody, SelectControl } from '@wordpress/components';
+import { useBlockProps } from '@wordpress/block-editor';
 import ServerSideRender from '@wordpress/server-side-render';
 import metadata from './block.json';
+import { DisplayInspector } from '../../shared/display-controls';
 
-const postTypeOptions = [
-	{ label: 'Site default', value: '' },
-	...( ( window.cdBlocksData && window.cdBlocksData.postTypes ) || [] ),
-];
-
+// Attributes come from the server (CD_Listing_Display::schema( 'search' )), plus the
+// pre-Phase-46 postType kept in block.json.
 registerBlockType( metadata.name, {
-	edit: ( { attributes, setAttributes } ) => {
-		const { postType } = attributes;
-		return (
-			<>
-				<InspectorControls>
-					<PanelBody title="Settings">
-						<SelectControl
-							label="Custom Post Type"
-							value={ postType }
-							options={ postTypeOptions }
-							onChange={ ( value ) => setAttributes( { postType: value } ) }
-						/>
-					</PanelBody>
-				</InspectorControls>
-				<ServerSideRender block={ metadata.name } attributes={ attributes } />
-			</>
-		);
-	},
+	edit: ( { attributes, setAttributes } ) => (
+		<div { ...useBlockProps() }>
+			<DisplayInspector kind="search" attributes={ attributes } setAttributes={ setAttributes } />
+			<ServerSideRender block={ metadata.name } attributes={ attributes } />
+		</div>
+	),
 	save: () => null,
 } );

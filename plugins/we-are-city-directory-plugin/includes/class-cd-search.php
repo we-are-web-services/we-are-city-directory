@@ -33,7 +33,7 @@ class CD_Search {
 			'category'  => '',
 			'lat'       => null,
 			'lng'       => null,
-			'radius_km' => (int) get_option( 'cd_default_search_radius_km', 25 ),
+			'radius_km' => CD_Units::to_km( CD_Units::default_radius() ),
 			'paged'     => 1,
 			'per_page'  => (int) get_option( 'cd_results_per_page', 20 ),
 			'sort'      => '',
@@ -61,7 +61,7 @@ class CD_Search {
 		if ( $has_location ) {
 			$lat       = (float) $args['lat'];
 			$lng       = (float) $args['lng'];
-			$radius_km = max( 1, (int) $args['radius_km'] );
+			$radius_km = max( 1, (float) $args['radius_km'] );
 
 			$lat_delta = $radius_km / 111.045;
 			$lng_delta = $radius_km / ( 111.045 * max( 0.01, cos( deg2rad( $lat ) ) ) );
@@ -84,7 +84,7 @@ class CD_Search {
 			);
 			array_splice( $where_values, 0, 0, array( $lat, $lng, $lat ) );
 
-			$having[] = 'distance_km <= %d';
+			$having[] = 'distance_km <= %f';
 		}
 
 		if ( ! empty( $args['keyword'] ) ) {
@@ -168,7 +168,7 @@ class CD_Search {
 		$sql = $select . $from . ' WHERE ' . implode( ' AND ', $where );
 
 		if ( $has_location ) {
-			$where_values[] = (int) $args['radius_km'];
+			$where_values[] = max( 1, (float) $args['radius_km'] );
 			$sql           .= ' HAVING ' . implode( ' AND ', $having );
 		}
 
@@ -221,13 +221,17 @@ class CD_Search {
 			'featured'    => ! empty( $row['featured'] ),
 			'post_type'   => $row['post_type'] ?? '',
 			'private_address' => $private,
-		);
+		) + CD_Listing_Card::category_data( (int) $row['ID'], $row['post_type'] ?? '' );
 	}
 
+	/**
+	 * [cd_search_form] — see CD_Listing_Display::schema( 'search' ) for its settings (which boxes
+	 * show, placeholders, default radius, button text). With no settings it looks as before.
+	 */
 	public static function render_search_form( $atts ) {
-		$atts      = shortcode_atts( array( 'post_type' => '' ), (array) $atts );
-		$post_type = $atts['post_type'] && CD_Directory_Types::get( $atts['post_type'] )
-			? $atts['post_type']
+		$s         = CD_Listing_Display::normalize( (array) $atts, 'search' );
+		$post_type = $s['post_type'] && CD_Directory_Types::get( $s['post_type'] )
+			? $s['post_type']
 			: CD_Directory_Types::default_post_type();
 
 		ob_start();

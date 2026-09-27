@@ -101,9 +101,19 @@ class CD_Shortcode_Builder {
 			),
 			'cd_search_form'      => array(
 				'label'  => __( 'Search Form', 'city-directory' ),
-				'fields' => array(
-					array( 'key' => 'post_type', 'label' => __( 'Custom Post Type', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true ),
-				),
+				'fields' => self::display_fields( 'search' ),
+			),
+			'cd_map'              => array(
+				'label'  => __( 'Map', 'city-directory' ),
+				'fields' => self::display_fields( 'map' ),
+			),
+			'cd_categories'       => array(
+				'label'  => __( 'Categories', 'city-directory' ),
+				'fields' => self::display_fields( 'categories' ),
+			),
+			'cd_tags'             => array(
+				'label'  => __( 'Tags', 'city-directory' ),
+				'fields' => self::display_fields( 'tags' ),
 			),
 			'cd_submit_listing'   => array(
 				'label'  => __( 'Submission Form', 'city-directory' ),

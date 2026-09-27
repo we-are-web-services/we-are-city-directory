@@ -24,9 +24,88 @@
 			window.cdInitPinMaps();
 		}
 
-		var mapEl = document.getElementById('cd-map');
-		if (!mapEl) {
+		// Every listings map on the page (Phase 46: the Listings display's map and any number of
+		// Map blocks). With lazy loading on, each is drawn when it first comes near the screen.
+		var mapEls = Array.prototype.slice.call(document.querySelectorAll('.cd-map[data-listings]'));
+		var lazy = window.cdSettings && cdSettings.lazyMaps && 'IntersectionObserver' in window;
+		if (!lazy) {
+			mapEls.forEach(initListingsMap);
 			return;
+		}
+		var observer = new IntersectionObserver(function (entries) {
+			entries.forEach(function (entry) {
+				if (entry.isIntersecting) {
+					observer.unobserve(entry.target);
+					initListingsMap(entry.target);
+				}
+			});
+		}, { rootMargin: '300px' });
+		mapEls.forEach(function (el) {
+			observer.observe(el);
+		});
+	};
+
+	/** A marker's icon: its category's image, else a pin in the category's color, else the site default. */
+	function markerIcon(item) {
+		var look = item.marker || (item.category ? categoryLook(item.category) : null);
+		if (look && look.image) {
+			return { url: look.image, scaledSize: new google.maps.Size(32, 32), anchor: new google.maps.Point(16, 16) };
+		}
+		if (look && look.color) {
+			return {
+				path: 'M12 0C7.03 0 3 4.03 3 9c0 6.75 9 15 9 15s9-8.25 9-15c0-4.97-4.03-9-9-9zm0 12.5A3.5 3.5 0 1 1 12 5.5a3.5 3.5 0 0 1 0 7z',
+				fillColor: look.color,
+				fillOpacity: 1,
+				strokeColor: '#ffffff',
+				strokeWeight: 1.5,
+				scale: 1.4,
+				anchor: new google.maps.Point(12, 24),
+			};
+		}
+		if (window.cdSettings && cdSettings.defaultMarker) {
+			return { url: cdSettings.defaultMarker, scaledSize: new google.maps.Size(32, 32) };
+		}
+		return undefined;
+	}
+
+	function categoryLook(category) {
+		if (category.image) {
+			return { image: category.image };
+		}
+		return category.color ? { color: category.color } : null;
+	}
+
+	/** The marker pop-up, built as DOM nodes so a listing's title can never inject markup. */
+	function infoContent(item) {
+		var wrap = document.createElement('div');
+		wrap.className = 'cd-map-infowindow';
+		if (item.thumbnail) {
+			var img = document.createElement('img');
+			img.src = item.thumbnail;
+			img.alt = '';
+			wrap.appendChild(img);
+		}
+		var link = document.createElement('a');
+		link.href = item.permalink;
+		link.textContent = item.title;
+		wrap.appendChild(link);
+		if (item.address) {
+			var address = document.createElement('p');
+			address.textContent = item.address;
+			wrap.appendChild(address);
+		}
+		return wrap;
+	}
+
+	function initListingsMap(mapEl) {
+		if (mapEl.cdMap || typeof google === 'undefined' || !google.maps) {
+			return mapEl.cdMap || null;
+		}
+		var options = {};
+		try {
+			options = JSON.parse(mapEl.getAttribute('data-cd-map-options') || '{}') || {};
+		} catch (e) {
+			options = {};
 		}
 
 		var listings = parseListings(mapEl).filter(function (item) {
@@ -39,48 +118,133 @@
 
 		var map = new google.maps.Map(mapEl, {
 			center: center,
-			zoom: listings.length > 1 ? 11 : listings.length === 1 ? 14 : 4,
+			zoom: options.zoom || (listings.length > 1 ? 11 : listings.length === 1 ? 14 : 4),
+			scrollwheel: options.scrollwheel !== false,
+			gestureHandling: options.scrollwheel === false ? 'cooperative' : 'auto',
 		});
 
-		var bounds = new google.maps.LatLngBounds();
 		var infoWindow = new google.maps.InfoWindow();
-		var markers = [];
-
-		listings.forEach(function (item) {
-			var position = { lat: item.lat, lng: item.lng };
-			var marker = new google.maps.Marker({ position: position, title: item.title });
-
+		var entries = listings.map(function (item) {
+			var marker = new google.maps.Marker({
+				position: { lat: item.lat, lng: item.lng },
+				title: item.title,
+				icon: markerIcon(item),
+			});
 			marker.addListener('click', function () {
-				infoWindow.setContent(
-					'<div class="cd-map-infowindow"><a href="' + item.permalink + '">' + item.title + '</a></div>'
-				);
+				infoWindow.setContent(infoContent(item));
 				infoWindow.open(map, marker);
 			});
-
-			bounds.extend(position);
-			markers.push(marker);
+			return { item: item, marker: marker };
 		});
 
 		// Falls back to plain individual markers (this function's old, pre-clustering behavior)
 		// if the clustering library never loaded — a CDN hiccup/ad-blocker shouldn't take the
 		// whole map down, same defensive-no-op convention this file already uses for Maps/Places.
-		if (window.markerClusterer && markers.length) {
-			new markerClusterer.MarkerClusterer({
+		var clusterer = null;
+		if (options.cluster !== false && window.markerClusterer) {
+			clusterer = new markerClusterer.MarkerClusterer({
 				map: map,
-				markers: markers,
+				markers: [],
 				algorithm: new markerClusterer.SuperClusterAlgorithm({ radius: (window.cdSettings && cdSettings.clusterRadius) || 60 }),
 				renderer: { render: renderCluster },
 			});
-		} else {
-			markers.forEach(function (marker) {
-				marker.setMap(map);
-			});
 		}
 
-		if (listings.length > 1) {
-			map.fitBounds(bounds);
+		var state = { map: map, entries: entries, clusterer: clusterer, infoWindow: infoWindow, fitZoom: !options.zoom };
+		mapEl.cdMap = state;
+		bindMapFilters(mapEl, state);
+		showEntries(state, entries);
+		return state;
+	}
+
+	function showEntries(state, visible) {
+		var markers = visible.map(function (e) {
+			return e.marker;
+		});
+		if (state.clusterer) {
+			state.clusterer.clearMarkers();
+			state.clusterer.addMarkers(markers);
 		}
-	};
+		state.entries.forEach(function (e) {
+			if (!state.clusterer) {
+				e.marker.setMap(visible.indexOf(e) !== -1 ? state.map : null);
+			}
+		});
+		if (state.fitZoom && markers.length > 1) {
+			var bounds = new google.maps.LatLngBounds();
+			markers.forEach(function (m) {
+				bounds.extend(m.getPosition());
+			});
+			state.map.fitBounds(bounds);
+		}
+	}
+
+	/** The Map block's type switches and category filter, applied without reloading the page. */
+	function bindMapFilters(mapEl, state) {
+		var block = mapEl.closest('[data-cd-map-block]');
+		if (!block) {
+			return;
+		}
+		var typeBoxes = Array.prototype.slice.call(block.querySelectorAll('[data-cd-map-type]'));
+		var categorySelect = block.querySelector('[data-cd-map-category]');
+		if (!typeBoxes.length && !categorySelect) {
+			return;
+		}
+		function apply() {
+			var types = typeBoxes.filter(function (b) {
+				return b.checked;
+			}).map(function (b) {
+				return b.value;
+			});
+			var category = categorySelect ? categorySelect.value : '';
+			state.infoWindow.close();
+			showEntries(state, state.entries.filter(function (e) {
+				var typeOk = !typeBoxes.length || types.indexOf(e.item.post_type) !== -1;
+				var catOk = !category || (e.item.cats && Object.prototype.hasOwnProperty.call(e.item.cats, category));
+				return typeOk && catOk;
+			}));
+		}
+		typeBoxes.forEach(function (b) {
+			b.addEventListener('change', apply);
+		});
+		if (categorySelect) {
+			categorySelect.addEventListener('change', apply);
+		}
+	}
+
+	/**
+	 * "Show on map" on a card (Phase 46): the map in the same listings display (or the first map
+	 * on the page), drawn now if lazy loading hadn't reached it yet, centered on that listing
+	 * with its pop-up open.
+	 */
+	document.addEventListener('click', function (e) {
+		var button = e.target.closest && e.target.closest('[data-cd-show-on-map]');
+		if (!button) {
+			return;
+		}
+		e.preventDefault();
+		var wrap = button.closest('[data-cd-listings]');
+		var mapEl = (wrap && wrap.querySelector('.cd-map[data-listings]')) || document.querySelector('.cd-map[data-listings]');
+		if (!mapEl) {
+			return;
+		}
+		var state = initListingsMap(mapEl);
+		if (!state) {
+			return;
+		}
+		var id = parseInt(button.getAttribute('data-cd-show-on-map'), 10);
+		var entry = state.entries.filter(function (x) {
+			return x.item.id === id;
+		})[0];
+		if (!entry) {
+			return;
+		}
+		mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+		state.map.panTo(entry.marker.getPosition());
+		state.map.setZoom(Math.max(state.map.getZoom() || 0, 15));
+		state.infoWindow.setContent(infoContent(entry.item));
+		state.infoWindow.open(state.map, entry.marker);
+	});
 
 	/**
 	 * A cluster's marker: a plain colored circle with a count label, sized/colored by how many
@@ -526,17 +690,18 @@
 	}
 
 	function bindUseMyLocation() {
-		var button = document.querySelector('.cd-use-location');
-		if (!button || !navigator.geolocation) {
+		if (!navigator.geolocation) {
 			return;
 		}
-
-		button.addEventListener('click', function () {
-			navigator.geolocation.getCurrentPosition(function (position) {
-				var form = button.closest('form');
-				form.querySelector('.cd-lat-input').value = position.coords.latitude;
-				form.querySelector('.cd-lng-input').value = position.coords.longitude;
-				form.submit();
+		// Every search form's button, since a page can hold more than one form.
+		Array.prototype.forEach.call(document.querySelectorAll('.cd-use-location'), function (button) {
+			button.addEventListener('click', function () {
+				navigator.geolocation.getCurrentPosition(function (position) {
+					var form = button.closest('form');
+					form.querySelector('.cd-lat-input').value = position.coords.latitude;
+					form.querySelector('.cd-lng-input').value = position.coords.longitude;
+					form.submit();
+				});
 			});
 		});
 	}
