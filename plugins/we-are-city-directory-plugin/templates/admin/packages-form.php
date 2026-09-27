@@ -82,7 +82,7 @@ $all_badges         = get_terms( array( 'taxonomy' => CD_Badges::TAXONOMY, 'hide
 								<?php echo esc_html( $badge->name ); ?>
 							</label><br />
 						<?php endforeach; ?>
-						<p class="description"><?php esc_html_e( 'A listing on this package gets exactly these badges (replacing whatever it had before) — manage the badges themselves, including which ones boost a listing to the top of search results, under Listings → Listing Badges.', 'city-directory' ); ?></p>
+						<p class="description"><?php esc_html_e( 'A listing on this package gets exactly these badges (replacing whatever it had before). Manage the badges under Listing Badges. To list badge holders first, add the badge as a sort option on a type\'s Sorting & Layout screen.', 'city-directory' ); ?></p>
 					<?php endif; ?>
 				</td>
 			</tr>

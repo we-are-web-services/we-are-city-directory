@@ -49,8 +49,11 @@ class CD_Shortcode_Builder {
 		wp_enqueue_style( 'cd-admin', CD_PLUGIN_URL . 'assets/css/city-directory-admin.css', array(), CD_VERSION );
 		wp_enqueue_script( 'cd-shortcode-builder', CD_PLUGIN_URL . 'assets/js/city-directory-shortcode-builder.js', array(), CD_VERSION, true );
 		wp_localize_script( 'cd-shortcode-builder', 'cdShortcodeBuilder', array(
-			'registry'    => self::registry(),
+			'registry'     => self::registry(),
 			'fieldsByType' => CD_Custom_Fields::fields_by_type(),
+			'sources'      => CD_Listing_Display::sources(),
+			'yes'          => __( 'Yes', 'city-directory' ),
+			'no'           => __( 'No', 'city-directory' ),
 		) );
 	}
 
@@ -89,11 +92,12 @@ class CD_Shortcode_Builder {
 
 		return array(
 			'cd_listings'         => array(
-				'label'  => __( 'Listings Grid + Map', 'city-directory' ),
-				'fields' => array(
-					array( 'key' => 'post_type', 'label' => __( 'Custom Post Type', 'city-directory' ), 'type' => 'select', 'options' => $post_types, 'optional' => true ),
-					array( 'key' => 'category', 'label' => __( 'Category Slug', 'city-directory' ), 'type' => 'text', 'optional' => true ),
-				),
+				'label'  => __( 'Listings (grid, list or carousel, with map)', 'city-directory' ),
+				'fields' => self::display_fields( 'listings' ),
+			),
+			'cd_featured_spotlight' => array(
+				'label'  => __( 'Featured Spotlight', 'city-directory' ),
+				'fields' => self::display_fields( 'spotlight' ),
 			),
 			'cd_search_form'      => array(
 				'label'  => __( 'Search Form', 'city-directory' ),
@@ -150,5 +154,40 @@ class CD_Shortcode_Builder {
 				),
 			),
 		);
+	}
+
+	/**
+	 * Builder fields for a listings display, from CD_Listing_Display::schema() — the same
+	 * settings as the block and the Divi module. Blank always means "the default", so the
+	 * generated shortcode only carries what was changed.
+	 */
+	protected static function display_fields( $kind ) {
+		$groups = CD_Listing_Display::groups( $kind );
+		$fields = array();
+		foreach ( CD_Listing_Display::schema( $kind ) as $key => $field ) {
+			$out = array(
+				'key'      => $key,
+				'label'    => $field['label'],
+				'type'     => $field['type'],
+				'group'    => $groups[ $field['group'] ] ?? '',
+				'optional' => true,
+			);
+			if ( isset( $field['options'] ) && 'toggle' !== $field['type'] ) {
+				$out['options'] = array();
+				foreach ( $field['options'] as $value => $label ) {
+					if ( '' !== (string) $value ) {
+						$out['options'][] = array( 'value' => (string) $value, 'label' => $label );
+					}
+				}
+			}
+			if ( isset( $field['source'] ) ) {
+				$out['source'] = $field['source'];
+			}
+			if ( ! empty( $field['help'] ) ) {
+				$out['help'] = $field['help'];
+			}
+			$fields[] = $out;
+		}
+		return $fields;
 	}
 }

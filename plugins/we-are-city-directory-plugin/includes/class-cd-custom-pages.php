@@ -18,6 +18,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class CD_Custom_Pages {
 
+	/**
+	 * The archive being viewed ([post_type, category, tag]) when a custom archive page replaces
+	 * it, saved before the main query is swapped to that page. Listings displays set to "use the
+	 * page's own type and category" read it (CD_Listing_Display::page_context()).
+	 *
+	 * @var array|null
+	 */
+	public static $archive_context = null;
+
 	public static function init() {
 		add_action( 'template_redirect', array( __CLASS__, 'maybe_swap_query' ), 5 );
 	}
@@ -44,6 +53,12 @@ class CD_Custom_Pages {
 
 		$type = CD_Directory_Types::get( $post_type );
 		if ( $type && ! empty( $type['archive_page_id'] ) ) {
+			$term                  = is_tax() ? get_queried_object() : null;
+			self::$archive_context = array(
+				'post_type' => $post_type,
+				'category'  => $term && CD_Directory_Types::category_tax( $post_type ) === $term->taxonomy ? $term->slug : '',
+				'tag'       => $term && CD_Directory_Types::tag_tax( $post_type ) === $term->taxonomy ? $term->slug : '',
+			);
 			self::render_as_page( $type['archive_page_id'] );
 		}
 	}

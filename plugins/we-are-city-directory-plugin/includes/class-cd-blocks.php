@@ -18,6 +18,18 @@ class CD_Blocks {
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'register' ) );
 		add_action( 'enqueue_block_editor_assets', array( __CLASS__, 'enqueue_editor_data' ) );
+		add_action( 'enqueue_block_assets', array( __CLASS__, 'enqueue_editor_styles' ) );
+	}
+
+	/**
+	 * The front-end stylesheet inside the editor too, so a block's live preview looks like the
+	 * page will (enqueue_block_assets reaches the editor's iframe; the front end already loads
+	 * the stylesheet through CD_Assets).
+	 */
+	public static function enqueue_editor_styles() {
+		if ( is_admin() ) {
+			wp_enqueue_style( 'cd-city-directory', CD_PLUGIN_URL . 'assets/css/city-directory.css', array(), CD_VERSION );
+		}
 	}
 
 	/**
@@ -30,10 +42,31 @@ class CD_Blocks {
 			return;
 		}
 		foreach ( glob( $build_dir . '/*', GLOB_ONLYDIR ) as $dir ) {
-			if ( file_exists( $dir . '/block.json' ) ) {
+			if ( ! file_exists( $dir . '/block.json' ) ) {
+				continue;
+			}
+			$kind = array( 'listings' => 'listings', 'featured-spotlight' => 'spotlight' )[ basename( $dir ) ] ?? null;
+			if ( $kind ) {
+				register_block_type( $dir, array( 'attributes' => self::display_attributes( $dir, $kind ) ) );
+			} else {
 				register_block_type( $dir );
 			}
 		}
+	}
+
+	/**
+	 * The Listings and Featured Spotlight blocks take every CD_Listing_Display setting as an
+	 * attribute (all strings, like the shortcode's), on top of whatever block.json declares — the
+	 * Listings block keeps its pre-Phase-45 postType/category/orderby so older saved blocks still
+	 * load and render the same.
+	 */
+	protected static function display_attributes( $dir, $kind ) {
+		$metadata   = wp_json_file_decode( $dir . '/block.json', array( 'associative' => true ) );
+		$attributes = isset( $metadata['attributes'] ) && is_array( $metadata['attributes'] ) ? $metadata['attributes'] : array();
+		foreach ( CD_Listing_Display::schema( $kind ) as $key => $field ) {
+			$attributes[ $key ] = array( 'type' => 'string', 'default' => (string) $field['default'] );
+		}
+		return $attributes;
 	}
 
 	/**
@@ -48,6 +81,18 @@ class CD_Blocks {
 				'postTypes'      => CD_Directory_Types::select_options(),
 				'fieldsByType'   => CD_Custom_Fields::fields_by_type(),
 				'reviewsEnabled' => CD_Reviews::enabled(),
+				'listingDisplay' => array(
+					'schema'      => array(
+						'listings'  => array_values( CD_Listing_Display::schema( 'listings' ) ),
+						'spotlight' => array_values( CD_Listing_Display::schema( 'spotlight' ) ),
+					),
+					'groups'      => array(
+						'listings'  => CD_Listing_Display::groups( 'listings' ),
+						'spotlight' => CD_Listing_Display::groups( 'spotlight' ),
+					),
+					'styleGroups' => CD_Listing_Display::STYLE_GROUPS,
+					'sources'     => CD_Listing_Display::sources(),
+				),
 			) ) . ';',
 			'before'
 		);

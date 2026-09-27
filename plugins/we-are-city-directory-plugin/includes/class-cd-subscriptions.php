@@ -261,7 +261,7 @@ class CD_Subscriptions {
 	 * Also syncs the listing's cd_listing_badge terms to match its package's badge_term_ids
 	 * (CD_Badges) — a full replace, not an append, since badges here are package-driven rather
 	 * than independently, manually stackable. `featured` is then recomputed from whichever of
-	 * those badges (if any) is marked "boost to top", rather than a single hardcoded flag.
+	 * those badges is the built-in Featured badge (CD_Badges::featured_badge_id()).
 	 */
 	public static function sync_listing_columns( $listing_id ) {
 		$row = self::get_by_listing( $listing_id );
@@ -277,7 +277,7 @@ class CD_Subscriptions {
 		}
 		wp_set_object_terms( $listing_id, $badge_term_ids, CD_Badges::TAXONOMY );
 
-		$is_featured = CD_Badges::listing_has_boost_badge( $listing_id );
+		$is_featured = CD_Badges::listing_has_featured_badge( $listing_id );
 		CD_DB::set_featured_package( $listing_id, $row['package_id'], $is_featured );
 	}
 

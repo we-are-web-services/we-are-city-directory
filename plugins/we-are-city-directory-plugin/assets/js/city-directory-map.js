@@ -541,54 +541,7 @@
 		});
 	}
 
-	/**
-	 * Grid/List toggle for the search-results page (content-listings.php) — a plain CSS class
-	 * swap on the same .cd-listing-grid markup, no query/backend change, since both views render
-	 * the exact same server-supplied items. Remembered in localStorage per this app's existing
-	 * "browser storage for lightweight per-viewer convenience" convention; degrades to always-grid
-	 * if localStorage throws (private browsing, blocked site data) rather than erroring.
-	 */
-	function bindViewToggle() {
-		var toggle = document.querySelector('.cd-view-toggle');
-		var target = document.querySelector('[data-cd-view-target]');
-		if (!toggle || !target) {
-			return;
-		}
-
-		var STORAGE_KEY = 'cd_listing_view';
-
-		function applyView(view) {
-			target.classList.toggle('cd-view-list', view === 'list');
-			var buttons = toggle.querySelectorAll('.cd-view-toggle-btn');
-			for (var i = 0; i < buttons.length; i++) {
-				var isActive = buttons[i].getAttribute('data-cd-view') === view;
-				buttons[i].classList.toggle('active', isActive);
-				buttons[i].setAttribute('aria-pressed', isActive ? 'true' : 'false');
-			}
-		}
-
-		var savedView = 'grid';
-		try {
-			savedView = window.localStorage.getItem(STORAGE_KEY) || 'grid';
-		} catch (e) {
-			// Private browsing / blocked site data — just stays on the default grid view.
-		}
-		applyView(savedView);
-
-		toggle.addEventListener('click', function (e) {
-			var button = e.target.closest('.cd-view-toggle-btn');
-			if (!button) {
-				return;
-			}
-			var view = button.getAttribute('data-cd-view');
-			applyView(view);
-			try {
-				window.localStorage.setItem(STORAGE_KEY, view);
-			} catch (e) {
-				// Nothing to persist if storage isn't available — the toggle still works this visit.
-			}
-		});
-	}
+	// The Grid/List buttons moved to city-directory-listings.js in Phase 45.
 
 	document.addEventListener('DOMContentLoaded', function () {
 		bindLocationAutocomplete();
@@ -596,6 +549,5 @@
 		bindPrimaryCitySearch();
 		bindAdditionalCitiesSearch();
 		bindUseMyLocation();
-		bindViewToggle();
 	});
 })();

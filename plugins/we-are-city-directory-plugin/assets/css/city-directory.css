@@ -265,8 +265,49 @@
 	margin-bottom: 16px;
 }
 
+.cd-listings-wrap.cd-listings-no-map {
+	display: block;
+}
+.cd-listings-main {
+	min-width: 0;
+}
+
+/* Results bar (Phase 45): count, sort dropdown and layout buttons above the listings. */
+.cd-results-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 16px;
+	margin-bottom: 12px;
+}
+.cd-results-count {
+	margin: 0;
+	font-size: 14px;
+	color: #555;
+}
+.cd-results-sort {
+	margin: 0;
+}
+.cd-results-sort label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 14px;
+}
+.cd-results-bar .cd-view-toggle {
+	margin: 0 0 0 auto;
+}
+.cd-pagination-top {
+	margin-bottom: 12px;
+}
+.cd-view-all {
+	margin: 12px 0 0;
+	text-align: right;
+}
+
 .cd-view-toggle {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 8px;
 	margin-bottom: 12px;
 }
@@ -311,6 +352,125 @@
 	width: 140px;
 	height: 100px;
 	flex-shrink: 0;
+}
+
+/* Chosen layouts (Phase 45). Columns come from the block/shortcode as --cd-cols, dropping to
+   --cd-cols-tablet and --cd-cols-mobile on smaller screens. */
+.cd-listing-grid {
+	column-gap: var(--cd-gap, 16px);
+	row-gap: var(--cd-row-gap, var(--cd-gap, 16px));
+}
+.cd-listing-grid.cd-layout-grid {
+	grid-template-columns: repeat(var(--cd-cols, 3), minmax(0, 1fr));
+}
+@media (max-width: 900px) {
+	.cd-listing-grid.cd-layout-grid {
+		grid-template-columns: repeat(var(--cd-cols-tablet, 2), minmax(0, 1fr));
+	}
+}
+@media (max-width: 600px) {
+	.cd-listing-grid.cd-layout-grid {
+		grid-template-columns: repeat(var(--cd-cols-mobile, 1), minmax(0, 1fr));
+	}
+}
+.cd-listing-grid.cd-view-list .cd-listing-card {
+	margin-bottom: var(--cd-row-gap, var(--cd-gap, 12px));
+}
+
+/* Card options */
+.cd-listing-grid.cd-ratio-1-1 .cd-listing-card img { height: auto; aspect-ratio: 1 / 1; }
+.cd-listing-grid.cd-ratio-4-3 .cd-listing-card img { height: auto; aspect-ratio: 4 / 3; }
+.cd-listing-grid.cd-ratio-3-2 .cd-listing-card img { height: auto; aspect-ratio: 3 / 2; }
+.cd-listing-grid.cd-ratio-16-9 .cd-listing-card img { height: auto; aspect-ratio: 16 / 9; }
+.cd-listing-grid.cd-view-list[class*="cd-ratio-"] .cd-listing-card img { width: 140px; height: auto; }
+.cd-listing-grid.cd-cards-borderless .cd-listing-card { border-color: transparent; }
+.cd-listing-grid.cd-cards-shadow-small .cd-listing-card { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.cd-listing-grid.cd-cards-shadow-medium .cd-listing-card { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14); }
+.cd-listing-grid.cd-cards-shadow-large .cd-listing-card { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18); }
+.cd-listing-excerpt {
+	margin: 6px 0 0;
+	font-size: 13px;
+	color: #444;
+}
+.cd-listing-read-more {
+	display: inline-block;
+	margin-top: 6px;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--cd-primary-color, #185fa5);
+}
+
+/* Carousel: a horizontally scrolling row that snaps to each card. city-directory-listings.js
+   adds the arrows, dots and autoplay; without it the row still scrolls by swipe or trackpad. */
+.cd-carousel {
+	position: relative;
+}
+.cd-listing-grid.cd-layout-carousel {
+	--cd-carousel-cols: var(--cd-cols, 3);
+	display: grid;
+	grid-auto-flow: column;
+	grid-template-columns: none;
+	grid-auto-columns: calc((100% - (var(--cd-carousel-cols) - 1) * var(--cd-gap, 16px)) / var(--cd-carousel-cols));
+	overflow-x: auto;
+	scroll-snap-type: x mandatory;
+	scroll-behavior: smooth;
+	scrollbar-width: none;
+	padding-bottom: 4px;
+}
+.cd-listing-grid.cd-layout-carousel::-webkit-scrollbar {
+	display: none;
+}
+.cd-listing-grid.cd-layout-carousel > * {
+	scroll-snap-align: start;
+}
+@media (max-width: 900px) {
+	.cd-listing-grid.cd-layout-carousel { --cd-carousel-cols: var(--cd-cols-tablet, 2); }
+}
+@media (max-width: 600px) {
+	.cd-listing-grid.cd-layout-carousel { --cd-carousel-cols: var(--cd-cols-mobile, 1); }
+}
+@media (prefers-reduced-motion: reduce) {
+	.cd-listing-grid.cd-layout-carousel { scroll-behavior: auto; }
+}
+.cd-carousel-arrow {
+	position: absolute;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	border: 1px solid #ccc;
+	background: #fff;
+	color: #222;
+	font-size: 22px;
+	line-height: 1;
+	cursor: pointer;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+	z-index: 2;
+}
+.cd-carousel-arrow[disabled] {
+	opacity: 0.4;
+	cursor: default;
+}
+.cd-carousel-prev { left: 6px; }
+.cd-carousel-next { right: 6px; }
+.cd-carousel-dots {
+	display: flex;
+	justify-content: center;
+	gap: 8px;
+	margin-top: 10px;
+}
+.cd-carousel-dot {
+	width: 10px;
+	height: 10px;
+	padding: 0;
+	border-radius: 50%;
+	border: 0;
+	background: #ccc;
+	cursor: pointer;
+}
+.cd-carousel-dot[aria-current="true"] {
+	background: var(--cd-primary-color, #185fa5);
 }
 .cd-listing-card {
 	display: block;

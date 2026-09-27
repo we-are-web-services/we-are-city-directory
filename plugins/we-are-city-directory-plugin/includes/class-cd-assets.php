@@ -47,6 +47,13 @@ class CD_Assets {
 		}
 
 		wp_enqueue_style( 'cd-city-directory', CD_PLUGIN_URL . 'assets/css/city-directory.css', array(), CD_VERSION );
+		wp_enqueue_script( 'cd-listings', CD_PLUGIN_URL . 'assets/js/city-directory-listings.js', array(), CD_VERSION, true );
+		wp_localize_script(
+			'cd-listings',
+			'cdListingsI18n',
+			/* translators: %d: slide number */
+			array( 'slide' => __( 'Slide %d', 'city-directory' ) )
+		);
 
 		// The MarkerClusterer library (Google's own official clustering package, no bundler in
 		// this plugin so it's loaded straight from its CDN-hosted UMD build, same convention as
@@ -216,7 +223,17 @@ class CD_Assets {
 			// singular/archive/taxonomy page) never triggered city-directory.css to load at all,
 			// rendering completely unstyled. Found while adding the Divi-tag awareness below.
 			|| self::has_shortcode( 'cd_events_calendar' )
-			|| self::has_shortcode( 'cd_featured_spotlight' );
+			|| self::has_shortcode( 'cd_featured_spotlight' )
+			|| self::has_plugin_block();
+	}
+
+	/**
+	 * A page built with this plugin's blocks stores them as block comments, not shortcodes, so
+	 * has_shortcode() never saw them: a block on an otherwise-plain page rendered unstyled.
+	 */
+	protected static function has_plugin_block() {
+		global $post;
+		return $post instanceof WP_Post && false !== strpos( $post->post_content, '<!-- wp:city-directory/' );
 	}
 
 	/**

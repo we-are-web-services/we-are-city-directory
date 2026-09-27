@@ -37,6 +37,11 @@ something ships without being fully checked out, remove an item once it's actual
   oEmbed (`wp_oembed_get()`), which needs outbound access to YouTube/Vimeo; this test environment
   has none, so only the fallback (a plain link when a URL can't be embedded) was seen working. See
   Phase 38 below.
+- **Phase 45's Divi settings panels haven't been opened in a real Divi.** The Listings and
+  Featured Spotlight modules now build their fields from the shared settings list; the field
+  definitions and the conversion of saved values were checked by calling the code, but no Divi
+  install exists here. The block editor, Shortcode Builder, carousel and layout buttons were
+  driven in headless Chromium. See Phase 45 below.
 - **Phase 39's map pin has only run against a stand-in for Google Maps.** "Set Address on Map",
   the draggable pin and the Latitude/Longitude sync were driven in headless Chromium against a
   scripted stand-in (no API key here), so the real map tiles, real geocoding of a typed address and
@@ -58,8 +63,9 @@ something ships without being fully checked out, remove an item once it's actual
 - ~~Custom Fields' "Searchable" checkbox does nothing yet.~~ **Closed, Phase 8.** Now filters
   search results (exact-match for Dropdown/Price Range, partial-match for everything else);
   Checkbox and Weekly Hours fields are excluded since there's no sensible way to filter by either.
-  Still only filters — a searchable field still can't be chosen as a *sort* option the way
-  rating/title/date already can.
+  ~~Still only filters — a searchable field still can't be chosen as a *sort* option the way
+  rating/title/date already can.~~ **Closed, Phase 45** — each type's Sorting & Layout screen can
+  sort by any text, number, date, time, price range, dropdown, radio or checkbox field.
 - ~~A directory type's admin list screens are the plain generic ones WordPress gives any CPT —
   no per-type list-table columns, no read-only custom-field display.~~ **Closed, Phase 10.**
   Every directory type's `edit.php` list now shows one real, sortable column per custom field
@@ -3161,6 +3167,186 @@ point to change the key itself and not just the labels.
 files. Both were code-traced only. The content replacement covers anything stored as post content,
 but not theme PHP files; the companion theme has no `cd_listing` references.
 
+## Phase 45 — Listings Block Settings and a Per-Type Sorting Screen (done)
+
+Owner request: give every listings display GeoDirectory-style Content and Style settings (which
+type, categories, sort, how many, grid/list/carousel, columns, card look) and a GeoDirectory-style
+Sorting screen per type, replacing the four hard-coded sorts and the "Boost to top" badge flag.
+GeoDirectory 2.8.185's own code (its `gd_listings` widget and per-CPT sorting screen) was read as
+a reference only. None of it was copied.
+
+**One settings list for every way of placing listings.** `CD_Listing_Display::schema()` defines
+every setting once: label, type, default, choices and when it shows. The places that read it are:
+- the `[cd_listings]` and `[cd_featured_spotlight]` shortcodes
+- the Listings block and a **new Featured Spotlight block**, whose sidebar is built from the list
+  (`src/shared/display-controls.js`); Content settings go on the block's Settings tab and
+  Layout/Cards/Map on its Styles tab, like GeoDirectory's Content/Design split
+- the Divi Listings and Featured Spotlight modules (`CD_Divi::display_fields()`), with Design-tab
+  groups
+- the Shortcode Builder
+
+A setting added to the list shows up in all four. Values are strings, as shortcode attributes are:
+toggles are `yes`/`no`, lists are comma-separated slugs.
+
+**Listings settings**
+- **Content**
+  - Type, and **"Use the page's own type and category"**: on an archive or category page, or in a
+    custom archive page template, one block follows the page it's on. `CD_Custom_Pages` now saves
+    the archive being viewed before it swaps in the custom page, so the block can still read it.
+  - Categories and tags (several allowed), and "only listings with these badges".
+  - Specific listing IDs, "only with a photo", and a minimum rating (offered only while reviews
+    are on).
+  - Sort, listings per page, page numbers on or off (top, bottom or both), "hide when empty", and
+    a "View all" link to the type's archive (or the category's page when one category is chosen).
+- **Results bar:** "Showing 1–20 of 84", a Sort dropdown, and layout buttons.
+  - A **"Let visitors switch layout"** setting controls the buttons, along with which layouts
+    they offer.
+- **Layout:**
+  - List, Grid (1–5 columns, with separate tablet and phone column counts), or **Carousel**.
+  - Column and row spacing.
+- **Carousel:** arrows, dots, and autoplay with seconds per slide. It pauses on hover and focus,
+  and never autoplays for visitors who prefer reduced motion.
+- **Cards:**
+  - Which parts show: image, badge, rating, address, distance, description (with length),
+    "Read more".
+  - Image shape (1:1, 4:3, 3:2, 16:9), border on or off, and shadow (none, small, medium, large).
+- **Map:** on or off, and its height.
+
+**Existing pages don't change.** A display with none of the new settings renders as before: grid,
+the Grid/List buttons, map on top, paginated. The older attributes still work: `category` and
+`orderby` on `[cd_listings]`, `badge` on `[cd_featured_spotlight]`, the block's `postType`, and a
+Divi module's saved `category`/`orderby`/`badge`. A block saved before this phase opens with those
+values applied.
+
+**Sorting & Layout screen, one per type** (`CD_Sorting`, under each type's own admin menu). It
+builds the list of sort options visitors see.
+- **Options:**
+  - Drag to reorder, rename, switch on or off, remove, and pick one default.
+  - Each option sorts by up to three things, e.g. "Featured badge first → then Newest".
+  - Sources: date added, date updated, name, random, distance, rating and review count (while
+    reviews are on), event date (Events), any badge ("has the X badge"), and sortable custom
+    fields (text, number, date, time, price range, dropdown, radio, checkbox). That closes the
+    Phase 8 gap that searchable fields could filter but not sort.
+- **Every sort reads from it:**
+  - the search form's Sort dropdown and the results bar's
+  - archive and category pages (which use the default)
+  - blocks, Divi modules and the Shortcode Builder ("Type's default", or a chosen option)
+- **Starting list** (nothing needs seeding: an unsaved type uses it):
+  - Featured (the Featured badge first → Newest) as the default, which is how every site sorted
+    before.
+  - Newest, Name (A-Z), Highest Rated, Nearest and Random.
+  - Events start with **Upcoming** as the default: events that haven't finished, soonest first,
+    then finished ones. Before, Events sorted by publish date.
+- **A "near me" search with no pick in the dropdown** keeps the default's badge keys, then puts
+  the nearest first. That is how a location search behaved before (featured first, then nearest).
+  An explicit pick in the dropdown is honored as chosen.
+- The same screen sets the type's **archive page layout**: layout, columns, results bar, which
+  layouts visitors can pick, page-number position, map, image shape and description. Nothing
+  saved means the old layout plus the results bar.
+- Sort SQL comes only from a fixed list or from the plugin's own badge and field records. A saved
+  source that isn't one of the type's options is dropped (checked with a crafted
+  `field:post_title; DROP TABLE wp_posts` source).
+
+**Badges: "Boost to top" is gone.**
+- **Built-in Featured badge:** every site now has one (`CD_Badges::featured_badge_id()`). A badge
+  already slugged `featured` is adopted. The badges screen says it's built in and where sorting
+  lives now.
+- **The `featured` column** on the details tables now means "has the Featured badge". That's what
+  the card's "Featured" label reads until Phase 47 draws real badges.
+- **One-time migration** (`maybe_seed_and_migrate()`, flag `cd_badges_phase45_done`): badges that
+  were marked "Boost to top" become the keys of the default Featured sort option, so an existing
+  site sorts exactly as before. Then their flags are deleted and every listing's `featured`
+  column is recomputed.
+- **Package and badge screen wording** was updated to match.
+
+**Featured Spotlight**
+- **Which badges it shows:** you pick them; none ticked means Featured.
+- **Reshuffle schedule:** every 1, 3, 6 or 12 hours, daily, or weekly. You also pick the time of
+  day (in the site's timezone) and, for weekly, the day. The shuffle seed is the start of the
+  current period (`CD_Listing_Display::reshuffle_seed()`), so every visitor sees the same order
+  until the next reshuffle.
+- **Style settings:** the same as the listings display, including the carousel. There is now a
+  Featured Spotlight block as well.
+
+**Fixed along the way**
+- **Tag archive pages** (`/?cd_business_tag=…`) showed every listing; they now show that tag's
+  listings. The archive template only ever filtered by category.
+- **Blocks on an ordinary page never loaded the plugin's stylesheet or scripts.** Asset loading
+  only looked for shortcodes; it now also sees `<!-- wp:city-directory/… -->` blocks.
+- **The block editor's preview was unstyled.** The plugin stylesheet now loads inside the editor
+  too.
+- **Map beside the results.** The listings wrapper was always a two-column grid meant to put the
+  map beside the results, but the Grid/List buttons added in Phase 19 became its second item and
+  pushed the cards under the map. The results now sit in their own column, and the wrapper is
+  full width when the map is off.
+- **A category filter no longer uses a JOIN,** so a listing in two chosen categories can't appear
+  twice.
+
+**Differences from the roadmap as first written**
+- **The results bar is a setting, not a separate block.** It's part of the Listings display (on by
+  default for archive pages). A separate block would have needed to share the display's query
+  across two blocks on a page.
+- **The carousel is the plugin's own:** CSS scroll-snap plus about 150 lines of script, not
+  Swiper, so there's no extra library or CDN request.
+- **In Divi, some lists are typed as comma-separated slugs:** categories, tags and badges. Divi
+  stores ticked checkboxes by position, which would silently shift as terms are added. Layouts,
+  a fixed list, are real checkboxes. Divi's Sort dropdown lists every type's options, since Divi
+  can't refresh one field's choices when another changes.
+- **Recurring events sort by their first date,** not their next occurrence. Working out the next
+  occurrence in SQL needs date arithmetic the SQLite layer can't be relied on for.
+
+`CD_VERSION` 0.40.0 → 0.41.0. `CD_DB_VERSION` stays 21: no table changes, and the badge migration
+is gated on its own flag. The plugin header now states `License: GPL-2.0-or-later`.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install, over real HTTP and in headless
+Chromium (Playwright)**, with 8 test businesses (categories, a tag, the Featured badge on two, a
+Veteran Owned badge on one) and 5 test events:
+- **The query** (wp-cli):
+  - default order (Featured first, then newest)
+  - `sort="title"`, and the older `orderby="title"`
+  - two categories, the older single `category`, a tag, a badge filter, and IDs
+  - "near me" with no pick (Featured first, then nearest), and "near me" with a pick
+  - page 2 of 3 per page
+  - Events' Upcoming default (unfinished first, finished last)
+- **Pages and archives:** shortcode pages, a pre-Phase-45 block (`postType`/`category`/`orderby`
+  only) and a Spotlight block, plus the type archive, a category archive and a tag archive, all
+  returned 200 with the expected listings. Each loaded the stylesheet and script.
+- **Sorting & Layout screen:**
+  - It loads and appears in each type's menu.
+  - A save kept the dragged order, a rename, a new option (Veteran Owned → Featured → Name) made
+    the default, a removed row and a switched-off row. It dropped the crafted source.
+  - The archive then sorted and laid out as saved (2 columns; List / Grid 2 / Grid 4 buttons),
+    and its dropdown listed the options in order.
+- **Browser:**
+  - The layout buttons switched columns and list, and the choice was remembered after a reload.
+  - The results bar's Sort dropdown reloaded the page sorted.
+  - The carousel's arrows and dots moved a page at a time, and the dots matched the columns at
+    desktop and phone widths. This also caught and fixed arrows that widened the page.
+- **Block editor:**
+  - Inserting a Listings block showed Content / Results bar panels on Settings and Layout /
+    Carousel / Cards / Map on Styles, with Carousel appearing only once Carousel was picked.
+  - Ticking Food and picking Name (A-Z) updated the live preview (styled now), and the saved
+    block held only the changed values.
+- **Shortcode Builder:** grouped settings, categories and sort options that follow the chosen
+  type, and the expected shortcodes for both displays.
+- **Spotlight:** the reshuffle periods were checked against a fixed time for every schedule, and
+  the same seed always returned the same order.
+- **Migration:** a badge flagged "Boost to top" became the default sort's first key, its flag was
+  deleted, and the `featured` column was recomputed to the Featured holders only.
+- **Divi:** the field list, tabs, groups and show-if rules, and the conversion of saved props
+  (on/off, positional checkboxes, older `orderby`) back into settings, were checked by calling the
+  code directly.
+
+`php -l` was clean on every PHP file in the plugin, `node --check` on the changed scripts, and
+`npm run build` compiled.
+
+**Not verified:**
+- **Divi itself.** There's no Divi install here, so the modules' settings panels haven't been
+  opened.
+- **The map beside a carousel or grid with a real Google map,** since there's no API key.
+- **Real touch swiping** on the carousel (only desktop and a narrow viewport in headless
+  Chromium).
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,
@@ -3169,7 +3355,7 @@ leaving out what doesn't fit a single-city directory. GeoDirectory 2.8.185's pub
 written fresh for this plugin's own structure (per-type details tables, packages, Divi modules), not
 copied. Each phase gets its own write-up below when it ships.
 
-**Phase 45 — Listings block settings and a per-type Sorting screen**
+**Phase 45 — Listings block settings and a per-type Sorting screen** — *done, see Phase 45 above (the results bar became a setting rather than its own block, and the carousel is the plugin's own rather than Swiper).*
 - **A Sorting screen for each type**, replacing the four hard-coded sort choices:
   - Built-in options are date added, date updated, title, rating (only when reviews are on for the
     type), random, distance (nearest or farthest, after a "near me" search), and next event date
@@ -3413,13 +3599,30 @@ the owner before any of it was built:
 
 ## Shortcodes
 
-- `[cd_listings]` — map + grid of listings, reads `cd_keyword`/`cd_category`/`cd_lat`/`cd_lng`/`cd_radius` from the query string.
+- `[cd_listings]` — listings as a grid, list or carousel with an optional map. It reads
+  `cd_keyword`/`cd_category`/`cd_lat`/`cd_lng`/`cd_radius`/`cd_orderby` from the query string.
+  Settings (Phase 45; see `CD_Listing_Display::schema()`):
+  - Content: `post_type`, `use_current`, `categories`, `tags`, `badges`, `ids`, `with_photos`,
+    `min_rating`, `sort`, `count`, `pagination`, `pagination_position`, `hide_empty`, `view_all`,
+    `view_all_text`
+  - Results bar: `results_bar`, `results_count`, `results_sort`, `view_switch`, `switch_layouts`
+  - Layout: `layout` (grid/list/carousel), `columns`, `columns_tablet`, `columns_mobile`, `gap`,
+    `row_gap`
+  - Carousel: `autoplay`, `autoplay_speed`, `arrows`, `dots`
+  - Cards: `image_ratio`, `show_image`, `show_badges`, `show_rating`, `show_address`,
+    `show_distance`, `show_excerpt`, `excerpt_length`, `read_more`, `read_more_text`,
+    `card_border`, `card_shadow`
+  - Map: `show_map`, `map_height`
+
+  The older `category` and `orderby` still work.
 - `[cd_search_form]` — the search form that drives the above (keyword, category, location autocomplete, "Use My Location", radius).
 - `[cd_submit_listing]` — front-end listing submission form.
 - `[cd_login]` — a branded front-end login form (Phase 18), an alternative to `wp-login.php` for
   visitors — not a replacement; the native login screen still works unchanged.
-- `[cd_featured_spotlight badge="" count="6" post_type=""]` — a rotating showcase of listings
-  currently holding a "boost to top" badge (Phase 19).
+- `[cd_featured_spotlight]` — a showcase of listings holding chosen badges (Phase 19; the
+  Featured badge when none are chosen), reshuffled on a schedule. Settings: `badges`, `count`,
+  `post_type`, `reshuffle` (hourly/3h/6h/12h/daily/weekly), `reshuffle_time`, `reshuffle_day`,
+  plus the layout, carousel and card settings above. The older `badge` still works.
 
 Both the archive/search page and the single-listing page also work as real URLs
 (`/listings/`, `/listings/{slug}/`, `/listing-category/{slug}/`) without needing the shortcodes —

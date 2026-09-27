@@ -2,10 +2,6 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-/** @var array $attributes */
+/** @var array $attributes Every CD_Listing_Display setting, plus the pre-Phase-45 postType/category/orderby. */
 
-echo CD_Search::render_listings( array(
-	'post_type' => $attributes['postType'] ?? '',
-	'category'  => $attributes['category'] ?? '',
-	'orderby'   => $attributes['orderby'] ?? '',
-) ); // phpcs:ignore -- already escaped internally, same as the [cd_listings] shortcode it wraps.
+echo CD_Search::render_listings( $attributes ); // phpcs:ignore -- already escaped internally, same as the [cd_listings] shortcode it wraps.

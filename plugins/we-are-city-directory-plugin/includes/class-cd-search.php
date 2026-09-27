@@ -15,7 +15,10 @@ class CD_Search {
 
 	/**
 	 * @param array $args {
-	 *   post_type, keyword, category (slug), lat, lng, radius_km, paged, per_page, orderby,
+	 *   post_type, keyword, category (one slug, kept for older callers), categories (slugs),
+	 *   tags (slugs), badge_ids (term IDs: listings with any of them), ids (post IDs),
+	 *   with_photos (bool), min_rating (1-5, only while reviews are on), lat, lng, radius_km,
+	 *   paged, per_page, sort (a CD_Sorting option id; `orderby` is the older name for it),
 	 *   custom_fields (array<field_key, value> — only fields marked searchable for this
 	 *   post_type are ever actually used; see the loop below)
 	 * }
@@ -33,9 +36,12 @@ class CD_Search {
 			'radius_km' => (int) get_option( 'cd_default_search_radius_km', 25 ),
 			'paged'     => 1,
 			'per_page'  => (int) get_option( 'cd_results_per_page', 20 ),
-			'orderby'   => 'date',
+			'sort'      => '',
 		);
 		$args = wp_parse_args( $args, $defaults );
+		if ( '' === (string) $args['sort'] && ! empty( $args['orderby'] ) ) {
+			$args['sort'] = $args['orderby'];
+		}
 
 		if ( ! CD_Directory_Types::is_registered( $args['post_type'] ) ) {
 			$args['post_type'] = CD_Directory_Types::default_post_type();
@@ -44,7 +50,7 @@ class CD_Search {
 		$posts_table   = $wpdb->posts;
 		$details_table = CD_DB::table_name( $args['post_type'] );
 
-		$select      = "SELECT p.ID, p.post_title, p.post_excerpt, d.*";
+		$select      = "SELECT p.ID, p.post_title, p.post_excerpt, p.post_type, d.*";
 		$from        = " FROM {$posts_table} p INNER JOIN {$details_table} d ON d.listing_id = p.ID";
 		$where       = array( "p.post_type = %s", "p.post_status = 'publish'" );
 		$where_values = array( $args['post_type'] );
@@ -89,13 +95,47 @@ class CD_Search {
 			$where_values[]  = $like;
 		}
 
+		$categories = array_filter( array_map( 'sanitize_title', (array) ( $args['categories'] ?? array() ) ) );
 		if ( ! empty( $args['category'] ) ) {
-			$from   .= " INNER JOIN {$wpdb->term_relationships} tr ON tr.object_id = p.ID
+			$categories[] = sanitize_title( $args['category'] );
+		}
+		$term_filters = array(
+			CD_Directory_Types::category_tax( $args['post_type'] ) => array_unique( $categories ),
+			CD_Directory_Types::tag_tax( $args['post_type'] )      => array_unique( array_filter( array_map( 'sanitize_title', (array) ( $args['tags'] ?? array() ) ) ) ),
+		);
+		// EXISTS rather than a JOIN, so a listing in two of the chosen categories still appears once.
+		foreach ( $term_filters as $taxonomy => $slugs ) {
+			if ( ! $slugs ) {
+				continue;
+			}
+			$where[]        = "EXISTS (SELECT 1 FROM {$wpdb->term_relationships} tr
 				INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
-				INNER JOIN {$wpdb->terms} t ON t.term_id = tt.term_id";
-			$where[]        = "tt.taxonomy = %s AND t.slug = %s";
-			$where_values[] = CD_Directory_Types::category_tax( $args['post_type'] );
-			$where_values[] = $args['category'];
+				INNER JOIN {$wpdb->terms} t ON t.term_id = tt.term_id
+				WHERE tr.object_id = p.ID AND tt.taxonomy = %s AND t.slug IN (" . implode( ', ', array_fill( 0, count( $slugs ), '%s' ) ) . '))';
+			$where_values[] = $taxonomy;
+			$where_values   = array_merge( $where_values, array_values( $slugs ) );
+		}
+
+		$badge_ids = array_filter( array_map( 'absint', (array) ( $args['badge_ids'] ?? array() ) ) );
+		if ( $badge_ids ) {
+			$where[]        = "EXISTS (SELECT 1 FROM {$wpdb->term_relationships} btr
+				INNER JOIN {$wpdb->term_taxonomy} btt ON btt.term_taxonomy_id = btr.term_taxonomy_id
+				WHERE btr.object_id = p.ID AND btt.taxonomy = %s AND btt.term_id IN (" . implode( ', ', $badge_ids ) . '))';
+			$where_values[] = CD_Badges::TAXONOMY;
+		}
+
+		$ids = array_filter( array_map( 'absint', (array) ( $args['ids'] ?? array() ) ) );
+		if ( $ids ) {
+			$where[] = 'p.ID IN (' . implode( ', ', $ids ) . ')';
+		}
+
+		if ( ! empty( $args['with_photos'] ) ) {
+			$where[] = "EXISTS (SELECT 1 FROM {$wpdb->postmeta} pm WHERE pm.post_id = p.ID AND pm.meta_key = '_thumbnail_id' AND pm.meta_value NOT IN ('', '0'))";
+		}
+
+		if ( ! empty( $args['min_rating'] ) && CD_Reviews::enabled() ) {
+			$where[]        = 'd.rating_avg >= %f';
+			$where_values[] = (float) $args['min_rating'];
 		}
 
 		if ( ! empty( $args['custom_fields'] ) && is_array( $args['custom_fields'] ) ) {
@@ -127,32 +167,15 @@ class CD_Search {
 
 		$sql = $select . $from . ' WHERE ' . implode( ' AND ', $where );
 
-		// Featured listings always float to the top, regardless of sort mode — the chosen
-		// sort (distance/rating/title/date) only breaks ties within the featured/non-featured
-		// groups, same convention directory sites generally use for paid placement.
-		$featured_first = 'd.featured DESC, ';
-
 		if ( $has_location ) {
-			// Distance always wins over rating/title within each featured group — there's
-			// no "how far away" to sort by otherwise.
 			$where_values[] = (int) $args['radius_km'];
 			$sql           .= ' HAVING ' . implode( ' AND ', $having );
-			$sql           .= ' ORDER BY ' . $featured_first . 'distance_km ASC';
-		} elseif ( 'random' === $args['orderby'] ) {
-			// Plain RAND() — a fresh order on every call, including across pagination (a listing
-			// can repeat or be skipped between pages at this data scale). Accepted, not worth
-			// engineering around with a seeded/cached order the way the featured-spotlight block
-			// deliberately does (see CD_Search::badge_rand_seed()) — that caching exists so a paid
-			// placement stays visible for a real window, which doesn't apply to a visitor's own
-			// one-off "surprise me" sort here.
-			$sql .= ' ORDER BY ' . $featured_first . 'RAND()';
-		} elseif ( 'rating' === $args['orderby'] ) {
-			$sql .= ' ORDER BY ' . $featured_first . 'd.rating_avg IS NULL, d.rating_avg DESC, d.rating_count DESC';
-		} elseif ( 'title' === $args['orderby'] ) {
-			$sql .= ' ORDER BY ' . $featured_first . 'p.post_title ASC';
-		} else {
-			$sql .= ' ORDER BY ' . $featured_first . 'p.post_date DESC';
 		}
+
+		// The type's own sort options (CD_Sorting) decide the order — including whether badge
+		// holders come first, which used to be a fixed rule here.
+		$keys = CD_Sorting::resolve_keys( $args['post_type'], (string) $args['sort'], $has_location );
+		$sql .= ' ORDER BY ' . CD_Sorting::order_by_sql( $keys, $args['post_type'], $has_location );
 
 		$per_page = max( 1, (int) $args['per_page'] );
 		$offset   = ( max( 1, (int) $args['paged'] ) - 1 ) * $per_page;
@@ -196,6 +219,7 @@ class CD_Search {
 			'rating_avg'  => isset( $row['rating_avg'] ) && null !== $row['rating_avg'] ? (float) $row['rating_avg'] : null,
 			'rating_count' => (int) ( $row['rating_count'] ?? 0 ),
 			'featured'    => ! empty( $row['featured'] ),
+			'post_type'   => $row['post_type'] ?? '',
 			'private_address' => $private,
 		);
 	}
@@ -211,54 +235,17 @@ class CD_Search {
 		return ob_get_clean();
 	}
 
+	/**
+	 * [cd_listings] — see CD_Listing_Display::schema() for every attribute. Kept here as the
+	 * public entry point the blocks, Divi module and archive template already call.
+	 */
 	public static function render_listings( $atts ) {
-		$atts      = shortcode_atts( array( 'category' => '', 'post_type' => '', 'orderby' => '' ), (array) $atts );
-		$post_type = $atts['post_type'] && CD_Directory_Types::get( $atts['post_type'] )
-			? $atts['post_type']
-			: CD_Directory_Types::default_post_type();
-
-		$args = array(
-			'post_type' => sanitize_key( $_GET['cd_post_type'] ?? $post_type ),
-			'keyword'   => sanitize_text_field( $_GET['cd_keyword'] ?? '' ),
-			// A taxonomy-archive's forced category ($atts) only applies when the
-			// search form hasn't already picked a different one via $_GET.
-			'category'  => sanitize_text_field( $_GET['cd_category'] ?? $atts['category'] ),
-			'lat'       => isset( $_GET['cd_lat'] ) ? (float) $_GET['cd_lat'] : null,
-			'lng'       => isset( $_GET['cd_lng'] ) ? (float) $_GET['cd_lng'] : null,
-			'radius_km' => isset( $_GET['cd_radius'] ) ? (int) $_GET['cd_radius'] : null,
-			// Same "$_GET wins if present, otherwise fall back to this display's own configured
-			// value" precedence as category above — a paired [cd_search_form]'s Sort dropdown
-			// (or a hand-typed ?cd_orderby=) still always overrides this shortcode/block/module's
-			// own default, it just no longer has to be the *only* way to set one.
-			'orderby'   => sanitize_text_field( $_GET['cd_orderby'] ?? $atts['orderby'] ),
-			'paged'     => max( 1, (int) get_query_var( 'paged', 1 ) ),
-		);
-		$args   = array_filter( $args, static fn( $v ) => null !== $v && '' !== $v );
-
-		$custom_fields = array();
-		foreach ( $_GET as $key => $value ) {
-			if ( 0 === strpos( $key, 'cd_field_' ) ) {
-				$custom_fields[ sanitize_key( substr( $key, strlen( 'cd_field_' ) ) ) ] = sanitize_text_field( wp_unslash( $value ) );
-			}
-		}
-		if ( $custom_fields ) {
-			$args['custom_fields'] = $custom_fields;
-		}
-
-		$result = self::query( $args );
-
-		ob_start();
-		include CD_PLUGIN_DIR . 'templates/content-listings.php';
-		return ob_get_clean();
+		return CD_Listing_Display::render_listings( (array) $atts );
 	}
 
 	/**
-	 * A stable-for-a-day random seed. MySQL's RAND(seed) reproduces the same shuffle order for
-	 * the same seed, so a paid "boost" badge placement holds a consistent position across every
-	 * page load for a full day (never reshuffling out from under a visitor mid-browse) while
-	 * still rotating fairly among every boosted listing once the day changes — the real window
-	 * the 'random' orderby branch above deliberately doesn't need, since that's a one-off visitor
-	 * sort with nothing riding on it staying put.
+	 * The Spotlight's seed when a caller doesn't pass one: today's UTC date, so the order holds
+	 * for a whole day (how it always worked before the reshuffle setting existed).
 	 */
 	public static function badge_rand_seed() {
 		return (int) gmdate( 'Ymd' );
@@ -268,13 +255,15 @@ class CD_Search {
 	 * Post IDs currently carrying any of the given cd_listing_badge terms, across every
 	 * directory type at once by default (badges, like packages, aren't scoped to one type — see
 	 * CD_Badges::register_taxonomy()) or narrowed to one via $post_type. A raw query rather than
-	 * WP_Query, for the same reason query() above is raw SQL: WP_Query's 'orderby' => 'rand' has
-	 * no way to pass a seed, and badge_rand_seed()'s whole point is a reproducible shuffle.
+	 * WP_Query because WP_Query's 'orderby' => 'rand' has no way to pass a seed, and the seed is
+	 * the point: RAND(seed) gives the same shuffle for the same seed, so every visitor sees the
+	 * same order until the Spotlight's reshuffle time (CD_Listing_Display::reshuffle_seed()).
 	 *
 	 * @param int[] $badge_term_ids
-	 * @return int[] Post IDs, in the day's stable random order.
+	 * @param int   $seed Defaults to today's date, as before Phase 45.
+	 * @return int[] Post IDs, in the period's stable random order.
 	 */
-	public static function featured_spotlight_ids( array $badge_term_ids, $count, $post_type = '' ) {
+	public static function featured_spotlight_ids( array $badge_term_ids, $count, $post_type = '', $seed = null ) {
 		if ( ! $badge_term_ids ) {
 			return array();
 		}
@@ -304,53 +293,18 @@ class CD_Search {
 			$post_types,
 			array( CD_Badges::TAXONOMY ),
 			array_map( 'absint', $badge_term_ids ),
-			array( self::badge_rand_seed(), max( 1, (int) $count ) )
+			array( null === $seed ? self::badge_rand_seed() : (int) $seed, max( 1, (int) $count ) )
 		);
 
 		return array_map( 'intval', $wpdb->get_col( $wpdb->prepare( $sql, $values ) ) );
 	}
 
 	/**
-	 * [cd_featured_spotlight badge="" count="6" post_type=""] — a rotating showcase of whichever
-	 * listings currently hold a "boost to top" badge (CD_Badges), the same badges that already
-	 * float a listing to the top of search results and mark it "Featured" on its card
-	 * (CD_Listing_Card/listing-card.php already renders that badge purely off the item's cached
-	 * `featured` column, so nothing extra is needed here for it to show). `badge` restricts this
-	 * to one specific badge by slug instead of every boost-flagged one; `post_type` restricts to
-	 * one directory type instead of spanning all of them. Renders nothing at all — matching this
-	 * plugin's existing convention for an empty/misconfigured shortcode result (e.g.
-	 * render_listings() with no registered post type) — rather than an empty wrapper div, if no
-	 * badge resolves or nothing currently qualifies.
+	 * [cd_featured_spotlight] — a showcase of listings holding the chosen badges (Featured when
+	 * none are chosen), reshuffled on the schedule set on it. See CD_Listing_Display::schema().
+	 * Renders nothing at all when nothing qualifies, rather than an empty wrapper.
 	 */
 	public static function render_featured_spotlight( $atts ) {
-		$atts = shortcode_atts(
-			array(
-				'badge'     => '',
-				'count'     => 6,
-				'post_type' => '',
-			),
-			(array) $atts,
-			'cd_featured_spotlight'
-		);
-
-		if ( $atts['badge'] ) {
-			$term           = get_term_by( 'slug', sanitize_title( $atts['badge'] ), CD_Badges::TAXONOMY );
-			$badge_term_ids = $term ? array( (int) $term->term_id ) : array();
-		} else {
-			$badge_term_ids = CD_Badges::boost_term_ids();
-		}
-		if ( ! $badge_term_ids ) {
-			return '';
-		}
-
-		$post_type = $atts['post_type'] && CD_Directory_Types::is_registered( $atts['post_type'] ) ? $atts['post_type'] : '';
-		$post_ids  = self::featured_spotlight_ids( $badge_term_ids, (int) $atts['count'], $post_type );
-		if ( ! $post_ids ) {
-			return '';
-		}
-
-		ob_start();
-		include CD_PLUGIN_DIR . 'templates/content-featured-spotlight.php';
-		return ob_get_clean();
+		return CD_Listing_Display::render_spotlight( (array) $atts );
 	}
 }

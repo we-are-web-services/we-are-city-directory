@@ -27,11 +27,9 @@ $post_type = $type['post_type'];
 
 	<?php echo CD_Search::render_search_form( array( 'post_type' => $post_type ) ); ?>
 	<?php
-	$args = array( 'post_type' => $post_type );
-	if ( is_tax( CD_Directory_Types::category_tax( $post_type ) ) ) {
-		$args['category'] = get_queried_object()->slug;
-	}
-	echo CD_Search::render_listings( $args );
+	// The type's archive display (layout, results bar, …) from its Sorting & Layout screen,
+	// filtered to this category or tag page.
+	echo CD_Search::render_listings( CD_Listing_Display::archive_atts( $post_type ) );
 	?>
 </div>
 <?php

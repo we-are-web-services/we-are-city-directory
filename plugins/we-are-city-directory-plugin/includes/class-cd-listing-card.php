@@ -40,16 +40,33 @@ class CD_Listing_Card {
 		);
 	}
 
-	public static function render( $post_id ) {
+	public static function render( $post_id, array $card = array() ) {
 		$item = self::item_from_post( $post_id );
 		if ( ! $item ) {
 			return '';
 		}
-		return self::render_item( $item );
+		return self::render_item( $item, $card );
 	}
 
-	public static function render_item( array $item ) {
-		$reviews_enabled = CD_Reviews::enabled();
+	/**
+	 * Which parts of the card show. The defaults are the card as it looked before Phase 45,
+	 * which Linked Listings still uses; the listings display passes its own card settings.
+	 */
+	public static function card_defaults() {
+		return array(
+			'show_image'     => true,
+			'show_badges'    => true,
+			'show_rating'    => CD_Reviews::enabled(),
+			'show_address'   => true,
+			'show_distance'  => true,
+			'show_excerpt'   => false,
+			'excerpt_length' => 20,
+			'read_more'      => '',
+		);
+	}
+
+	public static function render_item( array $item, array $card = array() ) {
+		$card = array_merge( self::card_defaults(), $card );
 		ob_start();
 		include CD_PLUGIN_DIR . 'templates/listing-card.php';
 		return ob_get_clean();

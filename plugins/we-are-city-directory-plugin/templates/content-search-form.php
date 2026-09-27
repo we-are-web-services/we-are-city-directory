@@ -43,22 +43,8 @@ $searchable_fields = array_filter(
 		<?php endforeach; ?>
 	</select>
 
-	<select name="cd_orderby">
-		<?php
-		$sort_options = array(
-			''       => __( 'Newest', 'city-directory' ),
-			'title'  => __( 'Name (A-Z)', 'city-directory' ),
-			'random' => __( 'Random', 'city-directory' ),
-		);
-		if ( CD_Reviews::enabled() ) {
-			$sort_options['rating'] = __( 'Highest Rated', 'city-directory' );
-		}
-		foreach ( $sort_options as $value => $label ) :
-			?>
-			<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $_GET['cd_orderby'] ?? '', $value ); ?>>
-				<?php echo esc_html( $label ); ?>
-			</option>
-		<?php endforeach; ?>
+	<select name="cd_orderby" aria-label="<?php esc_attr_e( 'Sort by', 'city-directory' ); ?>">
+		<?php CD_Listing_Display::sort_option_tags( $post_type, sanitize_key( wp_unslash( $_GET['cd_orderby'] ?? '' ) ) ); ?>
 	</select>
 
 	<button type="button" class="cd-use-location"><?php esc_html_e( 'Use My Location', 'city-directory' ); ?></button>
