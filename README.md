@@ -3590,6 +3590,72 @@ compiled.
   WordPress always does, but only the rendered box was checked.
 - Real Google Maps directions opening on a phone.
 
+## Phase 48 — Structured Data and SEO Templates (done)
+
+From the agreed roadmap (see "Planned roadmap" below). New class `CD_SEO`, plus a **<Type> →
+SEO** screen under each type's menu.
+
+**Structured data (schema.org JSON-LD) on every listing page**
+- **Type:** LocalBusiness by default, Event for event types. A type can pick a more specific type
+  (Restaurant, Café, Store, Professional service, Organization / non-profit, and others), and
+  each category can override it (e.g. Food → Restaurant). A listing uses its first category
+  that sets one.
+- **Business fields:** name, URL, description (the excerpt, else the first 50 words), photos
+  (featured image plus up to four gallery photos), and the address. Also coordinates, phone,
+  email, price range ($–$$$$), and opening hours built from the Weekly Hours that `CD_Hours`
+  can read (a Temporarily Closed listing gives none). Links from the website and social fields
+  go in `sameAs`, and the company logo in `logo`.
+- **Events:** start and end date in the site's timezone, a status of scheduled and in person,
+  and a Place location. With no start date there's no Event data, since Google requires one.
+- **Ratings** (`aggregateRating`) are included only while reviews are on and the listing has
+  some.
+- **A private address** gives only the town, state and country: no street, no postal code, no
+  coordinates. That's the Phase 17 rule, applied here too.
+- It can be switched off per type. A `cd_listing_schema` filter lets a site adjust it.
+- It works with a custom listing-page template (`CD_Custom_Pages`) too, using the real listing
+  rather than the template page.
+
+**Title and description templates, per type:** listing pages, the archive, and category/tag
+pages.
+- **Variables:** `%%title%%`, `%%excerpt%%`, `%%category%%`, `%%in_category%%`, `%%city%%` (the
+  listing's city, else the site's primary city), `%%pt_single%%`, `%%pt_plural%%`,
+  `%%sitename%%`, `%%sitedesc%%`, `%%sep%%`, `%%page%%` ("Page 2 of 5" only on later pages) and
+  `%%count%%`. What empty variables leave behind (doubled spaces and separators) is tidied.
+- **A blank template changes nothing.**
+- **Without an SEO plugin,** templates set the page title and print a `<meta name="description">`.
+- **With Yoast or Rank Math active,** they go through that plugin's own title and description
+  filters (`wpseo_title`/`wpseo_metadesc`, `rank_math/frontend/*`), and this plugin prints
+  nothing itself, so there's never a second description tag. Structured data is still added: it
+  describes the business, alongside the SEO plugin's own data.
+
+`CD_VERSION` 0.43.0 → 0.44.0. No table changes (settings in the `cd_seo` option, category
+overrides in term meta).
+
+**Verified against the WordPress 6.8.3 (SQLite) test install, over HTTP:**
+- **Cactus Coffee** (in Food, set to Café in its category) output a `CafeOrCoffeeShop` with its
+  full address, coordinates, phone, `$$`, its website in `sameAs`, its photo, and
+  opening hours of Mon–Fri 07:00–15:00 and Sat 08:00–13:00, with Sunday "Closed" left out.
+- **Blue Bonnet Books,** marked private, output only its town and state: no street, no ZIP, no
+  coordinates.
+- **An event** output `Event` with its start date in the site's timezone and a Place.
+- **Templates:**
+  - The listing page title read "Cactus Coffee – Food in Goliad – Test" and its description
+    was the excerpt.
+  - The archive read "Businesses in Goliad – Test" with "Find 8 local Businesses in Goliad."
+  - The Food page read "Food in Goliad – Test" and printed no description (its template was
+    blank).
+- **SEO screen:** it loaded for Events with Event preselected and saved over a real form post.
+- **With a Yoast stand-in:**
+  - The page kept WordPress's own title and printed no description tag.
+  - The `wpseo_title` filter returned the template's title.
+
+`php -l` was clean.
+
+**Not verified:**
+- Google's Rich Results Test against these pages (this environment can't reach it). The output
+  follows schema.org's property names, and it was checked as valid JSON.
+- Real Yoast or Rank Math installs, beyond the stand-in above.
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,
@@ -3680,7 +3746,7 @@ copied. Each phase gets its own write-up below when it ships.
   does.
 - **Get Directions** button and **distance from you** on cards.
 
-**Phase 48 — Structured data and SEO**
+**Phase 48 — Structured data and SEO** — *done, see Phase 48 above.*
 - **schema.org LocalBusiness data** on listing pages: name, address, coordinates, phone, hours,
   price range and photos. Ratings are included only when reviews are on.
 - **SEO title and description templates** per type and category page, e.g.
