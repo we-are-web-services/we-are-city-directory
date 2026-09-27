@@ -128,6 +128,70 @@ class CD_Notifications {
 		);
 	}
 
+	/**
+	 * An owner deleted their own listing (Phase 51, CD_Listing_Editor::handle_delete()). The
+	 * listing is in the trash by now, so the email says how to restore it.
+	 */
+	public static function listing_deleted( $post, WP_User $user ) {
+		if ( ! self::is_listing( $post ) ) {
+			return false;
+		}
+		$title = self::listing_title( $post );
+		$lines = array(
+			/* translators: 1: owner name, 2: listing title */
+			sprintf( __( '%1$s deleted their listing "%2$s".', 'city-directory' ), $user->display_name, $title ),
+			'',
+			/* translators: %s: URL */
+			sprintf( __( 'It is in the trash and can be restored from there: %s', 'city-directory' ), admin_url( 'edit.php?post_status=trash&post_type=' . $post->post_type ) ),
+		);
+		return self::send_to_admin(
+			/* translators: %s: listing title */
+			sprintf( __( 'Listing deleted by its owner: %s', 'city-directory' ), $title ),
+			implode( "\n", $lines ),
+			'listing_deleted',
+			array(
+				'listing_title' => $title,
+				'type'          => CD_Directory_Types::singular_name( $post ),
+				'user_name'     => $user->display_name,
+			)
+		);
+	}
+
+	/**
+	 * An owner edited a listing that's already live (Phase 51, CD_Listing_Editor). Lists what
+	 * changed, from the field history, so the admin can check it without opening the listing.
+	 *
+	 * @param string[] $changed Labels of the changed fields.
+	 */
+	public static function listing_edited( WP_Post $post, WP_User $user, array $changed ) {
+		if ( ! self::is_listing( $post ) || ! CD_Admin_Settings::get( 'cd_notify_owner_edits' ) ) {
+			return false;
+		}
+		$title   = self::listing_title( $post );
+		$details = $changed
+			/* translators: %s: comma-separated field names */
+			? sprintf( __( 'Changed: %s', 'city-directory' ), implode( ', ', $changed ) )
+			: __( 'No field values changed (the listing was saved as it was).', 'city-directory' );
+		$lines   = array(
+			/* translators: 1: owner name, 2: listing title */
+			sprintf( __( '%1$s edited their live listing "%2$s".', 'city-directory' ), $user->display_name, $title ),
+			'',
+			$details,
+			'',
+			/* translators: %s: URL */
+			sprintf( __( 'View: %s', 'city-directory' ), get_permalink( $post ) ),
+			/* translators: %s: URL */
+			sprintf( __( 'Edit or see the field history: %s', 'city-directory' ), self::edit_listing_url( $post->ID ) ),
+		);
+		return self::send_to_admin(
+			/* translators: %s: listing title */
+			sprintf( __( 'Listing edited by its owner: %s', 'city-directory' ), $title ),
+			implode( "\n", $lines ),
+			'listing_edited',
+			self::listing_tags( $post, array( 'user_name' => $user->display_name, 'details' => $details ) )
+		);
+	}
+
 	protected static function send_to_admin( $subject, $body, $key = '', array $tags = array() ) {
 		if ( ! self::admin_enabled() ) {
 			return false;

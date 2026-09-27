@@ -121,11 +121,11 @@ class CD_Dynamic_Tags {
 
 	public static function tag_image( $atts ) {
 		$listing = self::current_listing();
-		if ( ! $listing || ! has_post_thumbnail( $listing ) ) {
+		if ( ! $listing ) {
 			return '';
 		}
 		$atts = shortcode_atts( array( 'size' => 'large' ), (array) $atts );
-		return get_the_post_thumbnail( $listing, $atts['size'] );
+		return CD_Listing_Page::main_image_html( $listing, $atts['size'] ); // Falls back to the type's default image (Phase 51).
 	}
 
 	public static function tag_address() {

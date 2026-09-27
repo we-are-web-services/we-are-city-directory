@@ -271,4 +271,16 @@ class CD_Submission_Form {
 		$url = $page_id ? get_permalink( $page_id ) : home_url( '/' );
 		return $url;
 	}
+
+	/** A published Page with the My Listings manager (shortcode or block), or '' (Phase 51). */
+	public static function find_my_listings_url() {
+		global $wpdb;
+		$page_id = $wpdb->get_var(
+			"SELECT ID FROM {$wpdb->posts}
+			WHERE post_type = 'page' AND post_status = 'publish'
+			AND ( post_content LIKE '%[cd_my_subscription%' OR post_content LIKE '%wp:city-directory/my-subscription%' )
+			ORDER BY ID ASC LIMIT 1"
+		);
+		return $page_id ? (string) get_permalink( $page_id ) : '';
+	}
 }

@@ -449,6 +449,7 @@ class CD_Sorting {
 		update_option( self::OPTION, $all, false );
 
 		CD_Listing_Display::save_archive_settings( $post_type, wp_unslash( $_POST['cd_archive'] ?? array() ) );
+		CD_Listing_Page::save_settings( $post_type, wp_unslash( $_POST['cd_page'] ?? array() ) );
 
 		wp_safe_redirect( add_query_arg( array( 'post_type' => $post_type, 'page' => self::type_page_slug( $post_type ), 'saved' => 1 ), admin_url( 'edit.php' ) ) );
 		exit;

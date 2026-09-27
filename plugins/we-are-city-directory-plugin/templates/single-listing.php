@@ -27,19 +27,21 @@ while ( have_posts() ) :
 			<p class="cd-notice cd-temporarily-closed-notice" role="status"><?php esc_html_e( 'This listing is temporarily closed.', 'city-directory' ); ?></p>
 		<?php endif; ?>
 
-		<?php if ( has_post_thumbnail() ) : ?>
-			<div class="cd-listing-thumbnail"><?php the_post_thumbnail( 'large' ); ?></div>
-		<?php endif; ?>
-
-		<?php $cd_gallery_ids = CD_Gallery::display_ids( get_the_ID() ); ?>
-		<?php if ( $cd_gallery_ids ) : ?>
-			<div class="cd-listing-gallery" data-cd-gallery>
-				<?php foreach ( $cd_gallery_ids as $cd_gallery_attachment_id ) : ?>
-					<a href="<?php echo esc_url( wp_get_attachment_image_url( $cd_gallery_attachment_id, 'large' ) ); ?>" class="cd-gallery-item" data-cd-gallery-link>
-						<?php echo wp_get_attachment_image( $cd_gallery_attachment_id, 'thumbnail' ); ?>
-					</a>
-				<?php endforeach; ?>
-			</div>
+		<?php
+		// Photos in the type's chosen style (Phase 51): the slider includes the main photo; the
+		// grid keeps the main photo on its own above the thumbnails. A listing without a main
+		// photo shows its type's default image.
+		$cd_page_settings = CD_Listing_Page::settings( $post_type );
+		$cd_gallery_html  = CD_Listing_Page::gallery_html( get_post() );
+		?>
+		<?php if ( 'slider' === $cd_page_settings['gallery_style'] && $cd_gallery_html ) : ?>
+			<?php echo $cd_gallery_html; // phpcs:ignore -- escaped in CD_Listing_Page. ?>
+		<?php else : ?>
+			<?php $cd_main_image = CD_Listing_Page::main_image_html( get_post(), 'large' ); ?>
+			<?php if ( $cd_main_image ) : ?>
+				<div class="cd-listing-thumbnail"><?php echo $cd_main_image; // phpcs:ignore -- WordPress image markup. ?></div>
+			<?php endif; ?>
+			<?php echo $cd_gallery_html; // phpcs:ignore -- escaped in CD_Listing_Page. ?>
 		<?php endif; ?>
 
 		<div class="cd-listing-layout">
@@ -95,6 +97,10 @@ while ( have_posts() ) :
 
 		<?php if ( CD_Reviews::reviews_on( $post_type ) && ( comments_open() || get_comments_number() ) ) : ?>
 			<?php comments_template(); ?>
+		<?php endif; ?>
+
+		<?php if ( 'yes' === $cd_page_settings['next_prev'] ) : ?>
+			<?php echo CD_Listing_Page::next_prev_html( get_post() ); // phpcs:ignore -- escaped in CD_Listing_Page. ?>
 		<?php endif; ?>
 	</article>
 	<?php

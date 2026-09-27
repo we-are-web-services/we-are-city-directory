@@ -1,6 +1,6 @@
 import { registerBlockType } from '@wordpress/blocks';
 import { InspectorControls } from '@wordpress/block-editor';
-import { PanelBody, SelectControl, TextControl, Notice } from '@wordpress/components';
+import { PanelBody, SelectControl, TextControl, ToggleControl, Notice } from '@wordpress/components';
 import ServerSideRender from '@wordpress/server-side-render';
 import metadata from './block.json';
 
@@ -23,6 +23,9 @@ const tagOptions = [
 	{ label: 'Hours (Open now)', value: 'hours' },
 	{ label: 'Get Directions', value: 'directions' },
 	{ label: 'Report This Listing', value: 'report' },
+	{ label: 'Photos (slider or grid)', value: 'gallery' },
+	{ label: 'Next / Previous Listing', value: 'next_prev' },
+	{ label: 'Features (ticked boxes and tags)', value: 'features' },
 ];
 
 const imageSizeOptions = [
@@ -44,7 +47,7 @@ function fieldKeyOptions( postType ) {
 
 registerBlockType( metadata.name, {
 	edit: ( { attributes, setAttributes } ) => {
-		const { tag, size, helperPostType, fieldKey, exclude, linkedPostType } = attributes;
+		const { tag, size, helperPostType, fieldKey, exclude, linkedPostType, sameCategory, featuresSource, featuresFields } = attributes;
 		return (
 			<>
 				<InspectorControls>
@@ -85,6 +88,32 @@ registerBlockType( metadata.name, {
 								value={ exclude }
 								onChange={ ( value ) => setAttributes( { exclude: value } ) }
 							/>
+						) }
+						{ 'next_prev' === tag && (
+							<ToggleControl
+								label="Only listings in the same category"
+								checked={ !! sameCategory }
+								onChange={ ( value ) => setAttributes( { sameCategory: value } ) }
+							/>
+						) }
+						{ 'features' === tag && (
+							<>
+								<SelectControl
+									label="Show"
+									value={ featuresSource }
+									options={ [
+										{ label: 'Ticked checkbox fields and tags', value: 'all' },
+										{ label: 'Ticked checkbox fields only', value: 'fields' },
+										{ label: 'Tags only', value: 'tags' },
+									] }
+									onChange={ ( value ) => setAttributes( { featuresSource: value } ) }
+								/>
+								<TextControl
+									label="Only these checkbox fields (keys, comma-separated, optional)"
+									value={ featuresFields }
+									onChange={ ( value ) => setAttributes( { featuresFields: value } ) }
+								/>
+							</>
 						) }
 						{ 'linked' === tag && (
 							<SelectControl

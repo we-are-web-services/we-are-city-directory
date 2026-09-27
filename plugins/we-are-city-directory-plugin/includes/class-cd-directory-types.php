@@ -426,6 +426,18 @@ class CD_Directory_Types {
 		global $wpdb;
 
 		if ( $id ) {
+			// Old addresses keep working after a slug change (Phase 51, CD_Redirects).
+			$before = self::get_by_id( $id );
+			if ( $before ) {
+				CD_Redirects::remember_type_slug( $before['post_type'], $before['slug'], $slug );
+				if ( $before['slug'] !== $slug ) {
+					// This request registered the old slug's archive rules before the change; flush
+					// again on the next request, with only the new slug registered, so the old
+					// archive address stops serving and redirects instead.
+					update_option( 'cd_flush_rewrite_rules', 1 );
+				}
+			}
+
 			// post_type itself is immutable once created — only display/rewrite details change.
 			// supports_events is deliberately never written here: there's no form control for
 			// it anymore (the checkbox was removed so no type other than the seeded Events one

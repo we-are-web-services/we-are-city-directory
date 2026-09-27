@@ -492,6 +492,21 @@ class CD_Admin_Settings {
 				'default' => 1,
 				'help'    => __( 'A small "Report this listing" form on every listing page (wrong details, closed, duplicate, spam…). Reports appear under Reports and are emailed to the admin address below.', 'city-directory' ),
 			),
+			'cd_owner_delete'        => array(
+				'section'     => 'cd_owners',
+				'new_section' => __( 'Listing Owners', 'city-directory' ),
+				'label'       => __( 'Owners Can Delete Listings', 'city-directory' ),
+				'type'        => 'checkbox',
+				'default'     => 0,
+				'help'        => __( 'Adds a "Delete Listing" button to My Listings and the edit form. It asks the owner to confirm, cancels any paid subscription first, moves the listing to the trash (you can restore it from there) and emails you. Admins can always delete listings.', 'city-directory' ),
+			),
+			'cd_notify_owner_edits'  => array(
+				'section' => 'cd_owners',
+				'label'   => __( 'Email Me When Owners Edit', 'city-directory' ),
+				'type'    => 'checkbox',
+				'default' => 1,
+				'help'    => __( "Emails the admin address (under Email Notifications) when an owner edits a listing that's already live, listing what changed. Needs Admin notifications on.", 'city-directory' ),
+			),
 			'cd_default_marker_icon' => array(
 				'section'     => 'cd_main',
 				'label'       => __( 'Default Map Marker Image', 'city-directory' ),

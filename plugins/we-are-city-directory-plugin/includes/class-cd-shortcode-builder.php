@@ -146,6 +146,20 @@ class CD_Shortcode_Builder {
 			'cd_listing_hours'      => array( 'label' => __( 'Listing: Hours (Open now)', 'city-directory' ), 'fields' => array() ),
 			'cd_listing_directions' => array( 'label' => __( 'Listing: Get Directions', 'city-directory' ), 'fields' => array() ),
 			'cd_listing_report'     => array( 'label' => __( 'Listing: Report This Listing', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_gallery'    => array( 'label' => __( 'Listing: Photos (slider or grid)', 'city-directory' ), 'fields' => array() ),
+			'cd_listing_next_prev'  => array(
+				'label'  => __( 'Listing: Next / Previous Listing', 'city-directory' ),
+				'fields' => array(
+					array( 'key' => 'same_category', 'label' => __( 'Only listings in the same category', 'city-directory' ), 'type' => 'select', 'options' => array( array( 'value' => 'yes', 'label' => __( 'Yes', 'city-directory' ) ) ), 'optional' => true ),
+				),
+			),
+			'cd_listing_features'   => array(
+				'label'  => __( 'Listing: Features (ticked boxes and tags)', 'city-directory' ),
+				'fields' => array(
+					array( 'key' => 'source', 'label' => __( 'Show', 'city-directory' ), 'type' => 'select', 'options' => array( array( 'value' => 'fields', 'label' => __( 'Ticked checkbox fields only', 'city-directory' ) ), array( 'value' => 'tags', 'label' => __( 'Tags only', 'city-directory' ) ) ), 'optional' => true ),
+					array( 'key' => 'fields', 'label' => __( 'Only these checkbox fields (keys, comma-separated)', 'city-directory' ), 'type' => 'text', 'optional' => true ),
+				),
+			),
 			'cd_listing_linked'     => array(
 				'label'  => __( 'Listing: Linked Listings', 'city-directory' ),
 				'fields' => array(

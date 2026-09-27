@@ -218,7 +218,7 @@ class CD_Search {
 			'title'       => $row['post_title'],
 			'excerpt'     => $row['post_excerpt'],
 			'permalink'   => get_permalink( $row['ID'] ),
-			'thumbnail'   => get_the_post_thumbnail_url( $row['ID'], 'medium' ),
+			'thumbnail'   => CD_Listing_Page::thumbnail_url( (int) $row['ID'], $row['post_type'] ?? '' ),
 			'lat'         => ( ! $private && isset( $row['lat'] ) ) ? (float) $row['lat'] : null,
 			'lng'         => ( ! $private && isset( $row['lng'] ) ) ? (float) $row['lng'] : null,
 			'address'     => $private ? CD_DB::public_area_line( $row ) : trim( $row['address_line1'] . ', ' . $row['city'] ),

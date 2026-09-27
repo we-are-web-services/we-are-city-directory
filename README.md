@@ -37,6 +37,11 @@ something ships without being fully checked out, remove an item once it's actual
   oEmbed (`wp_oembed_get()`), which needs outbound access to YouTube/Vimeo; this test environment
   has none, so only the fallback (a plain link when a URL can't be embedded) was seen working. See
   Phase 38 below.
+- **Phase 51's owner delete hasn't canceled a real Stripe subscription.** Deleting a paid
+  listing cancels its subscription first through the existing `CD_Subscriptions::cancel()` and
+  stops if Stripe refuses, but with no Stripe keys here only unpaid listings were deleted for real.
+  The settings file was also only round-tripped on one install, not into a real second city's
+  site. See Phase 51 below.
 - **Phase 46's map behavior has only run against a stand-in for Google Maps.** The Map block's
   type switches, category filter, category-colored pins, lazy loading and "Show on map" were
   driven in headless Chromium against a scripted stand-in; the real tiles, markers and
@@ -3861,6 +3866,174 @@ compiled.
   table-based, inline-styled HTML for that reason, but only a browser screenshot was checked.
 - Real delivery (the standing mail gap).
 
+## Phase 51 — Listing Page Extras, Owner Delete, Settings Import/Export, Field History, Redirects (done)
+
+From the agreed roadmap (see "Planned roadmap" below). This completes Phases 45–51.
+
+**Listing page extras** (`CD_Listing_Page`, new; per-type settings in the option
+`cd_listing_page`, edited in a new **Listing pages** section of each type's Sorting & Layout
+screen)
+- **Photos:** either the main photo plus a grid of thumbnails (as before) or a **slider** of every
+  photo, main photo first.
+  - The slider reuses the Phase 45 carousel (arrows, dots, swipe), so no new script was needed.
+  - Autoplay is set in seconds (0 = off). It pauses on hover or touch and never runs for visitors
+    who ask for reduced motion.
+  - **Captions** (the Media Library caption) can show under each photo in either style.
+  - Clicking a photo still opens the lightbox.
+- **Default image per type:** used on cards, in map pop-ups (`CD_Listing_Page::thumbnail_url()`,
+  used by `CD_Listing_Card` and `CD_Search`), on the listing page and by `[cd_listing_image]`,
+  for listings without a main photo of their own. It is deliberately left out of the listing's
+  structured data, since it isn't a photo of that business.
+- **Next / previous listing** links, by date added, within the same type. They can be switched on
+  for the built-in listing page. On a custom detail page, `[cd_listing_next_prev]` or the Listing
+  Data block can limit them to the same category.
+- **Features list** (`[cd_listing_features]`, and "Features" in the Listing Data block): the
+  listing's ticked checkbox fields (each with its Phase 50 icon, or a tick) and/or its tags,
+  optionally limited to certain fields.
+- **Show If** (`[cd_listing_if field="…" rule="…" value="…"]…[/cd_listing_if]`, and a new **CD:
+  Show If** block that wraps other blocks): content shows only when a field meets a rule.
+  - Rules: is checked, is not checked, is not empty, is empty, equals, contains.
+  - Besides any field, two special names work: `badge` (the listing's badge slugs, e.g. "contains
+    veteran-owned") and `image` (has a main photo).
+  - It uses the same rule check as field-condition badges (`CD_Badges::rule_matches()`).
+- **Photos** (`[cd_listing_gallery]`) is also a new Listing Data option, following the type's
+  photo settings.
+- The Shortcode Builder lists Photos, Next / Previous and Features. `[cd_listing_if]` wraps other
+  content, which the builder doesn't generate, so it's typed by hand or added as the block.
+
+**Owners can delete their own listings** (`CD_Listing_Editor`, and a new Settings → **Listing
+Owners** section)
+- **"Owners Can Delete Listings"** is off by default. Admins can always delete.
+- When it's on, My Listings and the front-end edit form get a **Delete Listing** button.
+  - It asks the owner to confirm. The message says when a paid subscription will be canceled.
+  - It then cancels any live Stripe subscription first. If Stripe refuses, nothing is deleted and
+    the owner sees why.
+  - Then it moves the listing to the **trash**, so an admin can still restore it, and emails the
+    admin (`listing_deleted`, with a link to the trash).
+  - The owner lands back on My Listings with "Your listing was deleted."
+- **Fix:** a canceled subscription used to set its listing back to Draft, which would have pulled
+  a deleted listing out of the trash when Stripe's webhook confirmed the cancel. A trashed
+  listing is now left alone (`CD_Subscriptions::apply_publish_state()`).
+
+**Admin email when an owner edits a live listing** (`CD_Notifications::listing_edited()`)
+- It lists what changed (Name, Description, and each changed field, from the field history below)
+  with links to the listing and its edit screen.
+- It uses the Phase 50 editable email `listing_edited`, which now also offers `[#details#]`.
+- Two settings control it: **"Email Me When Owners Edit"** (on by default) under Listing Owners,
+  and the existing "Admin notifications" switch.
+- Admins' own edits never send it.
+
+**Field history** (`CD_Field_History`, new)
+- WordPress keeps revisions of titles and text, but a listing's address and custom fields live in
+  its type's details table. So each save that changes them now records the old and new value, who
+  made the change, and when. The record is kept in the listing's post meta `_cd_field_history`,
+  last 25 saves.
+- `CD_DB::save_details()` now passes the row as it was before to its `cd_details_saved` action,
+  so every save path is covered: forms, admin screen, CSV import, Google import.
+- A listing's very first save isn't counted as a change. An all-blank Weekly Hours isn't counted
+  as a change from empty.
+- The listing's edit screen has a **Field history** box (admins only) showing each save, newest
+  first, with old → new values. **Restore** puts that save's earlier values back. The restore is
+  itself recorded, so it can be undone the same way.
+
+**Settings, categories and badges export/import** (`CD_Site_Setup`, new, on Listings → Import /
+Export)
+- It downloads a JSON file, for setting up the next city's site like this one. The same file
+  imports back in.
+- **What it carries is an allow-list, both ways.** A setting not on the list is never written out
+  and never read back in, so a hand-edited file can't set anything else.
+  - **Included:** the plugin's general settings, sort options, archive and listing-page layout,
+    SEO templates, reviews switches, email wording and format, badges with their styles and
+    rules, and categories and tags with their icons, colors and schema types.
+  - **Never included:**
+    - API keys, Stripe keys, reCAPTCHA and Facebook credentials, and the update token.
+    - The service area, the brand color and email logo, and the admin email address.
+    - The terms page and the Stripe test/live mode.
+    - Images, which are attachments on the old site.
+- **Settings never changed** export their registered defaults, so the file describes the whole
+  setup, not just what was touched.
+- **Badges** travel by slug, and the built-in Featured, New and Claimed by role. A sort option
+  that sorts by a badge is written as that badge's slug and turned back into the new site's own
+  badge on import. After a badge import, field-condition badges are re-applied to existing
+  listings.
+- **Categories and tags** are matched by slug: missing ones are added, existing ones updated,
+  parents kept, and nothing is deleted. Types the site doesn't have are skipped and named in the
+  result.
+
+**Redirects when an address changes** (`CD_Redirects`, new)
+- **A listing's own address:** nothing was needed. WordPress already remembers old slugs for
+  every post type and redirects them.
+- **A type's address** (its slug, e.g. `/businesses/` becoming `/local-businesses/`): WordPress
+  has no memory of this, so every listing, category and tag address of the type broke.
+  - Old slugs are now kept in `cd_old_type_slugs`. A request that would 404 under one is sent,
+    with a 301, to the same path under the current slug, including `-category/` and `-tag/`
+    pages and the query string.
+  - Reusing an old slug takes it off the list.
+  - Changing a slug also schedules one more rewrite flush on the next request. The flush in the
+    save request itself still had the old archive rule registered, so the old archive address
+    kept serving the listings instead of redirecting. This was a pre-existing issue.
+
+`CD_VERSION` 0.46.0 → 0.47.0. No database table changes, so `CD_DB_VERSION` stays 23.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install, over HTTP and in headless
+Chromium:**
+- **Photos:**
+  - The grid markup was unchanged from before.
+  - With Slider, 5-second autoplay and captions, Harbor Pizza's page showed one slider of 3
+    photos (main photo first), no separate main image, 3 dots and the caption "Front counter".
+  - Next scrolled exactly one slide, and clicking a slide opened the lightbox.
+  - There was no sideways scroll at phone width.
+- **Default image:** for a listing without a photo, the card data, the search results
+  (`CD_Search`) and the listing page all used the type's default image. Listings with their own
+  photo kept it.
+- **Next / previous:** the right neighbours by date. The global post was left as it was. The
+  same-category option returned nothing for a listing alone in its category.
+- **Features, Show If:**
+  - Features showed Veteran Owned and two tags as links. Each option narrowed the list.
+  - Show If gave the right result for checked, not checked, badge contains, image, city equals
+    and phone empty.
+  - The Show If block rendered its inner blocks only when the rule held.
+  - In the real block editor, both the Show If block (with an inner paragraph) and the Features
+    option inserted and serialized without errors, and the block showed its condition.
+- **Owner flow**, as a logged-in Subscriber owner in the browser:
+  - My Listings and the edit form showed Delete Listing.
+  - Saving an edit to a live listing emailed the admin "Changed: Name, Phone".
+  - Dismissing the confirm did nothing. Accepting it trashed the listing, emailed the admin with
+    the trash link, and returned to My Listings with the notice.
+  - With the setting off, the owner couldn't delete (no button, `can_delete()` false), and
+    couldn't delete someone else's listing with it on. An admin always could.
+  - Emails were captured by a test-only `pre_wp_mail` logger.
+- **Field history:** the owner's save recorded the phone change. The edit screen's box showed it,
+  and Restore put the old value back and added a new entry.
+- **Redirects** (pretty permalinks, slug changed through the real type form, twice):
+  - `/businesses/`, `/businesses/harbor-pizza/`, `/businesses-category/food/` and
+    `/businesses-tag/wifi/` all got a 301 to the new slug. The old archive now redirects too.
+  - Unknown paths still 404.
+  - A listing whose own slug had also changed reached its new address in two hops (ours, then
+    WordPress's).
+  - Setting the slug back to `businesses` removed it from the list.
+- **Settings file:**
+  - It downloaded as JSON, with 22 site settings, and without the planted Maps key, Stripe key,
+    city, brand color, email logo or default image.
+  - Sort keys were written as `badge-ref:slug:veteran-owned` and `badge-ref:builtin:featured`.
+    After deleting and recreating the Veteran Owned badge (a new ID), importing the file pointed
+    the sort option at the new ID.
+  - A crafted file couldn't set the Maps key, add an unknown option, or add categories to a type
+    the site lacks (which was skipped and named).
+  - Deleted categories and badges came back, with the badge's rule, and Alamo Diner got its
+    Veteran Owned badge back.
+  - A file that isn't an export was refused.
+
+`php -l` was clean on every PHP file, `node --check` on the changed script, and `npm run build`
+compiled (including the new Show If block).
+
+**Not verified:**
+- Canceling a real Stripe subscription on delete (no Stripe keys here). The cancel uses the
+  existing `CD_Subscriptions::cancel()`, and a failure stops the delete.
+- A settings import into a genuinely separate second site. The round trip was run on the same
+  install, after deleting and changing things to stand in for a fresh one.
+- Real delivery of the two new emails (the standing mail gap).
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,
@@ -3978,7 +4151,7 @@ copied. Each phase gets its own write-up below when it ships.
   (logo and brand color), defaulting to Plain.
 - **Privacy export and erase** through WordPress's built-in tools.
 
-**Phase 51 — Listing page extras and admin conveniences**
+**Phase 51 — Listing page extras and admin conveniences** — *done, see Phase 51 above (the Show If block wraps other blocks, and "delete" moves a listing to the trash so an admin can restore it).*
 - **Listing page blocks:** next and previous listing links, a features list (tags or checkbox
   fields shown as icons), and show-if-field content.
 - **Photo slider options:** slider or grid, autoplay, captions.

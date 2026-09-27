@@ -7,14 +7,46 @@
 	"icon": "media-text",
 	"description": "One piece of the current listing's own data (title, address, a custom field...) — for use on a custom detail page. Only shows real data on the front end, viewing an actual listing.",
 	"attributes": {
-		"tag": { "type": "string", "default": "title" },
-		"size": { "type": "string", "default": "large" },
-		"helperPostType": { "type": "string", "default": "" },
-		"fieldKey": { "type": "string", "default": "" },
-		"exclude": { "type": "string", "default": "" },
-		"linkedPostType": { "type": "string", "default": "" }
+		"tag": {
+			"type": "string",
+			"default": "title"
+		},
+		"size": {
+			"type": "string",
+			"default": "large"
+		},
+		"helperPostType": {
+			"type": "string",
+			"default": ""
+		},
+		"fieldKey": {
+			"type": "string",
+			"default": ""
+		},
+		"exclude": {
+			"type": "string",
+			"default": ""
+		},
+		"linkedPostType": {
+			"type": "string",
+			"default": ""
+		},
+		"sameCategory": {
+			"type": "boolean",
+			"default": false
+		},
+		"featuresSource": {
+			"type": "string",
+			"default": "all"
+		},
+		"featuresFields": {
+			"type": "string",
+			"default": ""
+		}
 	},
-	"supports": { "html": false },
+	"supports": {
+		"html": false
+	},
 	"textdomain": "city-directory",
 	"editorScript": "file:./index.js",
 	"render": "file:./render.php"

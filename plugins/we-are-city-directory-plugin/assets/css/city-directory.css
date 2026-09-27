@@ -1345,3 +1345,87 @@ a.cd-card-action {
 	font-size: 18px;
 	vertical-align: text-bottom;
 }
+
+/* Listing page extras (Phase 51, CD_Listing_Page) */
+.cd-gallery-figure {
+	margin: 0;
+	width: 100px;
+}
+.cd-gallery-figure figcaption,
+.cd-gallery-slide figcaption {
+	font-size: 12px;
+	color: #555;
+	margin-top: 4px;
+	line-height: 1.35;
+}
+.cd-listing-gallery.cd-gallery-slider {
+	display: block;
+	margin: 12px 0 16px;
+}
+.cd-gallery-slide {
+	margin: 0;
+}
+.cd-gallery-slider .cd-gallery-item img {
+	width: 100%;
+	height: auto;
+	aspect-ratio: 3 / 2;
+	max-height: 520px;
+	object-fit: cover;
+	border-radius: 6px;
+}
+.cd-gallery-slider .cd-carousel-arrow {
+	top: calc(50% - 12px);
+}
+.cd-listing-features {
+	list-style: none;
+	margin: 12px 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+	gap: 6px 16px;
+}
+.cd-listing-features li {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.cd-listing-features .dashicons {
+	color: var(--cd-primary-color, #185fa5);
+}
+.cd-listing-next-prev {
+	display: flex;
+	justify-content: space-between;
+	gap: 16px;
+	margin: 24px 0 8px;
+	padding-top: 16px;
+	border-top: 1px solid #e2e2e2;
+}
+.cd-listing-next-prev a {
+	display: flex;
+	flex-direction: column;
+	max-width: 48%;
+	text-decoration: none;
+}
+.cd-listing-next {
+	margin-left: auto;
+	text-align: right;
+}
+.cd-next-prev-label {
+	font-size: 12px;
+	color: #666;
+}
+.cd-next-prev-title {
+	font-weight: 600;
+}
+.cd-listing-delete-form {
+	display: inline;
+}
+.cd-listing-delete-form button {
+	background: none;
+	border: 0;
+	padding: 0;
+	color: #b32d2e;
+	cursor: pointer;
+	text-decoration: underline;
+	font: inherit;
+}

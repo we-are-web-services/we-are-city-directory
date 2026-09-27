@@ -40,7 +40,7 @@ class CD_Emails {
 		return array(
 			'listing_pending'      => array( 'label' => __( 'Listing awaiting review', 'city-directory' ), 'to' => 'admin', 'tags' => array_merge( $listing, array( 'details' ) ) ),
 			'listing_live'         => array( 'label' => __( 'Listing published without review', 'city-directory' ), 'to' => 'admin', 'tags' => array_merge( $listing, array( 'details' ) ) ),
-			'listing_edited'       => array( 'label' => __( 'Owner edited a live listing', 'city-directory' ), 'to' => 'admin', 'tags' => array_merge( $listing, array( 'user_name' ) ) ),
+			'listing_edited'       => array( 'label' => __( 'Owner edited a live listing', 'city-directory' ), 'to' => 'admin', 'tags' => array_merge( $listing, array( 'user_name', 'details' ) ) ),
 			'listing_approved'     => array( 'label' => __( 'Listing approved (to its owner)', 'city-directory' ), 'to' => 'user', 'tags' => array_merge( $listing, array( 'user_name' ) ) ),
 			'claim_pending'        => array( 'label' => __( 'Claim awaiting review', 'city-directory' ), 'to' => 'admin', 'tags' => array_merge( $listing, array( 'details', 'claims_url' ) ) ),
 			'claim_auto'           => array( 'label' => __( 'Claim approved automatically', 'city-directory' ), 'to' => 'admin', 'tags' => array_merge( $listing, array( 'details', 'claims_url' ) ) ),

@@ -1,0 +1,19 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "city-directory/listing-if",
+	"title": "CD: Show If",
+	"category": "widgets",
+	"icon": "visibility",
+	"description": "Shows the blocks inside it only when the current listing's field meets a rule, e.g. a \"Veteran owned\" note only when that box is ticked — for use on a custom detail page. Same as the [cd_listing_if] shortcode.",
+	"attributes": {
+		"helperPostType": { "type": "string", "default": "" },
+		"field": { "type": "string", "default": "" },
+		"rule": { "type": "string", "default": "checked" },
+		"value": { "type": "string", "default": "" }
+	},
+	"supports": { "html": false },
+	"textdomain": "city-directory",
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php"
+}

@@ -318,7 +318,8 @@ class CD_Subscriptions {
 	 */
 	protected static function apply_publish_state( $listing_id, $status ) {
 		$post = get_post( $listing_id );
-		if ( ! $post || ! CD_Directory_Types::is_registered( $post->post_type ) ) {
+		// A listing its owner deleted (Phase 51) stays in the trash when Stripe confirms the cancel.
+		if ( ! $post || ! CD_Directory_Types::is_registered( $post->post_type ) || 'trash' === $post->post_status ) {
 			return;
 		}
 

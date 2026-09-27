@@ -26,7 +26,7 @@ class CD_Listing_Card {
 			'title'        => $post->post_title,
 			'excerpt'      => $post->post_excerpt,
 			'permalink'    => get_permalink( $post->ID ),
-			'thumbnail'    => get_the_post_thumbnail_url( $post->ID, 'medium' ),
+			'thumbnail'    => CD_Listing_Page::thumbnail_url( $post->ID, $post->post_type ),
 			'lat'          => ( ! $private && isset( $details['lat'] ) ) ? (float) $details['lat'] : null,
 			'lng'          => ( ! $private && isset( $details['lng'] ) ) ? (float) $details['lng'] : null,
 			'address'      => $private ? CD_DB::public_area_line( $details ) : trim( ( $details['address_line1'] ?? '' ) . ', ' . ( $details['city'] ?? '' ), ', ' ),

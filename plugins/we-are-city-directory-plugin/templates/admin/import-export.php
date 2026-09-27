@@ -52,4 +52,5 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		<div id="cd-import-mapping" class="cd-import-mapping" hidden></div>
 	<?php endif; ?>
+	<?php CD_Site_Setup::render_section(); ?>
 </div>

@@ -143,6 +143,8 @@ $archive_field = static function ( $key ) use ( $schema, $archive ) {
 			?>
 		</table>
 
+		<?php CD_Listing_Page::render_settings( $post_type ); ?>
+
 		<p class="submit">
 			<?php submit_button( __( 'Save', 'city-directory' ), 'primary', 'submit', false ); ?>
 			<button type="submit" name="cd_reset" value="1" class="button" onclick="return confirm('<?php echo esc_js( __( 'Reset the sort options to the starting list?', 'city-directory' ) ); ?>');"><?php esc_html_e( 'Reset sort options', 'city-directory' ); ?></button>

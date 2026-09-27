@@ -858,9 +858,10 @@ class CD_DB {
 
 		/**
 		 * Fires after a listing's details row is written, from any form or import. CD_Badges
-		 * recomputes field-condition badges here (Phase 47).
+		 * recomputes field-condition badges here (Phase 47), and CD_Field_History records what
+		 * changed, from the row as it was before ($existing, Phase 51).
 		 */
-		do_action( 'cd_details_saved', $listing_id, $post_type );
+		do_action( 'cd_details_saved', $listing_id, $post_type, $existing );
 
 		return is_wp_error( $geocoded ?? null ) ? $geocoded : true;
 	}
