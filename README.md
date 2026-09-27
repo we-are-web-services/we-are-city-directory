@@ -89,16 +89,16 @@ something ships without being fully checked out, remove an item once it's actual
   including one more pre-existing instance in `CD_Submission_Form` (`'Unknown directory type.'`)
   missed during Phase 6's own partial fix of that same file. Confirmed via
   `grep -rn "wp_die(" includes/` that nothing bare remains.
-- **No real transactional email delivery has been verified.** Every `wp_mail()` call this plugin
-  makes (account verification, claim confirmation, and — since Phase 25 — every admin/owner
-  notification email) was verified by tracing the actual code path
-  and token records in the database, end to end — never by receiving a real email, since this dev
-  environment has no configured mail transport (no Postmark, no SMTP). This mirrors how Stripe was
-  verified without a live account earlier in this project. Once a real mail-sending plugin
-  (Postmark or similar) is configured on an actual deployment, a real send-and-receive check is
-  still needed. The owner plans to use Postmark's WordPress plugin on
-  real deployments; Phase 25's emails were verified by intercepting `wp_mail()` in a real
-  WordPress install (see Phase 25), not by a real send.
+- **The plugin's own emails haven't been received for real yet. Mail delivery itself works.**
+  **Update (owner, 2026-09-27):** Postmark is set up on a real site, and its test email arrived.
+  So `wp_mail()` on a real deployment reaches a real inbox, and a mail service is no longer the
+  missing piece.
+  The emails this plugin sends haven't been triggered and received on that site yet: account
+  verification, claim confirmation, and (since Phase 25) every admin and owner notification. They
+  were checked by tracing the code and the token records in the database, and Phase 25's by
+  intercepting `wp_mail()` in a real WordPress install (see Phase 25). Still needed: register a
+  test account, submit a claim and a listing on the Postmark site, then confirm each email
+  arrives, reads correctly, and has working links (verification and claim links especially).
 - ~~No front-end "edit my listing" page.~~ **Closed, Phase 7.** `CD_Listing_Editor` now provides
   one at `?cd_edit=<id>` on the same page as `[cd_submit_listing]`, and claim approval no longer
   promotes anyone to the Author role as a result — see Phase 7 below.

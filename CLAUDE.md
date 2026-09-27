@@ -129,9 +129,10 @@ against the real dev environment (see Verification discipline below), plus `php 
 - **Stripe's hosted side is unverified** — webhook logic, package CRUD, and checkout markup are
   verified by code tracing; real payment confirmation/3D Secure/proration need real Stripe
   test-mode keys.
-- **No real transactional email has been sent/received** — `wp_mail()` call sites are verified by
-  tracing the code path and DB token records only; this dev environment has no mail transport
-  configured.
+- **None of the plugin's own emails has been received for real yet** — the owner confirmed on
+  2026-09-27 that a Postmark test email arrived from a real site, so delivery works. The plugin's
+  own emails (verification, claim, notifications) are still verified only by tracing the code and
+  DB token records; this dev environment has no mail transport configured.
 
 ## Coding conventions observed in this codebase
 
