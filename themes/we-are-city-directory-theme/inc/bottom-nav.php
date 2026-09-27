@@ -12,9 +12,8 @@
  * of the page (and for anchor jumps and keyboard focus). Before the script runs, a 64px guess
  * plus the home-bar area is used.
  *
- * Icons: give a menu item a Dashicons class in Appearance → Menus → CSS Classes (e.g.
- * "dashicons-list-view"; turn "CSS Classes" on under Screen Options) and it shows that icon above
- * its label.
+ * Icons: each menu item's "Choose icon" (inc/menu-icon-picker.php) puts a Dashicons class such
+ * as "dashicons-list-view" in its CSS Classes; this file shows that icon above the label.
  *
  * @package We_Are_City_Directory_Theme
  */
@@ -43,7 +42,7 @@ function we_are_city_directory_theme_bottom_nav_customize_register( $wp_customiz
 		'cd_bottom_nav',
 		array(
 			'label'       => __( 'Bottom Menu', 'we-are-city-directory-theme' ),
-			'description' => __( 'Shows the Primary menu as a bar fixed to the bottom of the screen. The page always keeps enough space at the bottom so nothing is hidden behind it. Add an icon to a menu item with a Dashicons class (e.g. dashicons-list-view) in its CSS Classes box.', 'we-are-city-directory-theme' ),
+			'description' => __( 'Shows the Primary menu as a bar fixed to the bottom of the screen. The page always keeps enough space at the bottom so nothing is hidden behind it. Give menu items icons with "Choose icon" on each item (Menus).', 'we-are-city-directory-theme' ),
 			'section'     => 'we_are_city_directory_theme_branding',
 			'type'        => 'radio',
 			'choices'     => array(

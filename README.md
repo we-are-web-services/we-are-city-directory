@@ -4234,10 +4234,23 @@ everything, and its sticky map pins to the top.
   - When the bar isn't fixed ("phones only" on a wide screen), the variable is 0.
 - **iPhone home bar:** the bar pads itself with `env(safe-area-inset-bottom)`, and the viewport
   meta now has `viewport-fit=cover` so that value is real.
-- **Icons:** give a menu item a Dashicons class in Appearance → Menus → CSS Classes (e.g.
-  `dashicons-list-view`) and it shows that icon above its label, like the owner's current
-  sites. Dashicons is loaded for visitors when the bar is on. Items without an icon line up with
-  the ones that have one.
+- **Icons, chosen from a grid** (`inc/menu-icon-picker.php`, `js/menu-icon-picker.js`,
+  `css/menu-icon-picker.css`). The owner asked to see icons wherever one can be chosen, not type
+  names.
+  - Every menu item has an **Icon** row (preview, **Choose icon**, **Remove icon**) in both menu
+    editors, Appearance → Menus and Customizer → Menus.
+  - **Choose icon** opens one shared, searchable grid of every Dashicon this WordPress ships (349
+    here), read from core's `dashicons.css` so new icons appear by themselves. It highlights the
+    item's current icon, and Enter in the search picks the first match.
+  - The choice is written into the item's own CSS Classes box (e.g. `dashicons-list-view`), which
+    both editors save natively and which the bar turns into the icon above the label. That box can
+    stay hidden under Screen Options, and typing a class there by hand still works and keeps the
+    preview in step.
+  - Dashicons is loaded for visitors when the bar is on. Items without an icon line up with the
+    ones that have one.
+  - The theme has its own copy of the picker rather than using the plugin's, because the theme
+    must work without the plugin. The plugin already shows its picker everywhere it takes an icon:
+    directory types, categories, badges and custom fields.
 - **Layout:**
   - On wide screens the items sit in a centered row (up to 140px each), not spread across the
     whole screen.
@@ -4290,6 +4303,17 @@ everything, and its sticky map pins to the top.
     focus back on Listings, and a sub-item click went to its page.
   - "Phones only" on desktop showed the normal hover dropdown and no pop-up.
   - Screenshots checked.
+- **Icon picker**, as admin:
+  - **Appearance → Menus**, with the CSS Classes box hidden:
+    - Listings' row showed "List View" with its icon. The grid had 349 icons with List View
+      highlighted, and searching "calendar" left 2.
+    - Picking Calendar Alt updated the row and the hidden box, and saved. The site's bar then
+      showed the calendar icon.
+    - Remove icon on Add cleared it and saved an empty class list.
+  - **Customizer → Menus:** the row appeared on the Add item, searching "plus alt" and pressing
+    Enter picked it, and Publish saved `dashicons-plus-alt` on the item.
+  - The icon's link was renamed "Remove icon" after a screenshot showed it next to WordPress's own
+    red "Remove" (which deletes the menu item) in the narrow Customizer.
 
 `php -l` was clean and `node --check` passed.
 

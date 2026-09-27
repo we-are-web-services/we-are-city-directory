@@ -206,6 +206,11 @@ require get_template_directory() . '/inc/branding.php';
 require get_template_directory() . '/inc/bottom-nav.php';
 
 /**
+ * Choosing menu item icons from a grid (theme 1.1.0).
+ */
+require get_template_directory() . '/inc/menu-icon-picker.php';
+
+/**
  * Load Jetpack compatibility file.
  */
 if ( defined( 'JETPACK__VERSION' ) ) {
