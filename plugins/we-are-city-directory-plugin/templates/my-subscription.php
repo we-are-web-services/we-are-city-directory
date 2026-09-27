@@ -119,16 +119,60 @@ $submission_page   = CD_Submission_Form::find_submission_page_url();
 				<div class="cd-subscription-actions">
 					<button type="button" class="cd-update-payment-method"><?php esc_html_e( 'Update Payment Method', 'city-directory' ); ?></button>
 
-					<?php if ( count( $paid_packages ) > 1 ) : ?>
+					<?php
+					// Phase 53: a pricier package starts now; a cheaper one when the paid period ends.
+					$cd_scheduled = ! empty( $sub_row['scheduled_package_id'] ) ? CD_Packages::get( $sub_row['scheduled_package_id'] ) : null;
+					$cd_renews_on = CD_Subscriptions::period_end_label( $sub_row );
+					$cd_ups       = array();
+					$cd_downs     = array();
+					foreach ( $paid_packages as $option ) {
+						if ( (int) $option['id'] === (int) $package['id'] || empty( $option['stripe_price_id'] ) ) {
+							continue;
+						}
+						if ( CD_Subscriptions::is_downgrade( $package, $option ) ) {
+							$cd_downs[] = $option;
+						} else {
+							$cd_ups[] = $option;
+						}
+					}
+					?>
+					<?php if ( $cd_scheduled ) : ?>
+						</div>
+						<p class="cd-subscription-alert">
+							<?php
+							echo esc_html(
+								sprintf(
+									/* translators: 1: package name, 2: price, 3: date */
+									__( 'Moving to %1$s (%2$s) on %3$s, when the period you have paid for ends. Until then this listing keeps its current plan.', 'city-directory' ),
+									$cd_scheduled['name'],
+									CD_Packages::price_label( $cd_scheduled ),
+									$cd_renews_on ?: __( 'the next billing date', 'city-directory' )
+								)
+							);
+							?>
+						</p>
+						<div class="cd-subscription-actions">
+							<?php /* translators: %s: current package name */ ?>
+							<button type="button" class="cd-keep-plan"><?php echo esc_html( sprintf( __( 'Keep %s', 'city-directory' ), $package['name'] ) ); ?></button>
+					<?php elseif ( 'active' === $sub_row['status'] && ( $cd_ups || $cd_downs ) ) : ?>
 						<label>
 							<?php esc_html_e( 'Change plan:', 'city-directory' ); ?>
 							<select class="cd-change-package-select">
 								<option value=""><?php esc_html_e( '— Select a plan —', 'city-directory' ); ?></option>
-								<?php foreach ( $paid_packages as $option ) : ?>
-									<?php if ( (int) $option['id'] === (int) $package['id'] ) : continue; endif; ?>
-									<option value="<?php echo esc_attr( $option['id'] ); ?>">
-										<?php echo esc_html( $option['name'] ); ?> ($<?php echo esc_html( number_format_i18n( $option['price_cents'] / 100, 2 ) ); ?>/<?php echo esc_html( 'year' === $option['billing_interval'] ? __( 'yr', 'city-directory' ) : __( 'mo', 'city-directory' ) ); ?>)
-									</option>
+								<?php
+								$cd_groups = array(
+									__( 'Upgrade (starts today)', 'city-directory' ) => $cd_ups,
+									/* translators: %s: date */
+									( $cd_renews_on ? sprintf( __( 'Downgrade (starts %s)', 'city-directory' ), $cd_renews_on ) : __( 'Downgrade (starts at renewal)', 'city-directory' ) ) => $cd_downs,
+								);
+								?>
+								<?php foreach ( $cd_groups as $cd_group_label => $cd_options ) : ?>
+									<?php if ( ! $cd_options ) : continue; endif; ?>
+									<optgroup label="<?php echo esc_attr( $cd_group_label ); ?>">
+										<?php foreach ( $cd_options as $option ) : ?>
+											<option value="<?php echo esc_attr( $option['id'] ); ?>"><?php echo esc_html( $option['name'] . ' (' . CD_Packages::price_label( $option ) . ')' ); ?></option>
+										<?php endforeach; ?>
+									</optgroup>
 								<?php endforeach; ?>
 							</select>
 						</label>

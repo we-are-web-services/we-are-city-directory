@@ -133,16 +133,28 @@ class CD_DB {
 	 * Confirmed zero real rows used it before dropping — no data to migrate.
 	 */
 	/**
-	 * cancel_at on wp_cd_subscriptions (Phase 52): when a paid plan the owner canceled ends, at
-	 * the end of the period already paid for. Added the same way as the columns above, since
-	 * the table already exists on live sites.
+	 * Columns added to wp_cd_subscriptions after it already existed on live sites, added the
+	 * same way as the ones above:
+	 * - cancel_at (Phase 52): when a paid plan the owner switched to free ends.
+	 * - scheduled_package_id, stripe_schedule_id (Phase 53): a move to a cheaper package waiting
+	 *   for the end of the paid period, and the Stripe subscription schedule that will make it.
 	 */
-	public static function ensure_subscription_cancel_at_column() {
+	public static function ensure_subscription_columns() {
 		global $wpdb;
 		$table   = CD_Subscriptions::table_name();
 		$columns = $wpdb->get_col( "SHOW COLUMNS FROM {$table}", 0 );
-		if ( $columns && ! in_array( 'cancel_at', $columns, true ) ) {
-			$wpdb->query( "ALTER TABLE {$table} ADD COLUMN `cancel_at` DATETIME DEFAULT NULL" );
+		if ( ! $columns ) {
+			return;
+		}
+		$wanted = array(
+			'cancel_at'            => 'DATETIME DEFAULT NULL',
+			'scheduled_package_id' => 'BIGINT UNSIGNED DEFAULT NULL',
+			'stripe_schedule_id'   => 'VARCHAR(191) DEFAULT NULL',
+		);
+		foreach ( $wanted as $column => $definition ) {
+			if ( ! in_array( $column, $columns, true ) ) {
+				$wpdb->query( "ALTER TABLE {$table} ADD COLUMN `{$column}` {$definition}" );
+			}
 		}
 	}
 
@@ -249,6 +261,8 @@ class CD_DB {
 			status VARCHAR(20) NOT NULL DEFAULT 'incomplete',
 			current_period_end DATETIME DEFAULT NULL,
 			cancel_at DATETIME DEFAULT NULL,
+			scheduled_package_id BIGINT UNSIGNED DEFAULT NULL,
+			stripe_schedule_id VARCHAR(191) DEFAULT NULL,
 			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
@@ -428,7 +442,7 @@ class CD_DB {
 		self::ensure_private_address_column();
 		self::ensure_field_settings_column();
 		self::ensure_package_columns();
-		self::ensure_subscription_cancel_at_column();
+		self::ensure_subscription_columns();
 		self::maybe_move_photo_limits_to_gallery_field();
 		CD_Packages::maybe_seed_default();
 		CD_Field_Library::maybe_add_claim_field();

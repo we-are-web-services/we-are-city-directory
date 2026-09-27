@@ -92,6 +92,21 @@ class CD_Packages {
 		return $row ? (int) $row['package_id'] : 0;
 	}
 
+	/**
+	 * A package's price over a year, in cents, so a monthly and a yearly package can be compared:
+	 * a switch to a higher one is an upgrade (right away), to a lower one a downgrade (at the end
+	 * of the paid period). Phase 53.
+	 */
+	public static function yearly_cents( array $package ) {
+		return 'year' === $package['billing_interval'] ? (int) $package['price_cents'] : (int) $package['price_cents'] * 12;
+	}
+
+	/** The package billed with this Stripe price, if any. */
+	public static function get_by_price_id( $price_id ) {
+		global $wpdb;
+		return $price_id ? $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table_name() . ' WHERE stripe_price_id = %s LIMIT 1', $price_id ), ARRAY_A ) : null;
+	}
+
 	/** "Free", or e.g. "$25.00 / month". */
 	public static function price_label( array $package ) {
 		if ( self::is_free( $package ) ) {

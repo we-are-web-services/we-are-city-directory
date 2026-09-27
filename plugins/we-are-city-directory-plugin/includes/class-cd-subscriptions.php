@@ -216,6 +216,16 @@ class CD_Subscriptions {
 
 		global $wpdb;
 		$period_end = self::period_end( $stripe_subscription );
+
+		// The package follows the price Stripe is actually billing (Phase 53): a downgrade
+		// scheduled for the end of the period takes effect here when Stripe moves the price, and
+		// an upgrade that was waiting on payment lands here once it's paid.
+		$package_id = (int) $row['package_id'];
+		$billed     = CD_Packages::get_by_price_id( self::price_id( $stripe_subscription ) );
+		if ( $billed ) {
+			$package_id = (int) $billed['id'];
+		}
+		$scheduled_done = ! empty( $row['scheduled_package_id'] ) && (int) $row['scheduled_package_id'] === $package_id;
 		$cancel_at  = ! empty( $stripe_subscription['cancel_at'] )
 			? (int) $stripe_subscription['cancel_at']
 			: ( ! empty( $stripe_subscription['cancel_at_period_end'] ) ? $period_end : 0 );
@@ -225,13 +235,20 @@ class CD_Subscriptions {
 				'status'             => $status,
 				'current_period_end' => $period_end ? gmdate( 'Y-m-d H:i:s', $period_end ) : null,
 				'cancel_at'          => $cancel_at ? gmdate( 'Y-m-d H:i:s', $cancel_at ) : null,
+				'package_id'         => $package_id,
 				'updated_at'         => current_time( 'mysql' ),
-			),
+			) + ( $scheduled_done ? array( 'scheduled_package_id' => null, 'stripe_schedule_id' => null ) : array() ),
 			array( 'id' => $row['id'] )
 		);
 
 		self::sync_listing_columns( $row['listing_id'] );
 		self::apply_publish_state( $row['listing_id'], $status );
+	}
+
+	/** The Stripe price the subscription is billed at (its first item's). */
+	protected static function price_id( array $stripe_subscription ) {
+		$price = $stripe_subscription['items']['data'][0]['price'] ?? '';
+		return is_array( $price ) ? (string) ( $price['id'] ?? '' ) : (string) $price;
 	}
 
 	/**
@@ -299,6 +316,8 @@ class CD_Subscriptions {
 				'stripe_subscription_id' => null,
 				'current_period_end'     => null,
 				'cancel_at'              => null,
+				'scheduled_package_id'   => null,
+				'stripe_schedule_id'     => null,
 				'updated_at'             => current_time( 'mysql' ),
 			),
 			array( 'id' => $row['id'] )
@@ -448,6 +467,11 @@ class CD_Subscriptions {
 		if ( 'incomplete' === $row['status'] ) {
 			return self::cancel_now( $listing_id );
 		}
+		// Switching to free replaces a downgrade waiting for the end of the period.
+		$released = self::drop_scheduled_change( $row );
+		if ( is_wp_error( $released ) ) {
+			return $released;
+		}
 
 		$result = CD_Stripe::set_cancel_at_period_end( $row['stripe_subscription_id'], true );
 		if ( is_wp_error( $result ) ) {
@@ -482,6 +506,9 @@ class CD_Subscriptions {
 			return new WP_Error( 'cd_no_subscription', __( 'No active subscription found for this listing.', 'city-directory' ) );
 		}
 
+		if ( ! empty( $row['stripe_schedule_id'] ) ) {
+			CD_Stripe::release_schedule( $row['stripe_schedule_id'] ); // Best effort: canceling below ends it anyway.
+		}
 		$result = CD_Stripe::cancel_subscription( $row['stripe_subscription_id'] );
 		if ( is_wp_error( $result ) ) {
 			return $result;
@@ -518,15 +545,57 @@ class CD_Subscriptions {
 		return true;
 	}
 
+	/**
+	 * Moves a paid listing to another paid package (Phase 53). Which way it goes decides when:
+	 * - **Upgrade** (a higher yearly price): right away, charging the difference now. It only
+	 *   takes effect once that charge succeeds; a declined card leaves the plan as it was, and a
+	 *   bank that wants the owner to confirm returns a client secret for the browser to finish.
+	 * - **Downgrade** (a lower yearly price): at the end of the period already paid for, through
+	 *   a Stripe subscription schedule, with no credit to explain. Until then the owner keeps the
+	 *   current plan and can take the change back (keep_current_plan()).
+	 *
+	 * @return array{result:string, client_secret?:string, date?:string}|WP_Error
+	 *         result is 'changed', 'scheduled' or 'requires_action'.
+	 */
 	public static function change_package( $listing_id, $new_package_id ) {
 		$row = self::get_by_listing( $listing_id );
 		if ( ! $row || ! $row['stripe_subscription_id'] ) {
 			return new WP_Error( 'cd_no_subscription', __( 'This listing has no billable subscription yet — use "Upgrade" instead of "Change Plan" to move a free listing onto a paid package.', 'city-directory' ) );
 		}
+		if ( 'active' !== $row['status'] ) {
+			return new WP_Error( 'cd_not_active', __( 'Please update your payment method first; the plan can be changed once the subscription is paid up.', 'city-directory' ), array( 'status' => 400 ) );
+		}
+		if ( ! empty( $row['cancel_at'] ) ) {
+			return new WP_Error( 'cd_ending', __( 'This plan is set to switch to free. Choose "Keep My Plan" first to change it instead.', 'city-directory' ), array( 'status' => 400 ) );
+		}
 
 		$new_package = CD_Packages::get( $new_package_id );
-		if ( ! $new_package || ! $new_package['stripe_price_id'] || ! CD_Packages::is_offered_for_type( $new_package_id, get_post_type( $listing_id ) ) ) {
+		$current     = CD_Packages::get( $row['package_id'] );
+		if ( ! $new_package || ! $new_package['stripe_price_id'] || CD_Packages::is_free( $new_package ) || ! CD_Packages::is_offered_for_type( $new_package_id, get_post_type( $listing_id ) ) ) {
 			return new WP_Error( 'cd_invalid_package', __( 'That package is not available.', 'city-directory' ) );
+		}
+		if ( (int) $new_package_id === (int) $row['package_id'] ) {
+			return new WP_Error( 'cd_same_package', __( 'The listing is already on that plan.', 'city-directory' ), array( 'status' => 400 ) );
+		}
+
+		// Any earlier downgrade still waiting is replaced by this choice.
+		$released = self::drop_scheduled_change( $row );
+		if ( is_wp_error( $released ) ) {
+			return $released;
+		}
+
+		if ( $current && self::is_downgrade( $current, $new_package ) ) {
+			$schedule = CD_Stripe::schedule_price_change( $row['stripe_subscription_id'], $new_package['stripe_price_id'] );
+			if ( is_wp_error( $schedule ) ) {
+				return $schedule;
+			}
+			global $wpdb;
+			$wpdb->update(
+				self::table_name(),
+				array( 'scheduled_package_id' => (int) $new_package_id, 'stripe_schedule_id' => $schedule['id'], 'updated_at' => current_time( 'mysql' ) ),
+				array( 'listing_id' => $listing_id )
+			);
+			return array( 'result' => 'scheduled', 'date' => self::period_end_label( self::get_by_listing( $listing_id ) ) );
 		}
 
 		$subscription = CD_Stripe::retrieve_subscription( $row['stripe_subscription_id'] );
@@ -543,6 +612,15 @@ class CD_Subscriptions {
 			return $updated;
 		}
 
+		if ( ! empty( $updated['pending_update'] ) ) {
+			// Not paid (yet): Stripe kept the old plan, and so does the listing.
+			$intent = $updated['latest_invoice']['payment_intent'] ?? null;
+			if ( is_array( $intent ) && 'requires_action' === ( $intent['status'] ?? '' ) && ! empty( $intent['client_secret'] ) ) {
+				return array( 'result' => 'requires_action', 'client_secret' => $intent['client_secret'] );
+			}
+			return new WP_Error( 'cd_upgrade_unpaid', __( "The payment for the upgrade didn't go through, so your plan hasn't changed. Check your card (Update Payment Method) and try again.", 'city-directory' ), array( 'status' => 402 ) );
+		}
+
 		global $wpdb;
 		$wpdb->update(
 			self::table_name(),
@@ -551,6 +629,46 @@ class CD_Subscriptions {
 		);
 
 		self::update_from_stripe_subscription( $updated );
+		return array( 'result' => 'changed' );
+	}
+
+	/** A move to a package with a lower yearly price. */
+	public static function is_downgrade( array $from, array $to ) {
+		return CD_Packages::yearly_cents( $to ) < CD_Packages::yearly_cents( $from );
+	}
+
+	/** The end of the paid period, as a date for people, or ''. */
+	public static function period_end_label( $row ) {
+		return $row && ! empty( $row['current_period_end'] ) ? date_i18n( get_option( 'date_format' ), strtotime( $row['current_period_end'] . ' UTC' ) ) : '';
+	}
+
+	/**
+	 * "Keep My Plan" for a scheduled downgrade: releases the Stripe schedule, so the current plan
+	 * simply carries on.
+	 */
+	public static function keep_current_plan( $listing_id ) {
+		$row = self::get_by_listing( $listing_id );
+		if ( ! $row || empty( $row['stripe_schedule_id'] ) ) {
+			return new WP_Error( 'cd_nothing_scheduled', __( 'No plan change is waiting for this listing.', 'city-directory' ), array( 'status' => 400 ) );
+		}
+		return self::drop_scheduled_change( $row );
+	}
+
+	/** Releases a waiting downgrade's schedule and forgets it. No-op when there isn't one. */
+	protected static function drop_scheduled_change( array $row ) {
+		if ( empty( $row['stripe_schedule_id'] ) ) {
+			return true;
+		}
+		$released = CD_Stripe::release_schedule( $row['stripe_schedule_id'] );
+		if ( is_wp_error( $released ) ) {
+			return $released;
+		}
+		global $wpdb;
+		$wpdb->update(
+			self::table_name(),
+			array( 'scheduled_package_id' => null, 'stripe_schedule_id' => null, 'updated_at' => current_time( 'mysql' ) ),
+			array( 'id' => $row['id'] )
+		);
 		return true;
 	}
 }
