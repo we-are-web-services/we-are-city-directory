@@ -26,6 +26,29 @@
 	overflow-y: auto;
 	box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
 }
+.cd-sb-modal-close {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: none;
+	color: #50575e;
+	cursor: pointer;
+}
+.cd-sb-modal-close:hover,
+.cd-sb-modal-close:focus {
+	background: #f0f0f1;
+	color: #1d2327;
+}
+.cd-sb-modal-close .dashicons {
+	width: 24px;
+	height: 24px;
+	font-size: 24px;
+}
 .cd-sb-modal-box h2 {
 	margin-top: 0;
 }
@@ -129,6 +152,18 @@
 .cd-sb-output {
 	flex: 1;
 	font-family: monospace;
+}
+.cd-sb-status {
+	color: #00a32a;
+	font-weight: 600;
+	white-space: nowrap;
+}
+.cd-sb-status.is-error {
+	color: #d63638;
+	white-space: normal;
+}
+.cd-sb-status:empty {
+	display: none;
 }
 
 /* Linked Listings — shared between the admin metabox and the front-end edit form */

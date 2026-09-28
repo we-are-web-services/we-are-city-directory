@@ -36,6 +36,72 @@ class CD_Dynamic_Tags {
 		add_shortcode( 'cd_listing_report', array( __CLASS__, 'tag_report' ) );
 	}
 
+	/**
+	 * Every piece of listing data the Listing Data block and the Divi Listing Field module can
+	 * show, as [cd_listing_{tag}] tag => label. Gallery, Next / Previous and Features come from
+	 * CD_Listing_Page; the rest are this class's own.
+	 */
+	public static function tag_choices() {
+		return array(
+			'title'         => __( 'Title', 'city-directory' ),
+			'content'       => __( 'Description', 'city-directory' ),
+			'image'         => __( 'Featured Image', 'city-directory' ),
+			'address'       => __( 'Address', 'city-directory' ),
+			'map'           => __( 'Map', 'city-directory' ),
+			'categories'    => __( 'Categories', 'city-directory' ),
+			'rating'        => __( 'Rating', 'city-directory' ),
+			'reviews'       => __( 'Reviews', 'city-directory' ),
+			'field'         => __( 'One Custom Field', 'city-directory' ),
+			'fields'        => __( 'All Custom Fields', 'city-directory' ),
+			'claim'         => __( 'Claim This Listing', 'city-directory' ),
+			'contact'       => __( 'Contact Form', 'city-directory' ),
+			'event_details' => __( 'Event Details', 'city-directory' ),
+			'linked'        => __( 'Linked Listings', 'city-directory' ),
+			'badges'        => __( 'Badges', 'city-directory' ),
+			'hours'         => __( 'Hours (Open now)', 'city-directory' ),
+			'directions'    => __( 'Get Directions', 'city-directory' ),
+			'report'        => __( 'Report This Listing', 'city-directory' ),
+			'gallery'       => __( 'Photos (slider or grid)', 'city-directory' ),
+			'next_prev'     => __( 'Next / Previous Listing', 'city-directory' ),
+			'features'      => __( 'Features (ticked boxes and tags)', 'city-directory' ),
+		);
+	}
+
+	/**
+	 * One piece of the current listing's data, through its [cd_listing_{tag}] shortcode — shared
+	 * by the Listing Data block and the Divi Listing Field module so they can't drift apart.
+	 * Only the setting that belongs to the chosen tag is passed on.
+	 *
+	 * @param string $tag  A key of tag_choices(); anything else shows the title.
+	 * @param array  $opts size, key, exclude, post_type, same_category (bool), source, fields.
+	 */
+	public static function render_tag( $tag, array $opts = array() ) {
+		$tag  = array_key_exists( $tag, self::tag_choices() ) ? $tag : 'title';
+		$atts = array();
+		if ( 'image' === $tag && ! empty( $opts['size'] ) ) {
+			$atts['size'] = $opts['size'];
+		} elseif ( 'field' === $tag && ! empty( $opts['key'] ) ) {
+			$atts['key'] = $opts['key'];
+		} elseif ( 'fields' === $tag && ! empty( $opts['exclude'] ) ) {
+			$atts['exclude'] = $opts['exclude'];
+		} elseif ( 'linked' === $tag && ! empty( $opts['post_type'] ) ) {
+			$atts['post_type'] = $opts['post_type'];
+		} elseif ( 'next_prev' === $tag && ! empty( $opts['same_category'] ) ) {
+			$atts['same_category'] = 'yes';
+		} elseif ( 'features' === $tag ) {
+			$atts['source'] = ! empty( $opts['source'] ) ? $opts['source'] : 'all';
+			if ( ! empty( $opts['fields'] ) ) {
+				$atts['fields'] = $opts['fields'];
+			}
+		}
+
+		$shortcode = '[cd_listing_' . $tag;
+		foreach ( $atts as $name => $value ) {
+			$shortcode .= ' ' . $name . '="' . esc_attr( $value ) . '"';
+		}
+		return do_shortcode( $shortcode . ']' );
+	}
+
 	public static function set_current_listing( $post ) {
 		self::$current_listing = $post;
 	}

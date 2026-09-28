@@ -168,12 +168,38 @@
 		}
 	}
 
-	function closeModal() {
+	// Who opened the pop-up: a classic editor's id, or (block editor) a function to hand the text to.
+	var insertTarget = { editorId: 'content', handler: null };
+	var returnFocus = null;
+
+	function openModal( target, opener ) {
 		var modal = document.getElementById( 'cd-shortcode-builder-modal' );
-		if ( modal ) {
-			modal.hidden = true;
+		if ( ! modal ) {
+			return;
+		}
+		insertTarget = { editorId: target.editorId || 'content', handler: target.handler || null };
+		returnFocus = opener || document.activeElement;
+		modal.hidden = false;
+		var first = modal.querySelector( '.cd-sb-shortcode-select' );
+		if ( first ) {
+			first.focus();
 		}
 	}
+
+	function closeModal() {
+		var modal = document.getElementById( 'cd-shortcode-builder-modal' );
+		if ( ! modal || modal.hidden ) {
+			return;
+		}
+		modal.hidden = true;
+		if ( returnFocus && returnFocus.focus && document.contains( returnFocus ) ) {
+			returnFocus.focus();
+		}
+		returnFocus = null;
+	}
+
+	// For the block editor's menu item (city-directory-shortcode-builder-editor.js).
+	window.cdShortcodeBuilderOpen = openModal;
 
 	function initBuilder( container ) {
 		var mode = container.getAttribute( 'data-mode' ); // 'insert' or 'copy'
@@ -192,10 +218,22 @@
 		var outputRow = el( 'p', { class: 'cd-sb-output-row' } );
 		var output = el( 'input', { type: 'text', class: 'cd-sb-output', readonly: 'readonly', placeholder: '[shortcode]' } );
 		var actionBtn = el( 'button', { type: 'button', class: 'button button-primary cd-sb-action' } );
-		actionBtn.appendChild( text( 'insert' === mode ? 'Insert' : 'Copy to Clipboard' ) );
+		actionBtn.appendChild( text( 'insert' === mode ? ( cdShortcodeBuilder.insert || 'Insert' ) : ( cdShortcodeBuilder.copy || 'Copy to Clipboard' ) ) );
+		var status = el( 'span', { class: 'cd-sb-status', role: 'status', 'aria-live': 'polite' } );
+		var statusTimer = null;
+
+		function showStatus( ok ) {
+			status.className = 'cd-sb-status' + ( ok ? '' : ' is-error' );
+			status.textContent = ok ? ( cdShortcodeBuilder.copied || 'Copied!' ) : ( cdShortcodeBuilder.copyFailed || 'Couldn\'t copy.' );
+			clearTimeout( statusTimer );
+			statusTimer = setTimeout( function () {
+				status.textContent = '';
+			}, 2500 );
+		}
 
 		outputRow.appendChild( output );
 		outputRow.appendChild( actionBtn );
+		outputRow.appendChild( status );
 
 		container.appendChild( select );
 		container.appendChild( fieldsWrap );
@@ -278,16 +316,23 @@
 				return;
 			}
 			if ( 'insert' === mode ) {
-				var modal = document.getElementById( 'cd-shortcode-builder-modal' );
-				var editorId = modal ? modal.getAttribute( 'data-editor-id' ) : 'content';
-				insertIntoEditor( editorId, output.value );
-				closeModal();
+				var shortcode = output.value;
+				closeModal(); // First, so focus is back in the editor before inserting.
+				if ( insertTarget.handler ) {
+					insertTarget.handler( shortcode );
+				} else {
+					insertIntoEditor( insertTarget.editorId, shortcode );
+				}
 			} else {
 				output.select();
 				if ( navigator.clipboard && navigator.clipboard.writeText ) {
-					navigator.clipboard.writeText( output.value );
+					navigator.clipboard.writeText( output.value ).then( function () {
+						showStatus( true );
+					}, function () {
+						showStatus( document.execCommand( 'copy' ) );
+					} );
 				} else {
-					document.execCommand( 'copy' );
+					showStatus( document.execCommand( 'copy' ) );
 				}
 			}
 		} );
@@ -300,15 +345,22 @@
 			var opener = e.target.closest && e.target.closest( '.cd-shortcode-builder-btn' );
 			if ( opener ) {
 				e.preventDefault();
-				var modal = document.getElementById( 'cd-shortcode-builder-modal' );
-				if ( modal ) {
-					modal.setAttribute( 'data-editor-id', opener.getAttribute( 'data-editor-id' ) || 'content' );
-					modal.hidden = false;
-				}
+				openModal( { editorId: opener.getAttribute( 'data-editor-id' ) }, opener );
 			}
-			if ( e.target.closest && e.target.closest( '.cd-sb-modal-backdrop' ) ) {
+			if ( e.target.closest && e.target.closest( '.cd-sb-modal-backdrop, .cd-sb-modal-close' ) ) {
 				closeModal();
 			}
 		} );
+
+		document.addEventListener( 'keydown', function ( e ) {
+			if ( 'Escape' === e.key ) {
+				var modal = document.getElementById( 'cd-shortcode-builder-modal' );
+				if ( modal && ! modal.hidden ) {
+					e.preventDefault();
+					e.stopPropagation(); // Keep the block editor from also acting on it.
+					closeModal();
+				}
+			}
+		}, true );
 	} );
 })();
