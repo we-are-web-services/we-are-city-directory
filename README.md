@@ -12,6 +12,12 @@ deferred (see "Not yet built" below). Keep this in mind when scoping future feat
 depth for a single local directory (richer per-listing data, better local discovery/search) over
 breadth toward running many directories or multi-location brands from one install.
 
+## Parked discussions
+
+- **Claude working directly on live WordPress sites** (REST API, wp-admin in a headless browser,
+  why SSH/WP-CLI need Remote Control instead) — parked 2026-09-28, nothing set up yet. See
+  [`docs/parked-live-site-access.md`](docs/parked-live-site-access.md).
+
 ## Known gaps & follow-ups
 
 A running list of things deliberately deferred or still unverified — add to this whenever

@@ -63,6 +63,10 @@ without being fully checked out. Update it whenever you ship something unverifie
 gets resolved, strike it through (`~~like this~~`) with a **Closed, Phase N** note rather than
 deleting it, matching the convention already used throughout.
 
+**Parked discussions** are listed at the top of README.md, each with its own note under `docs/`
+(for example, Claude working directly on live WordPress sites). When the owner brings one back up,
+read its note first.
+
 ## Architecture
 
 - Plugin root: `plugins/we-are-city-directory-plugin/`. PHP classes live in `includes/`, one per concern
