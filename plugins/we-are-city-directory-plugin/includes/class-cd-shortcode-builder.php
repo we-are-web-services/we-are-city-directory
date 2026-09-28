@@ -7,19 +7,30 @@ if ( ! defined( 'ABSPATH' ) ) {
  * A visual "pick a shortcode, fill in its options, get the generated text" tool — for anyone
  * placing this plugin's shortcodes without hand-typing attribute syntax, especially Divi/
  * Elementor users who have no native block-editor equivalent to fall back on (see CD_Blocks
- * for the Gutenberg-native version of the same functionality). Two entry points share one
- * registry() so they can never drift apart: a classic-editor toolbar button + modal (inserts
- * directly into whichever wp_editor() instance opened it) and a standalone admin page (builds
- * the shortcode text to copy/paste into a page builder's own shortcode/text field).
+ * for the Gutenberg-native version of the same functionality). Three entry points share one
+ * registry() so they can never drift apart:
+ * - a standalone admin page (builds the shortcode text to copy/paste into a page builder);
+ * - a "City Directory Shortcode" button beside "Add Media" in any classic editor (wp_editor()),
+ *   which opens a pop-up and inserts into that editor;
+ * - a "City Directory Shortcode" item in the block editor's ⋮ menu, which opens the same pop-up
+ *   and inserts a Shortcode block (Phase 57).
+ *
+ * The pop-up and its script only load on a screen that has one of those editors, so a screen
+ * without one carries no dead markup.
  */
 class CD_Shortcode_Builder {
 
 	const PAGE_SLUG = 'city-directory-shortcodes';
 
+	/** Set once a classic editor or the block editor on this screen needs the pop-up. */
+	protected static $modal_needed = false;
+
+	protected static $enqueued = false;
+
 	public static function init() {
 		add_action( 'media_buttons', array( __CLASS__, 'render_button' ), 20 );
-		add_action( 'admin_footer-post.php', array( __CLASS__, 'render_modal' ) );
-		add_action( 'admin_footer-post-new.php', array( __CLASS__, 'render_modal' ) );
+		add_action( 'enqueue_block_editor_assets', array( __CLASS__, 'enqueue_block_editor' ) );
+		add_action( 'admin_footer', array( __CLASS__, 'render_modal' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ) );
 	}
@@ -39,13 +50,18 @@ class CD_Shortcode_Builder {
 		include CD_PLUGIN_DIR . 'templates/admin/shortcode-builder.php';
 	}
 
+	/** The standalone page. Editor screens load the same files only once an editor asks for them. */
 	public static function enqueue( $hook ) {
-		$is_editor_screen = in_array( $hook, array( 'post.php', 'post-new.php' ), true );
-		$is_builder_page  = isset( $_GET['page'] ) && self::PAGE_SLUG === $_GET['page'];
-		if ( ! $is_editor_screen && ! $is_builder_page ) {
+		if ( isset( $_GET['page'] ) && self::PAGE_SLUG === $_GET['page'] ) { // phpcs:ignore WordPress.Security.NonceVerification -- only picks which screen this is.
+			self::enqueue_assets();
+		}
+	}
+
+	protected static function enqueue_assets() {
+		if ( self::$enqueued ) {
 			return;
 		}
-
+		self::$enqueued = true;
 		wp_enqueue_style( 'cd-admin', CD_PLUGIN_URL . 'assets/css/city-directory-admin.css', array(), CD_VERSION );
 		wp_enqueue_script( 'cd-shortcode-builder', CD_PLUGIN_URL . 'assets/js/city-directory-shortcode-builder.js', array(), CD_VERSION, true );
 		wp_localize_script( 'cd-shortcode-builder', 'cdShortcodeBuilder', array(
@@ -54,10 +70,24 @@ class CD_Shortcode_Builder {
 			'sources'      => CD_Listing_Display::sources(),
 			'yes'          => __( 'Yes', 'city-directory' ),
 			'no'           => __( 'No', 'city-directory' ),
+			'insert'       => __( 'Insert', 'city-directory' ),
+			'copy'         => __( 'Copy to Clipboard', 'city-directory' ),
+			'copied'       => __( 'Copied!', 'city-directory' ),
+			'copyFailed'   => __( 'Couldn\'t copy — select the text and copy it yourself.', 'city-directory' ),
 		) );
 	}
 
+	/**
+	 * The button beside "Add Media". media_buttons only fires inside a classic editor
+	 * (wp_editor()) — never in the block editor — and only admin screens print the pop-up, so a
+	 * front-end wp_editor() gets no button.
+	 */
 	public static function render_button( $editor_id = 'content' ) {
+		if ( ! is_admin() || ! current_user_can( 'edit_posts' ) ) {
+			return;
+		}
+		self::$modal_needed = true;
+		self::enqueue_assets(); // Late enqueues still print in the admin footer.
 		printf(
 			'<button type="button" class="button cd-shortcode-builder-btn" data-editor-id="%s"><span class="dashicons dashicons-location-alt" style="vertical-align:text-bottom;line-height:1;"></span> %s</button>',
 			esc_attr( $editor_id ),
@@ -65,12 +95,39 @@ class CD_Shortcode_Builder {
 		);
 	}
 
+	/**
+	 * The block editor's ⋮ menu item. Only on post edit screens, where shortcodes get written:
+	 * the site and widget editors don't run the post editor that the menu item plugs into.
+	 */
+	public static function enqueue_block_editor() {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || 'post' !== $screen->base || ! current_user_can( 'edit_posts' ) ) {
+			return;
+		}
+		self::$modal_needed = true;
+		self::enqueue_assets();
+		wp_enqueue_script(
+			'cd-shortcode-builder-editor',
+			CD_PLUGIN_URL . 'assets/js/city-directory-shortcode-builder-editor.js',
+			array( 'cd-shortcode-builder', 'wp-plugins', 'wp-element', 'wp-edit-post', 'wp-data', 'wp-blocks' ),
+			CD_VERSION,
+			true
+		);
+		wp_localize_script( 'cd-shortcode-builder-editor', 'cdShortcodeBuilderEditor', array(
+			'label' => __( 'City Directory Shortcode', 'city-directory' ),
+		) );
+	}
+
 	public static function render_modal() {
+		if ( ! self::$modal_needed ) {
+			return;
+		}
 		?>
 		<div id="cd-shortcode-builder-modal" class="cd-sb-modal" hidden>
 			<div class="cd-sb-modal-backdrop"></div>
-			<div class="cd-sb-modal-box" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e( 'City Directory Shortcode Builder', 'city-directory' ); ?>">
-				<h2><?php esc_html_e( 'Insert a City Directory Shortcode', 'city-directory' ); ?></h2>
+			<div class="cd-sb-modal-box" role="dialog" aria-modal="true" aria-labelledby="cd-sb-modal-title">
+				<button type="button" class="cd-sb-modal-close" aria-label="<?php esc_attr_e( 'Close', 'city-directory' ); ?>"><span class="dashicons dashicons-no-alt" aria-hidden="true"></span></button>
+				<h2 id="cd-sb-modal-title"><?php esc_html_e( 'Insert a City Directory Shortcode', 'city-directory' ); ?></h2>
 				<div class="cd-sb-builder" data-mode="insert"></div>
 			</div>
 		</div>

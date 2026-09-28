@@ -9,11 +9,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * blocks (CD_Blocks) already got, built for the one page builder the owner actually uses (Divi,
  * not Elementor — confirmed directly rather than building both blind).
  *
- * Deliberately excludes CD_Dynamic_Tags' cd_listing_* shortcodes (CD_Blocks' own "listing-tag"
- * block's real counterpart) — those are for building a custom single-listing detail template one
- * small piece of data at a time, a different use case from "drop a whole feature on any page."
- * Divi's own equivalent would be its Theme Builder's dynamic-content system, a separate,
- * not-yet-scoped integration.
+ * CD_Dynamic_Tags' cd_listing_* shortcodes (one piece of the current listing's data, for building
+ * a listing page in Divi's Theme Builder) share one module, Listing Field, the counterpart of the
+ * block editor's Listing Data block (Phase 57).
  *
  * Registered the standard, documented way (Elegant Themes' own "creating a custom module" guide):
  * hook et_builder_ready, defensively re-check ET_Builder_Module exists, then require and
@@ -50,6 +48,7 @@ class CD_Divi {
 		require_once $dir . 'class-cd-divi-categories.php';
 		require_once $dir . 'class-cd-divi-tags.php';
 		require_once $dir . 'class-cd-divi-recently-viewed.php';
+		require_once $dir . 'class-cd-divi-listing-field.php';
 
 		new CD_Divi_Listings();
 		new CD_Divi_Search_Form();
@@ -62,6 +61,22 @@ class CD_Divi {
 		new CD_Divi_Categories();
 		new CD_Divi_Tags();
 		new CD_Divi_Recently_Viewed();
+		new CD_Divi_Listing_Field();
+	}
+
+	/**
+	 * True while Divi's builder is drawing a module — the Visual Builder itself, its AJAX
+	 * previews, or the backend builder's preview — rather than a visitor's page.
+	 */
+	public static function is_builder() {
+		if ( function_exists( 'et_core_is_fb_enabled' ) && et_core_is_fb_enabled() ) {
+			return true;
+		}
+		if ( function_exists( 'is_et_pb_preview' ) && is_et_pb_preview() ) {
+			return true;
+		}
+		$action = isset( $_POST['action'] ) ? sanitize_key( wp_unslash( $_POST['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- only tells which request this is.
+		return wp_doing_ajax() && 0 === strpos( $action, 'et_fb_' );
 	}
 
 	/**

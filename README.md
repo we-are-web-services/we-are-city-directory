@@ -54,6 +54,10 @@ something ships without being fully checked out, remove an item once it's actual
   definitions and the conversion of saved values were checked by calling the code, but no Divi
   install exists here. The block editor, Shortcode Builder, carousel and layout buttons were
   driven in headless Chromium. See Phase 45 below.
+- **Phase 57's Divi Listing Field module hasn't been opened in a real Divi.** Its fields, the
+  way it registers and what it renders were checked by calling the code with a stand-in for
+  Divi's module class; the settings panel, the "show only for this choice" fields and the
+  builder placeholder still need a real Divi (the owner's one Divi client). See Phase 57 below.
 - **Phase 39's map pin has only run against a stand-in for Google Maps.** "Set Address on Map",
   the draggable pin and the Latitude/Longitude sync were driven in headless Chromium against a
   scripted stand-in (no API key here), so the real map tiles, real geocoding of a typed address and
@@ -89,13 +93,12 @@ something ships without being fully checked out, remove an item once it's actual
   course-correction from what this bullet originally said Phase 5 had scoped). "Upcoming vs.
   past" auto-filtering on the regular search/archive pages is still genuinely unbuilt — the
   calendar itself is the "what's coming up" view instead.
-- **The Shortcode Builder's classic-editor button is effectively dormant on this (and most modern)
+- ~~**The Shortcode Builder's classic-editor button is effectively dormant on this (and most modern)
   WordPress sites.** It only appears inside a genuine `wp_editor()` instance, and the block editor
-  — the default for Pages/Posts here — doesn't render one at all unless Classic Editor is active or
-  a "Classic" block is added. Confirmed directly: the popup's markup renders on the edit screen,
-  its opening button does not. The standalone "Shortcode Builder" admin page and the native
-  Gutenberg blocks are what actually cover day-to-day use; see Phase 5 below for the full
-  reasoning. Not a bug to fix so much as a realistic expectation to have about it.
+  — the default for Pages/Posts here — doesn't render one at all.~~ **Closed, Phase 57.** The block
+  editor now has its own way in (⋮ menu → "City Directory Shortcode", which inserts a Shortcode
+  block), the classic-editor pop-up only loads where a classic editor actually is, and Divi gained
+  a Listing Field module for the listing-page shortcodes. See Phase 57 below.
 - ~~No real Divi module or Elementor widget integration.~~ **Closed for Divi, Phase 21** — the
   owner confirmed Divi is the only page builder actually in use (this project is his alone), so
   Elementor was deliberately never built. See Phase 21 below, including exactly what could and
@@ -426,7 +429,8 @@ existed), a visual shortcode-builder tool, and real native Gutenberg blocks.
   screen, but its opening button does not. The standalone admin page (verified working) is the one
   that actually matters for Divi/Elementor day to day — this plugin does **not** include real Divi
   module or Elementor widget PHP classes (an appearing-inside-their-canvas integration), which
-  would be its own separate, product-specific undertaking.
+  would be its own separate, product-specific undertaking. *(Phase 57 later added a block-editor way in — the ⋮ menu — and a
+  Divi Listing Field module.)*
 - **Gutenberg blocks** (`CD_Blocks`) — real native blocks, not just shortcodes-in-a-generic-block:
   Listings Grid + Map, Search Form, Submission Form, My Subscription Manager, and a consolidated
   "Listing Data" block (covering all ten dynamic tags via a dropdown, rather than ten near-identical
@@ -4487,6 +4491,84 @@ it.
 - The Divi module in a real Divi.
 - A real page cache: the stale copy was simulated by rewriting the page in the browser, and a
   host's cache of the `/featured` response wasn't seen.
+
+## Phase 57 — Shortcode Builder in Both Editors, and a Divi Listing Field Module (plugin 0.52.0, done)
+
+Asked for by the owner on 2026-09-28, to close the "classic-editor button is effectively dormant"
+gap. Most of the owner's city sites will be plain WordPress (block editor); one current client
+uses Divi.
+
+**The problem.** The Shortcode Builder's "City Directory Shortcode" button sat beside "Add Media",
+which WordPress only draws inside a classic editor (`wp_editor()`). Pages and posts here use the
+block editor, so the button never appeared. The pop-up's hidden markup and script still loaded on
+every post edit screen anyway. In Divi, the listing-page shortcodes (address, hours, one field…)
+had no module, so building a listing page there meant copying each shortcode from the admin page
+and pasting it into a Text module.
+
+**What changed**
+- **Block editor:** a **"City Directory Shortcode"** item in the editor's ⋮ (Options) menu, under
+  Plugins. It opens the same pop-up and inserts the result as a **Shortcode block** at the
+  cursor. It is plain JS against the `wp.*` globals
+  (`assets/js/city-directory-shortcode-builder-editor.js`), so it needs no build step. It uses
+  `wp.editor.PluginMoreMenuItem`, falling back to `wp.editPost`'s for WordPress before 6.6.
+  Only post edit screens get it; the site and widget editors don't.
+- **Classic editor:** the button works as before, but the pop-up and its files now load only
+  when a classic editor actually drew the button (or the block editor asked for it), on any admin
+  screen, not just post edit screens. A screen with no editor carries nothing. A front-end
+  `wp_editor()` gets no button, since no pop-up is printed there.
+- **The pop-up:** a close (×) button, Escape closes it, it focuses the shortcode picker when it
+  opens and returns focus to whatever opened it when it closes.
+- **The admin page:** "Copy to Clipboard" now says **"Copied!"** (or that copying failed, in
+  red) for a couple of seconds. The page's help text points to the two in-editor ways in.
+- **Divi: "City Directory: Listing Field" module** (`CD_Divi_Listing_Field`), the Divi version of
+  the block editor's Listing Data block, for building a listing page in Divi's Theme Builder:
+  - A **Show** select with all 21 pieces of listing data (title, address, hours, reviews, one
+    field, all fields, photos, next/previous, features…).
+  - Only the setting that belongs to the chosen piece appears: image size, the field, keys to
+    leave out, linked type, same category only, which features.
+  - Divi can't change one select's options when another changes, so **Field** lists every type's
+    fields in one list, as "Phone (Businesses)"; a field several types share appears once.
+  - On a page that isn't a listing (such as the Theme Builder template itself), visitors see
+    nothing, and the builder shows a dashed placeholder naming the piece, instead of an empty
+    box.
+- **One renderer:** the Listing Data block's logic moved into `CD_Dynamic_Tags::render_tag()` and
+  `tag_choices()`, which the block's `render.php` and the Divi module both call, so they can't
+  drift apart. `CD_Divi::is_builder()` tells the builder's own previews from a visitor's page.
+
+**Verified against the WordPress 6.8.3 (SQLite) test install:**
+- **The block is unchanged:** the old and new `render.php` gave byte-identical output for 30
+  cases — every piece of data plus each setting (image size, one field, excluded keys, linked
+  type, same category, features source and keys), an unknown piece, and a field key containing
+  quotes — on a sample listing with an address, phone and website.
+- **Divi module, with a stand-in for Divi's `ET_Builder_Module`:**
+  - `et_builder_ready` registered it with the other 11 modules.
+  - Its fields: Show has 21 choices defaulting to Title; each other setting shows only for its
+    own choice; Field listed the five Business fields as "Phone (Businesses)" and so on.
+  - Its output matched `render_tag()` for 7 settings combinations (title, address, one field,
+    all fields minus two, image size, next/previous in the same category, features from tags).
+  - On a non-listing page it rendered nothing for a visitor and the placeholder with the builder
+    on; on a listing with the builder on, it rendered the real address.
+- **In headless Chromium:**
+  - **Dashboard:** no pop-up markup and no builder script.
+  - **Classic editor** (Pages switched to it by a test-only must-use plugin): one button, one
+    pop-up. The button opened it with the shortcode picker focused; Escape closed it and put
+    focus back on the button; the × closed it. Featured Image at Medium inserted
+    `[cd_listing_image size="medium"]` into the editor.
+  - **Block editor** (Posts): no classic button, one pop-up, and "City Directory Shortcode" under
+    Plugins in the ⋮ menu. Escape closed the pop-up. One Custom Field → Businesses → Phone
+    inserted a `core/shortcode` block containing `[cd_listing_field key="phone"]`.
+  - **Admin page:** no pop-up markup. Copying `[cd_listing_address]` put it on the clipboard and
+    showed "Copied!", which cleared after about 2.5 seconds. No page errors on any screen.
+  - Screenshots of the classic pop-up, the ⋮ menu and the copied message were checked.
+
+`php -l` was clean, `node --check` passed, and `npm run build` compiled.
+
+**Not verified:**
+- The Divi module in a real Divi: its settings panel, the fields that show for only one choice,
+  the Visual Builder placeholder, and output inside a real Theme Builder listing template.
+- Whether Divi's own text editor or the block editor's Classic block shows the classic button.
+  Neither was tried; the ⋮ menu item covers the block editor either way.
+- Tab doesn't stay trapped inside the pop-up (it has `aria-modal`, but focus can Tab out).
 
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
