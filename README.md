@@ -2005,7 +2005,7 @@ title). The Settings section was confirmed to render via `do_settings_sections()
 on every changed file. **Still unverified**: a real send through Postmark and how these look in a
 real inbox — see the email bullet in Known gaps above.
 
-## Phase 25.1 — Everything Pointed at the `we-are-web-services` GitHub Organization (done)
+## Phase 25.1 — Everything Pointed at the `we-are-web-services` GitHub Account (done)
 
 All three repos (`we-are-city-directory`, `-plugin`, `-theme`) now live under the
 `we-are-web-services` organization instead of the owner's personal `tigred24` account. (**Correction, Phase 31:** `we-are-web-services` is a personal
@@ -4487,6 +4487,11 @@ it.
 
 `php -l` was clean, `node --check` passed, and `npm run build` compiled.
 
+**Housekeeping after release:** the plugin's `package.json`/`package-lock.json` still said 0.5.0
+(from Phase 5); they now match `CD_VERSION` (0.52.0), and CLAUDE.md says to keep them matched.
+Only the build tool reads that number, so WordPress updates were never affected. Phase 25.1's
+heading now says GitHub "Account" rather than "Organization", matching its own correction note.
+
 **Not verified:**
 - The Divi module in a real Divi.
 - A real page cache: the stale copy was simulated by rewriting the page in the browser, and a
@@ -4562,6 +4567,11 @@ and pasting it into a Text module.
   - Screenshots of the classic pop-up, the ⋮ menu and the copied message were checked.
 
 `php -l` was clean, `node --check` passed, and `npm run build` compiled.
+
+**Housekeeping after release:** the plugin's `package.json`/`package-lock.json` still said 0.5.0
+(from Phase 5); they now match `CD_VERSION` (0.52.0), and CLAUDE.md says to keep them matched.
+Only the build tool reads that number, so WordPress updates were never affected. Phase 25.1's
+heading now says GitHub "Account" rather than "Organization", matching its own correction note.
 
 **Not verified:**
 - The Divi module in a real Divi: its settings panel, the fields that show for only one choice,

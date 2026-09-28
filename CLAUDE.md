@@ -87,7 +87,9 @@ deleting it, matching the convention already used throughout.
   bundled in both the plugin and the theme under the shared style handle `cd-font-awesome`, so
   only one copy ever loads.
 - Bump `CD_VERSION`/`CD_DB_VERSION` in `city-directory.php`'s header when shipping a schema or
-  version-relevant change — `CD_DB_VERSION` gates the table-migration path.
+  version-relevant change — `CD_DB_VERSION` gates the table-migration path. Keep the plugin's
+  `package.json`/`package-lock.json` `version` equal to `CD_VERSION` (`npm version X.Y.Z
+  --no-git-tag-version` in the plugin folder); only the build tool reads it, but it shouldn't drift.
 
 ## Commands
 
