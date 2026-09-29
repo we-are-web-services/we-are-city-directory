@@ -39,12 +39,22 @@ the domain listed. It currently reaches outside sites, so it's already open enou
 
 **SSH, SFTP and WP-CLI.** All outbound traffic from Anthropic-hosted cloud sessions goes through a
 web (HTTP/HTTPS) proxy, whatever the network access level, so port 22 is blocked. Checked on
-2026-09-28. The ways to get them:
-- **Remote Control.** Run Claude Code on the owner's own computer and steer it from the Claude app
-  or browser. It uses that computer's network and SSH keys, so WP-CLI, SFTP and database access all
-  work, with Claude Code's normal permission prompts. This is the practical route.
-- **A self-hosted environment.** Cloud sessions run on a server the owner operates. It's heavier,
-  and only offered on Team and Enterprise plans.
+2026-09-28.
+
+## The working split (agreed 2026-09-29)
+
+- **Cloud sessions** (claude.ai/code, like the plugin and theme development sessions): the default
+  for everything, from any device with nothing to keep running at home. That includes live sites,
+  through the REST API and wp-admin in a headless browser.
+- **A Local session in the Claude desktop app**, only for a job that needs SSH, SFTP or WP-CLI on
+  a live server. It runs on the owner's own computer, so it uses that computer's network and SSH
+  keys, with Claude Code's normal permission prompts.
+
+Considered and not needed:
+- **Remote Control** only lets a Local session be steered from another device (a phone, say). It
+  adds nothing for SSH that a Local session doesn't already have.
+- **A self-hosted environment** runs cloud sessions on a server the owner operates. It's for
+  companies, in public beta, and offered only on Team and Enterprise plans.
 
 ## Open questions and first tasks
 
@@ -52,7 +62,6 @@ web (HTTP/HTTPS) proxy, whatever the network access level, so port 22 is blocked
   - Confirm it was offered and installed plugin 0.52.0.
   - Try the Phase 57 Listing Field module in a real Divi. See the "Known gaps" entry in README.md.
 - Which sites should Claude have access to, and with which role on each?
-- Is it worth setting up Remote Control for WP-CLI and server work?
 - Anything else the owner wants to explore: routine maintenance, content updates, update checks
   across every city site, and so on.
 
