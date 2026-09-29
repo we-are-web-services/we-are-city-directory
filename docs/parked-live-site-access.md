@@ -1,6 +1,7 @@
 # Parked: Claude working directly on live WordPress sites
 
-**Status:** discussion parked on 2026-09-28, nothing set up yet. The owner may want to explore
+**Status:** discussion parked on 2026-09-28, nothing set up yet. **Superseded by the setup plan in
+[`hub-plan.md`](hub-plan.md) (2026-09-29)**; this note stays as the background. The owner may want to explore
 more before deciding. Come back here when that conversation picks up again.
 
 ## What was established
