@@ -16,9 +16,7 @@ breadth toward running many directories or multi-location brands from one instal
 
 - **The WAWS hub** — one place to run the business with Claude (code, live sites, WHMCS, WHM,
   Drive). The plan and setup now live in the `waws-hub` repo (`docs/hub-plan.md`), not here.
-- **Claude working directly on live WordPress sites** (REST API, wp-admin in a headless browser,
-  SSH/WP-CLI jobs go to a Local desktop-app session) — parked 2026-09-28, nothing set up yet. See
-  [`docs/parked-live-site-access.md`](docs/parked-live-site-access.md).
+- **Claude working directly on live WordPress sites** — parked 2026-09-28; the notes now live in the `waws-hub` repo (`docs/parked-live-site-access.md`).
 
 ## Known gaps & follow-ups
 
