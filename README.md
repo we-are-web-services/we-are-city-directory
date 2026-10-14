@@ -4586,6 +4586,33 @@ heading now says GitHub "Account" rather than "Organization", matching its own c
   Neither was tried; the ⋮ menu item covers the block editor either way.
 - Tab doesn't stay trapped inside the pop-up (it has `aria-modal`, but focus can Tab out).
 
+## Phase 58 — A Built-In News Type (plugin 0.53.0, done)
+
+Asked for by the owner on 2026-10-14, while moving the Jackson County Historical Commission site's
+News & Events page from GeoDirectory to this plugin: the page had a "News" block (GeoDirectory's
+`gd_news` type) and this plugin had nothing to replace it with. Stories, Photographs and the other
+non-default types on that site were made by hand in the Directory Types screen, so News follows the
+two types the plugin *does* seed, Business and Events.
+
+- **`CD_DB::maybe_seed_news_type()`** (new, called from `maybe_upgrade()`): creates **News**
+  (`cd_news`, slug `news`, megaphone icon, not default, no event support, Facebook auto-post on like the
+  other seeded types) with its details table, and asks for a rewrite-rule flush so `/news/` works
+  on the next request. Standard title, body, featured image, categories and tags; extra fields
+  (source, link…) are added per site in Custom Fields as with any type.
+- **Runs once, ever**, gated on `cd_news_type_seeded`, so deleting News on purpose keeps it deleted.
+- **Skipped when a type already uses the `news` slug or the `cd_news` key** (a hand-made one), so
+  nothing existing is duplicated or changed; the flag is still set.
+- `CD_VERSION` 0.52.0 → 0.53.0, `CD_DB_VERSION` 25 → 26; `package.json` and its lock file match.
+
+**Verified against a real WordPress install (latest, on SQLite), PHP 8.x, `wp eval`.** A site at
+DB 25 with only Business and Events upgraded to 26: News row, details table and flush flag created;
+`cd_news` is a registered post type; a published test News post got a permalink and
+`[cd_listings post_type="cd_news"]` rendered; re-running the upgrade made no second row; deleting
+News and upgrading again left it deleted; with a hand-made type on the `news` slug, no `cd_news`
+was created. `php -l` clean. **Not verified**: no browser, the admin screens, `/news/` over HTTP
+with pretty permalinks, or an upgrade on a real city site. **Not done**: the two publish mirrors
+were not synced, so no live site is offered this version yet.
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,

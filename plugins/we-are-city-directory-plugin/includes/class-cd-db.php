@@ -434,6 +434,7 @@ class CD_DB {
 
 		self::maybe_seed_default_directory_type();
 		self::maybe_seed_events_type();
+		self::maybe_seed_news_type();
 		self::maybe_default_facebook_autopost_on();
 		CD_Field_Library::maybe_seed();
 		self::maybe_grandfather_existing_users_as_verified();
@@ -695,6 +696,50 @@ class CD_DB {
 
 		update_option( 'cd_events_type_seeded', 1 );
 		update_option( 'cd_flush_rewrite_rules', 1 );
+	}
+
+	/**
+	 * Creates the built-in News type (`cd_news`, Phase 58): plain dated articles — a title, body,
+	 * featured image, categories and tags — with no event columns. Same pattern as
+	 * maybe_seed_events_type(): runs once, ever, gated on its own flag, so an owner who deletes
+	 * News on purpose doesn't get it back on the next schema bump. It is skipped when a type
+	 * with the `news` slug (or the key `cd_news`) already exists, e.g. one made by hand in the
+	 * Directory Types screen, so nothing existing is touched or duplicated.
+	 */
+	protected static function maybe_seed_news_type() {
+		if ( get_option( 'cd_news_type_seeded' ) ) {
+			return;
+		}
+
+		global $wpdb;
+		$types_table = CD_Directory_Types::table_name();
+		$post_type   = 'cd_news';
+		$taken       = CD_Directory_Types::get( $post_type )
+			|| $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$types_table} WHERE slug = %s LIMIT 1", 'news' ) );
+
+		if ( ! $taken ) {
+			$wpdb->insert(
+				$types_table,
+				array(
+					'post_type'       => $post_type,
+					'name_singular'   => __( 'News', 'city-directory' ),
+					'name_plural'     => __( 'News', 'city-directory' ),
+					'slug'            => 'news',
+					'icon'            => 'dashicons-megaphone',
+					'is_default'      => 0,
+					'active'          => 1,
+					'sort_order'      => (int) $wpdb->get_var( "SELECT COALESCE(MAX(sort_order), 0) FROM {$types_table}" ) + 1,
+					'supports_events' => 0,
+					'facebook_autopost' => 1,
+					'created_at'      => current_time( 'mysql' ),
+					'updated_at'      => current_time( 'mysql' ),
+				)
+			);
+			self::create_details_table( $post_type );
+			update_option( 'cd_flush_rewrite_rules', 1 );
+		}
+
+		update_option( 'cd_news_type_seeded', 1 );
 	}
 
 	/**
