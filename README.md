@@ -23,6 +23,25 @@ breadth toward running many directories or multi-location brands from one instal
 A running list of things deliberately deferred or still unverified — add to this whenever
 something ships without being fully checked out, remove an item once it's actually resolved.
 
+- **Found moving the first real site (jchctx.org, a Divi site, 2026-10-14), not yet fixed:**
+  - **A detail page built from a Page doesn't load the plugin's scripts or styles.** When a type's
+    Single Page is an assigned Page, `CD_Assets::should_load()` only looks for the older shortcodes
+    (`cd_listings`, `cd_map`, `cd_search_form`, …) in that Page's content. A Page made only of the
+    per-listing tags (`[cd_listing_map]`, `[cd_listing_gallery]`, …) loads nothing: no map, photos
+    stacked instead of a slider, no styling. Workaround used on the site: a hidden `[cd_tags]` in the
+    Page. The fix is to treat any `cd_listing_*` tag (and the Divi equivalents) as a reason to load.
+  - **A card's address line can be just a comma.** For a listing with no address, the card builds the
+    line from empty parts and shows "," (a listing with a city but no street shows ", City"). It
+    should show nothing when the street is blank. Workaround: `show_address="no"` on types without
+    addresses.
+  - **An assigned archive Page has no tag for the type's name**, so one shared archive Page can't
+    title itself ("Places", "Stories"); the site uses one small Page per type. A `[cd_archive_title]`
+    tag would let one Page serve every type.
+  - The CSV import has no latitude/longitude columns, so pins come from geocoding the address
+    (placeholder addresses land at the county centre); pins were corrected by hand.
+  - Other things not seen on that site, and the full record: the `waws-hub` repo's
+    `docs/jchctx-city-directory-move.md`.
+
 - **Very little real browser testing has happened.** Most phases (map/search, reviews, paid
   packages) have only been verified via `curl`/`wp-cli` against the real dev environment — never
   clicked through in an actual browser. Exceptions so far: Phases 27, 29, 30, 38 and 39 were driven in
