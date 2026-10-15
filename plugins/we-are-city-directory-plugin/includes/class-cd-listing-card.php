@@ -29,7 +29,7 @@ class CD_Listing_Card {
 			'thumbnail'    => CD_Listing_Page::thumbnail_url( $post->ID, $post->post_type ),
 			'lat'          => ( ! $private && isset( $details['lat'] ) ) ? (float) $details['lat'] : null,
 			'lng'          => ( ! $private && isset( $details['lng'] ) ) ? (float) $details['lng'] : null,
-			'address'      => $private ? CD_DB::public_area_line( $details ) : trim( ( $details['address_line1'] ?? '' ) . ', ' . ( $details['city'] ?? '' ), ', ' ),
+			'address'      => $private ? CD_DB::public_area_line( $details ) : implode( ', ', array_filter( array( trim( (string) ( $details['address_line1'] ?? '' ) ), trim( (string) ( $details['city'] ?? '' ) ) ) ) ),
 			'phone'        => $details['phone'] ?? '',
 			'distance_km'  => null,
 			'rating_avg'   => isset( $details['rating_avg'] ) && null !== $details['rating_avg'] ? (float) $details['rating_avg'] : null,

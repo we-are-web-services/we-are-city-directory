@@ -183,6 +183,7 @@ class CD_Shortcode_Builder {
 				),
 			),
 			'cd_my_subscription'  => array( 'label' => __( 'My Subscription Manager', 'city-directory' ), 'fields' => array() ),
+			'cd_archive_title'    => array( 'label' => __( 'Archive: Title', 'city-directory' ), 'fields' => array() ),
 			'cd_listing_title'    => array( 'label' => __( 'Listing: Title', 'city-directory' ), 'fields' => array() ),
 			'cd_listing_content'  => array( 'label' => __( 'Listing: Description', 'city-directory' ), 'fields' => array() ),
 			'cd_listing_image'    => array(

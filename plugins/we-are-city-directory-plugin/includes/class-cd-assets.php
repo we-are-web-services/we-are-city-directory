@@ -238,7 +238,18 @@ class CD_Assets {
 			|| self::has_shortcode( 'cd_categories' )
 			|| self::has_shortcode( 'cd_tags' )
 			|| self::has_shortcode( 'cd_recently_viewed' )
+			|| self::has_listing_tag()
 			|| self::has_plugin_block();
+	}
+
+	/**
+	 * A detail page built from an assigned Page can hold only the per-listing tags
+	 * ([cd_listing_map], [cd_listing_gallery]…) or Divi modules, none of which are in the check above,
+	 * so the map, slider and styling never loaded there (found on jchctx.org, 2026-10-14).
+	 */
+	protected static function has_listing_tag() {
+		global $post;
+		return $post instanceof WP_Post && (bool) preg_match( '/\[(?:cd_listing_|cd_divi_)[a-z_]+/', $post->post_content );
 	}
 
 	/**
