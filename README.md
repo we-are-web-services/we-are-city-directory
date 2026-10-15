@@ -4644,6 +4644,23 @@ on jchctx.org; check by clicking a photo on a multi-photo detail page (for examp
 `/places/brackenridge-cemetery/`) after updating. Idea noted, not built: a "preview with a sample
 listing" for template Pages (GeoDirectory showed placeholder items on its template pages).
 
+## Phase 60 — The Photo Viewer No Longer Covers the Page (plugin 0.53.2, done)
+
+A regression found minutes after 0.53.1 went live on jchctx.org (2026-10-15). 0.53.1 made the click-to-enlarge
+script load on Page-built detail pages. The script creates its viewer with the `hidden` attribute, but the
+plugin's own `.cd-gallery-lightbox { display: flex }` overrode it, so on any theme that does not add its
+own `[hidden]` rule at a later point in the page, a dark overlay with × and arrow buttons covered every
+page with a gallery and blocked clicks. The bug was in the plugin before; it had only gone unnoticed
+because the script rarely ran. Fix: `display: flex` now applies only to `.cd-gallery-lightbox:not([hidden])`,
+so the viewer is hidden until opened on every theme. The companion theme's own `[hidden]` rule probably
+hid it already, by load order; that was never tested on a real site.
+
+**Verified:** in headless Chromium on a stand-in page with the plugin's real CSS and script. The 0.53.1
+CSS reproduced the bug (overlay `display: flex` and on top at page load); the 0.53.2 CSS hides it at load, opens it with
+the photo showing on a click, and hides it again on Esc. **Not verified:** on jchctx.org or any WordPress
+site after the update; the prev/next buttons were not clicked in the stand-in test. Lesson: check a
+fresh page load, not only the clicked state, after a change that loads new script or styles.
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,
