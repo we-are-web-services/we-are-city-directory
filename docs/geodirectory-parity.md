@@ -7,7 +7,9 @@ Written 2026-10-15 at David's request: "I want We Are City Directory to have as 
 - **Scope rule (David, 2026-10-15):** parity stays inside the City Directory's own scope: **one city, one website, one product**. Multi-city, multi-location, franchise and chain-branch features are ruled out (see `CLAUDE.md`, "Product scope"). They are listed at the bottom as *not wanted*, not as gaps.
 - **Where GeoDirectory's side comes from:** the plugins' own readme files and file lists, read through the plugin editor on jchctx.org (GeoDirectory core 2.8.191, plus the Events, Custom Post Types, Location Manager, Marker Cluster and Custom Map Styles add-ons), and the core installer and uninstall code. **None of it was seen running**: the plugins were switched off and could not be switched on, so a feature that only shows in the live admin screens may be missing from this list.
 - **Where the City Directory's side comes from:** the phase titles in `README.md` and a search of the plugin code. **Not re-tested.** A status of "has it" means a phase says so, not that it was checked again today.
-- **Status:** **Has** (built), **Partly** (built, but narrower or not compared in detail), **Missing** (not found in the code), **Not wanted** (outside the scope rule).
+- **Status:** **Has** (built), **Partly** (built, but narrower or not compared in detail), **Missing** (not found in the code, and **no decision recorded**: never discussed), **Left out on purpose** (David decided against it earlier: README, "Considered and left out", from the roadmap agreed 2026-09-27, or another recorded decision), **Held** (decided to wait), **Not wanted** (outside the scope rule).
+- **"No decision recorded" means none in `README.md`, `CLAUDE.md` or `docs/`.** A decision made only in conversation would not show up here; David may remember one.
+- **Correction, 2026-10-15:** the first version of this list marked several items "Missing" that were already decided against. They are now marked **Left out on purpose**, with the reason the README gives. Because the new goal ("as much of what GeoDirectory has") may change an earlier decision, each of those is in the "Ask David again" list near the end, not silently reopened.
 - Premium add-on names are GeoDirectory's own; as far as David knows they are paid AyeCode products. The core plugin is free.
 
 ## 1. Top priority: standard pages that build themselves
@@ -37,9 +39,11 @@ Suggested design (to agree before building):
 | Frontend edit, owner dashboard (My Listings) | Has | Phase 7 |
 | Owner delete, field history / post revisions | Has | Phase 51 |
 | Listing moderation | Has | `cd_require_moderation` setting |
-| Duplicate alert while submitting (add-on) | Missing | Only a "report a duplicate" option on the Report form (Phase 49) |
-| Per-user or per-package listing limits | Partly | Package rules exist (Phases 37-40); a plain per-user listing limit was not found |
-| Sample/dummy data and a setup wizard | Missing | Not found. Settings export/import (Phase 51) covers copying one city's setup to the next. |
+| Duplicate alert while submitting (add-on) | Missing | No decision recorded. Only a "report a duplicate" option on the Report form (Phase 49). |
+| Per-user listing limits | Left out on purpose | README: "There's no limit, which is what the owner wants." Package rules exist (Phases 37-40). |
+| Setup wizard, sample data, maintenance tools | Left out on purpose | README lists "GeoDirectory's setup wizard, sample data and maintenance tools" as considered and left out. Settings export/import (Phase 51) covers copying one city's setup to the next. |
+| Classifieds statuses, "Big Data" mode, a details-tab builder | Left out on purpose | Same README list |
+| Posting a listing while logged out | Left out on purpose | README: contradicts Phase 7 (mandatory registration) |
 
 ## 3. Search, maps and browsing
 
@@ -48,27 +52,29 @@ Suggested design (to agree before building):
 | Proximity ("near me") and radius search | Has | Radius search is part of the core (Phase 1); Phases 14, 27, 43 |
 | Searching custom fields | Has | Phase 8 |
 | Advanced Search Filters add-on (any custom field as a filter, AJAX, smart autocomplete) | Partly | Searchable custom fields and Places autocomplete; a per-field filter builder was not found |
-| A-Z search, "Best of" lists | Missing | Not found in the code |
+| A-Z search, "Best of" lists | Missing | No decision recorded. (Sorting A-Z already exists: Phase 22, Phase 45.) |
 | Google Maps | Has | Phases 14, 27, 46 |
-| OpenStreetMap option | Missing | Not found |
+| OpenStreetMap option | Left out on purpose | README: "Real sites will have a Google key." |
 | Marker Cluster add-on | Has | Phase 16 |
-| Custom Map Styles add-on (colour pickers, Snazzy presets) | Missing | Not found |
+| Custom Map Styles add-on (colour pickers, Snazzy presets) | Missing | No decision recorded |
 | Category and tag browsing pages and displays | Has | Phases 5, 46 |
 | Next / previous listing | Has | `[cd_listing_next_prev]` |
 | Recently viewed | Has | Phase 49 |
-| Favourites / saved listings | Missing | Stated in the plugin's privacy notes: "Favourites don't exist" |
+| Favourites / saved listings | Left out on purpose | README: "The owner doesn't want the extra user features." |
 
 ## 4. Reviews, trust and messaging
 
 | GeoDirectory feature | Status | Notes |
 |---|---|---|
 | Reviews and star ratings | Has | Phases 2, 35, 49 (per type) |
-| MultiRatings add-on (several rating categories, photos in reviews) | Missing | Not found |
+| MultiRatings add-on (several rating categories, photos in reviews) | Missing | No decision recorded |
+| Recent Reviews block, star styles, one review per user | Held | README: held until reviews are switched on for a type |
 | Contact the listing owner | Has | Phase 31 (built-in form; GeoDirectory needs a form plugin) |
 | Claim Listing Manager add-on | Has | Phases 6, 42 |
 | Report a listing | Has | Phase 49 |
 | reCAPTCHA add-on | Has | Phase 18 (v3) |
 | Badges | Has | Phases 19, 47 |
+| Automatic rule-based badges beyond Claimed | Left out on purpose | README, considered and left out |
 
 ## 5. Money
 
@@ -91,8 +97,8 @@ Suggested design (to agree before building):
 | CSV import and export of listings | Has | Phase 12 (upload, preview, map columns) |
 | CSV import of categories and reviews, re-import to update | Partly | Listings only were confirmed; categories travel in Settings export (Phase 51) |
 | Social Importer add-on (Facebook, Google, Yelp, Trip Advisor, one at a time) | Partly | Bulk Google Places import (Phase 24); Facebook is outbound auto-post (Phase 15), not an import |
-| WP All Import add-on | Missing | Not found |
-| REST API with API keys | Partly | The plugin has REST routes; GeoDirectory's key management screen was not compared |
+| WP All Import add-on | Missing | No decision recorded |
+| REST API with API keys | Left out on purpose | README: "an API-key REST API" considered and left out. The plugin's own routes exist for its own use. |
 | Structured data and SEO templates | Has | Phase 48 |
 | Privacy export and erase tools | Has | Phase 50 |
 | Editable notification emails | Has | Phases 25, 50 |
@@ -103,7 +109,7 @@ Suggested design (to agree before building):
 |---|---|---|
 | Works with any theme; Gutenberg blocks | Has | Phases 5, 46, 56 |
 | Divi | Has | Phases 21, 57 (native modules) |
-| Elementor, Bricks, Beaver Builder, Breakdance | Missing | Shortcodes work in them; no native elements. Phase 21 recorded that Elementor modules were deliberately not built "blind". |
+| Elementor, Bricks, Beaver Builder, Breakdance | Left out on purpose | Phase 21 and the README: Divi is the only builder in use, so Elementor was deliberately never built; "Elementor/Bricks support" is on the left-out list. Shortcodes work in all of them. |
 | Template pages built from a page builder | Has | Phase 5 (assigned Pages, dynamic tags); a sample-listing preview on those pages is not built (GeoDirectory fills them with a sample listing) |
 | Sidebar widgets | Partly | Blocks and shortcodes only; the classic widget screen was not compared |
 | 40+ widgets, shortcodes and blocks | Partly | 35 shortcodes and 12 blocks; the lists were not compared one by one |
@@ -113,10 +119,10 @@ Suggested design (to agree before building):
 
 | GeoDirectory add-on | Status | Notes |
 |---|---|---|
-| BuddyPress integration | Missing | Decision for David |
-| List Manager (users make public lists) | Missing | Decision for David |
-| Compare Listings | Missing | Decision for David |
-| Embeddable Ratings Badge | Missing | Decision for David |
+| BuddyPress integration | Missing | No decision recorded; for David |
+| List Manager (users make public lists) | Missing | No decision recorded; for David |
+| Compare Listings | Missing | No decision recorded; for David |
+| Embeddable Ratings Badge | Missing | No decision recorded; for David |
 | Multilingual (WPML, Polylang) | Not checked | Not compared |
 
 ## 10. Not wanted (outside the single-site, single-city scope)
@@ -124,15 +130,30 @@ Suggested design (to agree before building):
 - **Location Manager** (many countries, regions, cities, neighbourhoods; per-location SEO pages): ruled out.
 - **Franchise Manager** (one listing in many locations): ruled out.
 - Anything that runs several directories from one install (WordPress Multisite): ruled out; each city is its own install.
+- **Events RSVP / ticketing** (a "who's coming" list, calendar export, ticketing): ruled out by the owner, 2026-09-11 (README, "Not yet built").
+- **Location-based permalinks and multi-city settings**: out of scope (README, left-out list).
+
+## Ask David again
+
+These were decided against earlier (README, "Considered and left out"). The goal has since widened to "as much of what GeoDirectory has", so each needs a fresh yes or no before anything is built:
+
+1. Favourites / saved listings (earlier reason: the owner doesn't want the extra user features).
+2. OpenStreetMap option (earlier reason: real sites will have a Google key).
+3. Setup wizard and sample data (the settings export/import already helps a new city).
+4. Per-user listing limits (earlier reason: no limit wanted).
+5. A REST API with keys.
+6. Elementor, Bricks and other builders (earlier reason: Divi only).
+7. Classifieds statuses, Big Data mode, a details-tab builder.
 
 ## Suggested order (for David to change)
 
+Only items with no earlier decision, plus the pages item David asked for directly:
+
 1. Standard pages that build themselves (section 1).
-2. Duplicate alert while submitting; a per-user listing limit.
-3. Sample data and a first-run setup for a new city.
-4. Favourites / saved listings.
-5. Map look: custom map styles, OpenStreetMap option.
-6. Multiple rating categories; A-Z search; per-field search filters.
-7. Elementor and other page builders; community extras (lists, compare, badge, BuddyPress).
+2. Duplicate alert while submitting.
+3. Custom map styles.
+4. Multiple rating categories (and the held review extras when reviews are switched on).
+5. A-Z search and per-field search filters.
+6. Community extras (lists, compare, ratings badge, BuddyPress) if wanted.
 
 Each item would be its own phase, branch and pull request, with the "Verified / not verified" write-up the README already uses.
