@@ -23,6 +23,7 @@ breadth toward running many directories or multi-location brands from one instal
 A running list of things deliberately deferred or still unverified — add to this whenever
 something ships without being fully checked out, remove an item once it's actually resolved.
 
+- **GeoDirectory parity (David, 2026-10-15): "as much of what GeoDirectory has", inside the single-city, single-site scope.** The checklist, with what is built, partly built, missing and ruled out, is `docs/geodirectory-parity.md`. **First item: the standard pages (Add Listing, Search, Browse/Map, Login, My Subscription, Terms) should build themselves on activation and update, with no button, and the uninstall must never delete pages.** Not built yet.
 - **Found moving the first real site (jchctx.org, a Divi site, 2026-10-14), not yet fixed:**
   - ~~**A detail page built from a Page doesn't load the plugin's scripts or styles.** When a type's
     Single Page is an assigned Page, `CD_Assets::should_load()` only looks for the older shortcodes
