@@ -42,7 +42,8 @@ Suggested design (to agree before building):
 | Duplicate alert while submitting (add-on) | Missing | No decision recorded. Only a "report a duplicate" option on the Report form (Phase 49). |
 | Per-user listing limits | Left out on purpose | README: "There's no limit, which is what the owner wants." Package rules exist (Phases 37-40). |
 | Setup wizard, sample data, maintenance tools | Left out on purpose | README lists "GeoDirectory's setup wizard, sample data and maintenance tools" as considered and left out. Settings export/import (Phase 51) covers copying one city's setup to the next. |
-| Classifieds statuses, "Big Data" mode, a details-tab builder | Left out on purpose | Same README list |
+| Classifieds statuses, "Big Data" mode | Left out on purpose | README, considered and left out |
+| Details-tab builder (tabs on a listing page) | **Confirmed left out** | David, 2026-10-15: does not want tabs on a listing page and never used them with GeoDirectory |
 | Posting a listing while logged out | Left out on purpose | README: contradicts Phase 7 (mandatory registration) |
 
 ## 3. Search, maps and browsing
@@ -143,7 +144,7 @@ These were decided against earlier (README, "Considered and left out"). The goal
 4. Per-user listing limits (earlier reason: no limit wanted).
 5. A REST API with keys.
 6. Elementor, Bricks and other builders (earlier reason: Divi only).
-7. Classifieds statuses, Big Data mode, a details-tab builder.
+7. Classifieds statuses and Big Data mode. (The details-tab builder is settled: confirmed left out by David, 2026-10-15.)
 
 ## Suggested order (for David to change)
 
