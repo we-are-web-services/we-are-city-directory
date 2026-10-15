@@ -24,19 +24,19 @@ A running list of things deliberately deferred or still unverified — add to th
 something ships without being fully checked out, remove an item once it's actually resolved.
 
 - **Found moving the first real site (jchctx.org, a Divi site, 2026-10-14), not yet fixed:**
-  - **A detail page built from a Page doesn't load the plugin's scripts or styles.** When a type's
+  - ~~**A detail page built from a Page doesn't load the plugin's scripts or styles.** When a type's
     Single Page is an assigned Page, `CD_Assets::should_load()` only looks for the older shortcodes
     (`cd_listings`, `cd_map`, `cd_search_form`, …) in that Page's content. A Page made only of the
     per-listing tags (`[cd_listing_map]`, `[cd_listing_gallery]`, …) loads nothing: no map, photos
     stacked instead of a slider, no styling. Workaround used on the site: a hidden `[cd_tags]` in the
-    Page. The fix is to treat any `cd_listing_*` tag (and the Divi equivalents) as a reason to load.
-  - **A card's address line can be just a comma.** For a listing with no address, the card builds the
+    Page. The fix is to treat any `cd_listing_*` tag (and the Divi equivalents) as a reason to load.~~ **Closed, Phase 58.**
+  - ~~**A card's address line can be just a comma.** For a listing with no address, the card builds the
     line from empty parts and shows "," (a listing with a city but no street shows ", City"). It
     should show nothing when the street is blank. Workaround: `show_address="no"` on types without
-    addresses.
-  - **An assigned archive Page has no tag for the type's name**, so one shared archive Page can't
+    addresses.~~ **Closed, Phase 58.**
+  - ~~**An assigned archive Page has no tag for the type's name**, so one shared archive Page can't
     title itself ("Places", "Stories"); the site uses one small Page per type. A `[cd_archive_title]`
-    tag would let one Page serve every type.
+    tag would let one Page serve every type.~~ **Closed, Phase 58.**
   - The CSV import has no latitude/longitude columns, so pins come from geocoding the address
     (placeholder addresses land at the county centre); pins were corrected by hand.
   - Other things not seen on that site, and the full record: the `waws-hub` repo's
@@ -4604,6 +4604,30 @@ heading now says GitHub "Account" rather than "Organization", matching its own c
 - Whether Divi's own text editor or the block editor's Classic block shows the classic button.
   Neither was tried; the ⋮ menu item covers the block editor either way.
 - Tab doesn't stay trapped inside the pop-up (it has `aria-modal`, but focus can Tab out).
+
+## Phase 58 — Three Fixes Found Moving jchctx.org (plugin 0.53.0, done)
+
+The three plugin gaps found on 2026-10-14 when the first real site (jchctx.org, built with Divi) was
+moved onto the City Directory. Record of that move: the `waws-hub` repo's `docs/jchctx-city-directory-move.md`.
+
+- **Scripts and styles on a detail page built from a Page.** `CD_Assets::should_load()` only looked for
+  the older shortcodes, so a Page made only of per-listing tags (`[cd_listing_map]`,
+  `[cd_listing_gallery]`…) loaded nothing: no map, stacked photos, no styling. A new
+  `has_listing_tag()` check treats any `[cd_listing_*` tag, or any Divi module tag (`[cd_divi_*`), as
+  a reason to load. The hidden `[cd_tags]` workaround on the live site can be removed.
+- **A card with no address no longer shows a comma.** The two places that build a card's address line
+  (`CD_Search::hydrate_row()` and `CD_Listing_Card::item_from_post()`) now join the non-empty street
+  and city with ", ", so a blank street shows just the city and no address at all shows nothing.
+  `show_address="no"` on the live site can be undone.
+- **New `[cd_archive_title]` tag** (also in the Shortcode Builder as "Archive: Title"): the category or
+  tag name on a category/tag archive, otherwise the type's plural name ("Places", "Stories"). It reads
+  the archive being viewed through `CD_Listing_Display::page_context()`, which already survives the
+  swap to an assigned archive Page, so one shared archive Page can title itself for every type.
+
+**Verified:** `php -l` on all five changed files; the tag-detection pattern and the address join were
+run on sample inputs in plain PHP (matches `[cd_listing_map]` and `[cd_divi_listing_gallery x]`, not
+`[cd_listings]`; address cases: blank/blank, city only, street only, both). **Not verified:** none of it
+has run inside WordPress, in a browser, or on jchctx.org; the dev environment was not started.
 
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
