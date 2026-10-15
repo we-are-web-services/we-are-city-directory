@@ -17,6 +17,7 @@ if ( $card['show_excerpt'] ) {
 }
 $category = $card['show_category'] ? ( $item['category'] ?? null ) : null;
 $badges   = $card['show_badges'] ? CD_Badge_Display::card_html( CD_Badges::for_listing( $item['id'] ) ) : array( 'inline' => '', 'overlay' => '' );
+$favourite = ! empty( $card['show_favourite'] ) ? CD_Favourites::button_html( $item['id'], $item['post_type'] ?? '', 'cd-favourite-card' ) : '';
 $classes  = 'cd-listing-card' . ( $item['featured'] ? ' cd-listing-featured' : '' );
 ?>
 <article class="<?php echo esc_attr( $classes ); ?>" data-cd-listing-id="<?php echo esc_attr( $item['id'] ); ?>">
@@ -24,9 +25,11 @@ $classes  = 'cd-listing-card' . ( $item['featured'] ? ' cd-listing-featured' : '
 		<div class="cd-card-media">
 			<img src="<?php echo esc_url( $item['thumbnail'] ); ?>" alt="" loading="lazy" />
 			<?php echo $badges['overlay']; // phpcs:ignore -- escaped in CD_Badge_Display. ?>
+			<?php echo $favourite; // phpcs:ignore -- escaped in CD_Favourites. ?>
 		</div>
 	<?php else : ?>
 		<?php echo $badges['overlay']; // phpcs:ignore -- escaped in CD_Badge_Display. ?>
+		<?php echo $favourite; // phpcs:ignore -- escaped in CD_Favourites. ?>
 	<?php endif; ?>
 	<div class="cd-listing-card-body">
 		<?php echo $badges['inline']; // phpcs:ignore -- escaped in CD_Badge_Display. ?>

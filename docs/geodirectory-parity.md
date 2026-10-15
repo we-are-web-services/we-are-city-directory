@@ -61,7 +61,7 @@ Suggested design (to agree before building):
 | Category and tag browsing pages and displays | Has | Phases 5, 46 |
 | Next / previous listing | Has | `[cd_listing_next_prev]` |
 | Recently viewed | Has | Phase 49 |
-| Favourites / saved listings | **To build (David, 2026-10-15)** | Earlier left out ("the owner doesn't want the extra user features"); reversed for a version with **no account and no login**: kept in the visitor's own browser, like Recently Viewed. **Thumbs-up icon, not a heart** (David). GeoDirectory's own favourites need a logged-in user (its code saves them to the user's profile and does nothing when nobody is logged in). |
+| Favourites / saved listings | **Built, Phase 62 (plugin 0.55.0)** | Earlier left out ("the owner doesn't want the extra user features"); reversed for a version with **no account and no login**: kept in the visitor's own browser, like Recently Viewed. **Thumbs-up icon, not a heart** (David). GeoDirectory's own favourites need a logged-in user (its code saves them to the user's profile and does nothing when nobody is logged in). |
 
 ## 4. Reviews, trust and messaging
 
@@ -169,3 +169,5 @@ Each item would be its own phase, branch and pull request, with the "Verified / 
 - **What visitors give up:** they stay on one browser and device; clearing browsing data or a private window loses them; they can't be emailed or shared.
 - **No account option, ever (David, 2026-10-15):** no login, profile or account-synced favourites for visitors. Favourites stay browser-only.
 - **Not verified:** nothing is built or tested; the privacy tools (Phase 50) would need no change if nothing is stored on the server, but that should be re-checked when it is built.
+
+**Built 2026-10-16 (Phase 62):** David's answers were a thumbs-up icon alone that changes colour, on by default, a Favourites page among the standard pages, a cap of 100, and a small thumbs-up over the corner of the photo. Not verified: a real theme, Divi, a phone.

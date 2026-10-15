@@ -265,7 +265,184 @@
 		} ).catch( function () {} );
 	}
 
+	/**
+	 * Favourites (Phase 62): the thumbs-up. Picks are kept only in this browser (localStorage), up to
+	 * cdListingsI18n.favCap, oldest dropped first. Buttons print hidden and are shown only when the
+	 * browser can really save. Each [cd_favourites] shell asks the /favourites route for the cards.
+	 */
+	var FAV_KEY = 'cd_favourites';
+	var favOk = null;
+
+	function favAvailable() {
+		if ( null === favOk ) {
+			try {
+				window.localStorage.setItem( '__cd_test', '1' );
+				window.localStorage.removeItem( '__cd_test' );
+				favOk = true;
+			} catch ( e ) {
+				favOk = false;
+			}
+		}
+		return favOk;
+	}
+
+	function readFavs() {
+		try {
+			var list = JSON.parse( window.localStorage.getItem( FAV_KEY ) || '[]' );
+			return Array.isArray( list ) ? list.filter( function ( e ) {
+				return e && e.id;
+			} ) : [];
+		} catch ( e ) {
+			return [];
+		}
+	}
+
+	function writeFavs( list ) {
+		var cap = ( window.cdListingsI18n && window.cdListingsI18n.favCap ) || 100;
+		try {
+			window.localStorage.setItem( FAV_KEY, JSON.stringify( list.slice( -cap ) ) );
+			return true;
+		} catch ( e ) {
+			return false;
+		}
+	}
+
+	function favText( key, fallback ) {
+		return ( window.cdListingsI18n && window.cdListingsI18n[ key ] ) || fallback;
+	}
+
+	function paintFavs( root ) {
+		if ( ! favAvailable() ) {
+			return;
+		}
+		var picked = {};
+		readFavs().forEach( function ( e ) {
+			picked[ e.id ] = true;
+		} );
+		( root || document ).querySelectorAll( '[data-cd-favourite]' ).forEach( function ( btn ) {
+			var on = !! picked[ parseInt( btn.getAttribute( 'data-cd-favourite' ), 10 ) ];
+			var label = on ? favText( 'favRemove', 'Remove from favourites' ) : favText( 'favAdd', 'Add to favourites' );
+			btn.hidden = false;
+			btn.classList.toggle( 'is-picked', on );
+			btn.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
+			btn.setAttribute( 'aria-label', label );
+			btn.setAttribute( 'title', label );
+		} );
+	}
+
+	function toggleFav( btn ) {
+		var id = parseInt( btn.getAttribute( 'data-cd-favourite' ), 10 );
+		if ( ! id ) {
+			return;
+		}
+		var list = readFavs();
+		var had = list.some( function ( e ) {
+			return e.id === id;
+		} );
+		list = list.filter( function ( e ) {
+			return e.id !== id;
+		} );
+		if ( ! had ) {
+			list.push( { id: id, type: btn.getAttribute( 'data-cd-type' ) || '' } );
+		}
+		if ( ! writeFavs( list ) ) {
+			return;
+		}
+		paintFavs( document );
+		// On the favourites list itself, an un-picked card goes away at once.
+		if ( had ) {
+			var card = btn.closest( '[data-cd-favourites] .cd-listing-card' );
+			if ( card ) {
+				var section = card.closest( '[data-cd-favourites]' );
+				card.remove();
+				if ( ! section.querySelector( '.cd-listing-card' ) ) {
+					section.querySelector( '[data-cd-favourites-empty]' ).hidden = false;
+				}
+			}
+		}
+	}
+
+	function loadFavourites( section ) {
+		var atts = {};
+		try {
+			atts = JSON.parse( section.getAttribute( 'data-cd-favourites' ) || '{}' );
+		} catch ( e ) {
+			atts = {};
+		}
+		var items = section.querySelector( '[data-cd-favourites-items]' );
+		var empty = section.querySelector( '[data-cd-favourites-empty]' );
+		if ( ! favAvailable() ) {
+			items.innerHTML = '';
+			empty.textContent = favText( 'favBlocked', 'Your browser is blocking saved favourites, so they cannot be kept here.' );
+			empty.hidden = false;
+			return;
+		}
+		var ids = readFavs().reverse().map( function ( e ) {
+			return e.id;
+		} ); // Newest pick first.
+		var base = window.cdListingsI18n && window.cdListingsI18n.restBase;
+		if ( ! ids.length || ! base || ! window.fetch ) {
+			items.innerHTML = '';
+			empty.hidden = false;
+			return;
+		}
+		var url = base + 'favourites' + ( base.indexOf( '?' ) === -1 ? '?' : '&' ) + 'ids=' + encodeURIComponent( ids.join( ',' ) ) + '&atts=' + encodeURIComponent( JSON.stringify( atts ) );
+		window.fetch( url, { credentials: 'same-origin' } ).then( function ( r ) {
+			return r.ok ? r.json() : null;
+		} ).then( function ( data ) {
+			if ( ! data ) {
+				return;
+			}
+			// Forget picks for listings that no longer exist or are not published.
+			var found = data.ids || [];
+			var keep = readFavs().filter( function ( e ) {
+				return found.indexOf( e.id ) !== -1;
+			} );
+			if ( keep.length !== readFavs().length ) {
+				writeFavs( keep );
+			}
+			items.innerHTML = data.html || '';
+			empty.hidden = !! data.html;
+			items.querySelectorAll( '.cd-carousel' ).forEach( bindCarousel );
+			paintFavs( items );
+		} ).catch( function () {} );
+	}
+
+	function initFavourites() {
+		document.addEventListener( 'click', function ( ev ) {
+			var btn = ev.target.closest && ev.target.closest( '[data-cd-favourite]' );
+			if ( ! btn ) {
+				return;
+			}
+			ev.preventDefault();
+			ev.stopPropagation();
+			toggleFav( btn );
+		} );
+		paintFavs( document );
+		document.querySelectorAll( '[data-cd-favourites]' ).forEach( loadFavourites );
+		// Cards added later (a filtered or paged list) get painted too.
+		if ( window.MutationObserver ) {
+			new MutationObserver( function ( muts ) {
+				var added = muts.some( function ( m ) {
+					return m.addedNodes.length;
+				} );
+				if ( added ) {
+					paintFavs( document );
+				}
+			} ).observe( document.body, { childList: true, subtree: true } );
+		}
+		// Another tab changed the picks.
+		window.addEventListener( 'storage', function ( ev ) {
+			if ( ev.key !== FAV_KEY ) {
+				return;
+			}
+			paintFavs( document );
+			document.querySelectorAll( '[data-cd-favourites]' ).forEach( loadFavourites );
+		} );
+	}
+
 	function init() {
+		initFavourites();
 		document.querySelectorAll( '[data-cd-listings]' ).forEach( bindLayoutButtons );
 		document.querySelectorAll( '.cd-carousel' ).forEach( bindCarousel );
 		document.querySelectorAll( '[data-cd-recent]' ).forEach( loadRecent );

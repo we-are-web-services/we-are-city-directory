@@ -83,6 +83,13 @@ class CD_Standard_Pages {
 				'shortcode'    => '[cd_login]',
 				'blocks'       => "<!-- wp:shortcode -->\n[cd_login]\n<!-- /wp:shortcode -->",
 			),
+			'favourites'  => array(
+				'slug'      => 'favourites',
+				'title'     => __( 'Favourites', 'city-directory' ),
+				'detect'    => array( '[cd_favourites', 'wp:city-directory/favourites', 'cd_divi_favourites' ),
+				'shortcode' => '[cd_favourites]',
+				'blocks'    => '<!-- wp:city-directory/favourites /-->',
+			),
 			'terms'       => array(
 				'slug'      => 'terms-and-conditions',
 				'title'     => __( 'Terms and Conditions', 'city-directory' ),

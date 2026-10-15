@@ -22,7 +22,7 @@ class CD_Listing_Display {
 	const ARCHIVE_OPTION = 'cd_archive_display';
 
 	/** Every kind of display schema() describes. */
-	const KINDS = array( 'listings', 'spotlight', 'search', 'map', 'categories', 'tags', 'recent' );
+	const KINDS = array( 'listings', 'spotlight', 'search', 'map', 'categories', 'tags', 'recent', 'favourites' );
 
 	/** Visitor-selectable layouts, in button order. */
 	const LAYOUTS = array( 'list', 'grid1', 'grid2', 'grid3', 'grid4', 'grid5' );
@@ -55,6 +55,20 @@ class CD_Listing_Display {
 					'heading'   => array( 'label' => __( 'Heading', 'city-directory' ), 'type' => 'text', 'default' => __( 'Recently viewed', 'city-directory' ), 'group' => 'content' ),
 					'post_type' => array( 'label' => __( 'Custom post type', 'city-directory' ), 'type' => 'select', 'source' => 'post_types', 'default' => '', 'group' => 'content', 'empty' => __( 'All types', 'city-directory' ) ),
 					'count'     => array( 'label' => __( 'How many', 'city-directory' ), 'type' => 'number', 'default' => '4', 'group' => 'content' ),
+				) + $style
+			);
+		}
+		if ( 'favourites' === $for ) {
+			// Favourites (Phase 62): like Recently Viewed, its own content settings, then the
+			// Listings display's layout, carousel and card settings.
+			$style = array_filter( self::schema( 'listings' ), static fn( $f ) => in_array( $f['group'], array( 'layout', 'carousel', 'card' ), true ) && ! in_array( $f['key'], array( 'show_map_link' ), true ) );
+			$style['layout']['options'][''] = __( 'Grid', 'city-directory' );
+			return self::finish_fields(
+				array(
+					'heading'    => array( 'label' => __( 'Heading', 'city-directory' ), 'type' => 'text', 'default' => __( 'My favourites', 'city-directory' ), 'group' => 'content' ),
+					'empty_text' => array( 'label' => __( 'Text when nothing is picked yet', 'city-directory' ), 'type' => 'text', 'default' => __( "You haven't picked any favourites yet. Tap the thumbs-up on a listing to keep it here.", 'city-directory' ), 'group' => 'content' ),
+					'post_type'  => array( 'label' => __( 'Custom post type', 'city-directory' ), 'type' => 'select', 'source' => 'post_types', 'default' => '', 'group' => 'content', 'empty' => __( 'All types', 'city-directory' ) ),
+					'count'      => array( 'label' => __( 'Most to show', 'city-directory' ), 'type' => 'number', 'default' => '100', 'group' => 'content' ),
 				) + $style
 			);
 		}
@@ -359,6 +373,13 @@ class CD_Listing_Display {
 			'type'    => 'toggle',
 			'default' => 'yes',
 			'group'   => 'card',
+		);
+		$fields['show_favourite'] = array(
+			'label'   => __( 'Thumbs-up (favourite) button', 'city-directory' ),
+			'type'    => 'toggle',
+			'default' => 'yes',
+			'group'   => 'card',
+			'help'    => __( 'Visitors pick favourites with no account; the picks stay in their own browser. Switch it off for the whole site in Settings.', 'city-directory' ),
 		);
 		$fields['show_directions'] = array(
 			'label'   => __( '"Directions" button', 'city-directory' ),
@@ -687,7 +708,7 @@ class CD_Listing_Display {
 			'card'     => __( 'Cards', 'city-directory' ),
 			'map'      => __( 'Map', 'city-directory' ),
 		);
-		if ( 'recent' === $for ) {
+		if ( in_array( $for, array( 'recent', 'favourites' ), true ) ) {
 			unset( $groups['results'], $groups['map'] );
 		}
 		if ( 'spotlight' === $for ) {
@@ -1177,6 +1198,7 @@ class CD_Listing_Display {
 			'read_more'      => 'yes' === $s['read_more'] ? $s['read_more_text'] : '',
 			'show_category'  => 'yes' === $s['show_category'],
 			'show_hours'     => 'yes' === $s['show_hours'],
+			'show_favourite' => 'yes' === ( $s['show_favourite'] ?? 'yes' ),
 			'show_directions' => 'yes' === $s['show_directions'],
 			'show_map_link'  => 'listings' === $for && 'yes' === ( $s['show_map_link'] ?? 'no' ) && 'yes' === ( $s['show_map'] ?? 'no' ),
 		);

@@ -56,6 +56,10 @@ class CD_Assets {
 			array(
 				'slide'    => __( 'Slide %d', 'city-directory' ),
 				'restBase' => esc_url_raw( rest_url( 'city-directory/v1/' ) ),
+				'favAdd'     => __( 'Add to favourites', 'city-directory' ),
+				'favRemove'  => __( 'Remove from favourites', 'city-directory' ),
+				'favBlocked' => __( 'Your browser is blocking saved favourites, so they cannot be kept here.', 'city-directory' ),
+				'favCap'     => CD_Favourites::CAP,
 			)
 		);
 
@@ -242,6 +246,7 @@ class CD_Assets {
 			|| self::has_shortcode( 'cd_categories' )
 			|| self::has_shortcode( 'cd_tags' )
 			|| self::has_shortcode( 'cd_recently_viewed' )
+			|| self::has_shortcode( 'cd_favourites' )
 			|| self::has_listing_tag()
 			|| self::has_plugin_block();
 	}
@@ -286,6 +291,7 @@ class CD_Assets {
 		'cd_categories'         => 'cd_divi_categories',
 		'cd_tags'               => 'cd_divi_tags',
 		'cd_recently_viewed'    => 'cd_divi_recently_viewed',
+		'cd_favourites'         => 'cd_divi_favourites',
 	);
 
 	protected static function has_shortcode( $tag ) {

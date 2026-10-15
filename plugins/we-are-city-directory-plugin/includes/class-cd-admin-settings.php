@@ -151,6 +151,7 @@ class CD_Admin_Settings {
 		register_setting( self::OPTION_GROUP, 'cd_claims_require_admin_review', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
 		register_setting( self::OPTION_GROUP, 'cd_terms_page_id', array( 'sanitize_callback' => 'absint', 'default' => 0 ) );
 		register_setting( self::OPTION_GROUP, 'cd_contact_enabled', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
+		register_setting( self::OPTION_GROUP, 'cd_favourites_enabled', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
 		register_setting( self::OPTION_GROUP, 'cd_notify_admin', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
 		register_setting( self::OPTION_GROUP, 'cd_notify_admin_email', array( 'sanitize_callback' => 'sanitize_email' ) );
 		register_setting( self::OPTION_GROUP, 'cd_notify_owners', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
@@ -259,6 +260,13 @@ class CD_Admin_Settings {
 			'cd_contact_enabled',
 			__( 'Contact Form', 'city-directory' ),
 			array( __CLASS__, 'field_contact_enabled' ),
+			self::PAGE_SLUG,
+			'cd_claims'
+		);
+		add_settings_field(
+			'cd_favourites_enabled',
+			__( 'Favourites', 'city-directory' ),
+			array( __CLASS__, 'field_favourites_enabled' ),
 			self::PAGE_SLUG,
 			'cd_claims'
 		);
@@ -770,6 +778,16 @@ class CD_Admin_Settings {
 			checked( 1, (int) get_option( 'cd_contact_enabled', 1 ), false ),
 			esc_html__( 'Show a "Contact" form on claimed listings', 'city-directory' ),
 			esc_html__( 'Visitors can message the business from its listing page; it\'s emailed to the listing owner\'s account email, which is never shown on the page. Not shown on listings that are still claimable (they show the Claim box instead). Protected by reCAPTCHA when configured, a hidden spam trap, and a limit of 5 messages per visitor per hour.', 'city-directory' )
+		);
+	}
+
+	public static function field_favourites_enabled() {
+		printf(
+			'<input type="hidden" name="cd_favourites_enabled" value="0" /><label><input type="checkbox" name="cd_favourites_enabled" value="1" %s /> %s</label>
+			<p class="description">%s</p>',
+			checked( 1, (int) get_option( 'cd_favourites_enabled', 1 ), false ),
+			esc_html__( 'Show a thumbs-up on listings so visitors can keep favourites', 'city-directory' ),
+			esc_html__( 'No account or login: each visitor\'s picks are kept in their own browser only (up to 100), and nothing is stored on this site. They see them on the Favourites page. A display can also hide the button with its own "Thumbs-up" card setting.', 'city-directory' )
 		);
 	}
 
