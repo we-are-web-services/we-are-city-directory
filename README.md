@@ -23,7 +23,7 @@ breadth toward running many directories or multi-location brands from one instal
 A running list of things deliberately deferred or still unverified — add to this whenever
 something ships without being fully checked out, remove an item once it's actually resolved.
 
-- **GeoDirectory parity (David, 2026-10-15): "as much of what GeoDirectory has", inside the single-city, single-site scope.** The checklist, with what is built, partly built, missing and ruled out, is `docs/geodirectory-parity.md`. **First item: the standard pages (Add Listing, Search, Browse/Map, Login, My Subscription, Terms) should build themselves on activation and update, with no button, and the uninstall must never delete pages.** Not built yet.
+- **GeoDirectory parity (David, 2026-10-15): "as much of what GeoDirectory has", inside the single-city, single-site scope.** The checklist, with what is built, partly built, missing and ruled out, is `docs/geodirectory-parity.md`. ~~**First item: the standard pages should build themselves on activation and update, with no button, and the uninstall must never delete pages.**~~ **Closed, Phase 61.** Next: browser-only favourites (thumbs-up, no login).
 - **Found moving the first real site (jchctx.org, a Divi site, 2026-10-14), not yet fixed:**
   - ~~**A detail page built from a Page doesn't load the plugin's scripts or styles.** When a type's
     Single Page is an assigned Page, `CD_Assets::should_load()` only looks for the older shortcodes
@@ -4661,6 +4661,60 @@ CSS reproduced the bug (overlay `display: flex` and on top at page load); the 0.
 the photo showing on a click, and hides it again on Esc. **Not verified:** on jchctx.org or any WordPress
 site after the update; the prev/next buttons were not clicked in the stand-in test. Lesson: check a
 fresh page load, not only the clicked state, after a change that loads new script or styles.
+
+## Phase 61 — The Standard Pages Build Themselves (plugin 0.54.0, done)
+
+First item of the GeoDirectory parity checklist (`docs/geodirectory-parity.md`), asked for by David on
+2026-10-15: the plugin creates its standard pages itself, **with no button**, the way GeoDirectory's
+installer does, and never deletes pages. Plan and the reasoning: `docs/standard-pages-plan.md`.
+
+**Before:** the plugin created no pages. It found Add Listing, Log In and My Listings by looking for a
+published page holding the shortcode, and failed quietly when there was none ("Edit listing" links
+went to the home page; the My Listings link did not show).
+
+**Now** (`CD_Standard_Pages`): on a new install and on every plugin update (whenever the saved version
+differs from `CD_VERSION`, like GeoDirectory), it makes sure these pages exist, using GeoDirectory's
+own names and addresses where it has them: **Add Listing** (`add-listing`), **Search page**
+(`search`), **Location** (`location`), **Terms and Conditions** (`terms-and-conditions`, the same
+"ENTER YOUR SITE TERMS AND CONDITIONS HERE" placeholder, **not** selected as the plugin's Terms page),
+and two the plugin itself needs and GeoDirectory lacks: **My Listings** (`my-listings`) and **Log In**
+(`log-in`). GeoDirectory's three template pages are not needed (the built-in templates cover them).
+For each page:
+1. If the page remembered in `cd_page_<name>` still exists (even in the Trash), nothing happens.
+2. Otherwise a page that already does the job is **adopted** (only its ID is recorded; it is never
+   edited): a published page holding the shortcode, the block or the Divi module (Add Listing, My
+   Listings, Log In), or a page at the same address (Search, Location, Terms).
+3. Otherwise it is created, published: as **blocks** when the block editor is in use (so the settings
+   panel is there), as **shortcodes** when the Classic Editor plugin or Divi is active. Log In uses a
+   Shortcode block, because there is no login block.
+
+Departures from GeoDirectory, on purpose: a page at the right address that lacks the shortcode, block
+or Divi module is **not** adopted and not duplicated; the City Directory settings page shows a
+one-line note instead (information only, no button), because the plugin finds those three pages by
+what they contain. And the plugin's three page finders (`find_submission_page_url()`,
+`find_login_page_url()`, `find_my_listings_url()`) now also recognise block pages and Divi modules.
+
+Like GeoDirectory, a page deleted for good comes back at the next plugin update; one in the Trash does
+not. Nothing in the plugin deletes pages (no `uninstall.php`; a test checks the code).
+
+`CD_VERSION` 0.53.2 → 0.54.0 (`CD_DB_VERSION` unchanged).
+
+**Verified on a real, fresh WordPress 7.1.3 on SQLite (PHP 8.3), with WP-CLI and over real HTTP:**
+a fresh install creates the six pages as blocks, published, recorded; all six render (200, no
+errors) and the plugin's own finders return the right three; Search, Location and Log In render
+**identical** HTML to their shortcode versions (Add Listing differs only in a log-in link that carries its
+own page number, My Listings by one space inside a closing tag); running again changes nothing, forced
+re-runs add no duplicates; a deleted page is recreated, a trashed one is not; an existing site (a
+shortcode page, a block page, a Divi-module page, and a page at `/search`) has all four adopted, none
+duplicated and all byte-for-byte unchanged, and the finders find them; a site shaped like jchctx.org
+(pages at `add-listing`, `search`, `location`) gets exactly three pages added (My Listings, Log In,
+Terms); an unrelated page at `/add-listing` is left alone and not duplicated, and the settings page
+shows the note; with the Classic Editor plugin or Divi present the pages are shortcodes; deleting the
+plugin leaves all six pages in place (28 scripted checks, plus the settings-page, mode and delete-the-plugin
+checks). `php -l` clean. **Not verified:** how the pages look in a particular theme or Divi (no real
+browser); the update path through WordPress's own plugin updater (the version check was exercised
+directly); real Divi (only its constant was simulated); behaviour on MySQL (the earlier phases and
+this one ran on SQLite).
 
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 

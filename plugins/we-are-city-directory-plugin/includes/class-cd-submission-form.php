@@ -264,7 +264,7 @@ class CD_Submission_Form {
 		$page_id = $wpdb->get_var(
 			"SELECT ID FROM {$wpdb->posts}
 			WHERE post_type = 'page' AND post_status = 'publish'
-			AND post_content LIKE '%[cd_submit_listing%'
+			AND ( post_content LIKE '%[cd_submit_listing%' OR post_content LIKE '%wp:city-directory/submit-listing%' OR post_content LIKE '%cd_divi_submit_listing%' )
 			ORDER BY ID ASC LIMIT 1"
 		);
 
@@ -278,7 +278,7 @@ class CD_Submission_Form {
 		$page_id = $wpdb->get_var(
 			"SELECT ID FROM {$wpdb->posts}
 			WHERE post_type = 'page' AND post_status = 'publish'
-			AND ( post_content LIKE '%[cd_my_subscription%' OR post_content LIKE '%wp:city-directory/my-subscription%' )
+			AND ( post_content LIKE '%[cd_my_subscription%' OR post_content LIKE '%wp:city-directory/my-subscription%' OR post_content LIKE '%cd_divi_my_subscription%' )
 			ORDER BY ID ASC LIMIT 1"
 		);
 		return $page_id ? (string) get_permalink( $page_id ) : '';

@@ -1020,6 +1020,10 @@ class CD_Admin_Settings {
 			// This page isn't under WordPress's own Settings menu, which is the only place core
 			// prints settings errors/"Settings saved" on its own.
 			settings_errors( self::OPTION_GROUP );
+			// Standard pages the plugin needs to find but cannot (Phase 61): information only.
+			foreach ( CD_Standard_Pages::status_notes() as $standard_page_note ) {
+				echo '<div class="notice notice-warning"><p>' . esc_html( $standard_page_note ) . '</p></div>';
+			}
 			?>
 			<?php if ( $cleared ) : ?>
 				<div class="notice notice-warning">

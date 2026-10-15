@@ -12,7 +12,7 @@ Written 2026-10-15 at David's request: "I want We Are City Directory to have as 
 - **Correction, 2026-10-15:** the first version of this list marked several items "Missing" that were already decided against. They are now marked **Left out on purpose**, with the reason the README gives. Because the new goal ("as much of what GeoDirectory has") may change an earlier decision, each of those is in the "Ask David again" list near the end, not silently reopened.
 - Premium add-on names are GeoDirectory's own; as far as David knows they are paid AyeCode products. The core plugin is free.
 
-## 1. Top priority: standard pages that build themselves
+## 1. Top priority: standard pages that build themselves (built: Phase 61, plugin 0.54.0)
 
 **GeoDirectory:** on install (and again if they are missing) its installer creates **seven pages** with default content and remembers each page's ID in its settings: Add Listing (`add-listing`), Search page (`search`), Terms and Conditions, Location (`location`), and three template pages (GD Archive, GD Archive Item, GD Details). A site owner never builds them.
 
