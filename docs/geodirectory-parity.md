@@ -61,7 +61,7 @@ Suggested design (to agree before building):
 | Category and tag browsing pages and displays | Has | Phases 5, 46 |
 | Next / previous listing | Has | `[cd_listing_next_prev]` |
 | Recently viewed | Has | Phase 49 |
-| Favourites / saved listings | Left out on purpose | README: "The owner doesn't want the extra user features." |
+| Favourites / saved listings | **To build (David, 2026-10-15)** | Earlier left out ("the owner doesn't want the extra user features"); reversed for a version with **no account and no login**: kept in the visitor's own browser, like Recently Viewed. **Thumbs-up icon, not a heart** (David). GeoDirectory's own favourites need a logged-in user (its code saves them to the user's profile and does nothing when nobody is logged in). |
 
 ## 4. Reviews, trust and messaging
 
@@ -138,23 +138,34 @@ Suggested design (to agree before building):
 
 These were decided against earlier (README, "Considered and left out"). The goal has since widened to "as much of what GeoDirectory has", so each needs a fresh yes or no before anything is built:
 
-1. Favourites / saved listings (earlier reason: the owner doesn't want the extra user features).
-2. OpenStreetMap option (earlier reason: real sites will have a Google key).
-3. Setup wizard and sample data (the settings export/import already helps a new city).
-4. Per-user listing limits (earlier reason: no limit wanted).
-5. A REST API with keys.
-6. Elementor, Bricks and other builders (earlier reason: Divi only).
-7. Classifieds statuses and Big Data mode. (The details-tab builder is settled: confirmed left out by David, 2026-10-15.)
+1. OpenStreetMap option (earlier reason: real sites will have a Google key).
+2. Setup wizard and sample data (the settings export/import already helps a new city).
+3. Per-user listing limits (earlier reason: no limit wanted).
+4. A REST API with keys.
+5. Elementor, Bricks and other builders (earlier reason: Divi only).
+6. Classifieds statuses and Big Data mode.
+
+(Settled already: favourites are **to build**, browser-only with a thumbs-up icon; the details-tab builder is confirmed left out.) (The details-tab builder is settled: confirmed left out by David, 2026-10-15.)
 
 ## Suggested order (for David to change)
 
-Only items with no earlier decision, plus the pages item David asked for directly:
+Only items with no earlier decision, plus the two items David asked for directly (the standard pages and favourites):
 
 1. Standard pages that build themselves (section 1).
-2. Duplicate alert while submitting.
-3. Custom map styles.
-4. Multiple rating categories (and the held review extras when reviews are switched on).
-5. A-Z search and per-field search filters.
-6. Community extras (lists, compare, ratings badge, BuddyPress) if wanted.
+2. Browser-only favourites with a thumbs-up icon (see below).
+3. Duplicate alert while submitting.
+4. Custom map styles.
+5. Multiple rating categories (and the held review extras when reviews are switched on).
+6. A-Z search and per-field search filters.
+7. Community extras (lists, compare, ratings badge, BuddyPress) if wanted.
 
 Each item would be its own phase, branch and pull request, with the "Verified / not verified" write-up the README already uses.
+
+## Favourites: what David asked for (2026-10-15)
+
+- **Browser-only:** no profile, no login, nothing about the visitor stored on the server. The saved listing IDs live in the visitor's own browser (local storage), the way Recently Viewed already does.
+- **Icon: a thumbs-up, not a heart.** Font Awesome is already bundled with the plugin and theme (Phase 55), so a thumbs-up icon is available; confirm the exact icon and its filled/unfilled look when building.
+- **Likely pieces (to agree before building):** the thumbs-up button on listing cards and the listing page; a "My favourites" block and shortcode that lists the saved ones; the same settings pattern as the other displays (`CD_Listing_Display::schema()`); a plain-language note that favourites stay on this browser and device.
+- **What visitors give up:** they stay on one browser and device; clearing browsing data or a private window loses them; they can't be emailed or shared.
+- **Later, only if wanted:** also saving them to a logged-in user's account so they follow that person across devices. Not part of this build.
+- **Not verified:** nothing is built or tested; the privacy tools (Phase 50) would need no change if nothing is stored on the server, but that should be re-checked when it is built.
