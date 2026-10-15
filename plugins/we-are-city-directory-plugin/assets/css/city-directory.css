@@ -842,10 +842,14 @@
 	position: fixed;
 	inset: 0;
 	background: rgba(0, 0, 0, 0.85);
-	display: flex;
 	align-items: center;
 	justify-content: center;
 	z-index: 10000;
+}
+/* Only while open: a plain `display: flex` on the class above beat the `hidden` attribute and kept the
+   dark overlay over the whole page (found on jchctx.org, 2026-10-15). */
+.cd-gallery-lightbox:not([hidden]) {
+	display: flex;
 }
 .cd-gallery-lightbox-image {
 	max-width: 90vw;
