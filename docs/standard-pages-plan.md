@@ -1,6 +1,6 @@
 # Standard pages that build themselves: plan
 
-Status: **proposed, waiting for David's approval. No code written yet.** (2026-10-16)
+Status: **built (Phase 61, plugin 0.54.0).** This plan was revised after David's answers (2026-10-16): emulate GeoDirectory for all three decisions (its page names and addresses, its Terms placeholder, creating missing pages on every update), blocks by default with shortcodes for Classic Editor and Divi, and keep My Listings and Log In. The README's Phase 61 is the record of what was built and tested; this file is the reasoning.
 
 David's instruction (2026-10-15): the City Directory should create its standard pages by itself, the way GeoDirectory does on install, **with no button**; and the plugin's uninstall must **never delete pages**. This is the first item on `docs/geodirectory-parity.md`.
 

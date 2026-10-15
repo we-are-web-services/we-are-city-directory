@@ -106,7 +106,7 @@ class CD_Login {
 		$page_id = $wpdb->get_var(
 			"SELECT ID FROM {$wpdb->posts}
 			WHERE post_type = 'page' AND post_status = 'publish'
-			AND post_content LIKE '%[cd_login%'
+			AND ( post_content LIKE '%[cd_login%' OR post_content LIKE '%cd_divi_login%' )
 			ORDER BY ID ASC LIMIT 1"
 		);
 
