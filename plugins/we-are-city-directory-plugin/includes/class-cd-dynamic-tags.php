@@ -35,6 +35,7 @@ class CD_Dynamic_Tags {
 		add_shortcode( 'cd_listing_hours', array( __CLASS__, 'tag_hours' ) );
 		add_shortcode( 'cd_listing_directions', array( __CLASS__, 'tag_directions' ) );
 		add_shortcode( 'cd_listing_report', array( __CLASS__, 'tag_report' ) );
+		add_shortcode( 'cd_listing_favourite', array( __CLASS__, 'tag_favourite' ) );
 	}
 
 	/**
@@ -62,6 +63,7 @@ class CD_Dynamic_Tags {
 			'hours'         => __( 'Hours (Open now)', 'city-directory' ),
 			'directions'    => __( 'Get Directions', 'city-directory' ),
 			'report'        => __( 'Report This Listing', 'city-directory' ),
+			'favourite'     => __( 'Favourite (thumbs-up)', 'city-directory' ),
 			'gallery'       => __( 'Photos (slider or grid)', 'city-directory' ),
 			'next_prev'     => __( 'Next / Previous Listing', 'city-directory' ),
 			'features'      => __( 'Features (ticked boxes and tags)', 'city-directory' ),
@@ -168,6 +170,12 @@ class CD_Dynamic_Tags {
 		}
 		$url = CD_Listing_Card::directions_url( $details['lat'] ?? null, $details['lng'] ?? null );
 		return $url ? '<p class="cd-get-directions"><a class="cd-button" href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html__( 'Get Directions', 'city-directory' ) . '</a></p>' : '';
+	}
+
+	/** The thumbs-up button for the current listing (Phase 62); nothing when favourites are off. */
+	public static function tag_favourite() {
+		$listing = self::current_listing();
+		return $listing ? CD_Favourites::button_html( $listing->ID, $listing->post_type, 'cd-favourite-single' ) : '';
 	}
 
 	/** "Report this listing" (Phase 49). */

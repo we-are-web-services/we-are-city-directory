@@ -23,7 +23,7 @@ breadth toward running many directories or multi-location brands from one instal
 A running list of things deliberately deferred or still unverified — add to this whenever
 something ships without being fully checked out, remove an item once it's actually resolved.
 
-- **GeoDirectory parity (David, 2026-10-15): "as much of what GeoDirectory has", inside the single-city, single-site scope.** The checklist, with what is built, partly built, missing and ruled out, is `docs/geodirectory-parity.md`. ~~**First item: the standard pages should build themselves on activation and update, with no button, and the uninstall must never delete pages.**~~ **Closed, Phase 61.** Next: browser-only favourites (thumbs-up, no login).
+- **GeoDirectory parity (David, 2026-10-15): "as much of what GeoDirectory has", inside the single-city, single-site scope.** The checklist, with what is built, partly built, missing and ruled out, is `docs/geodirectory-parity.md`. ~~**First item: the standard pages should build themselves on activation and update, with no button, and the uninstall must never delete pages.**~~ **Closed, Phase 61.** ~~Next: browser-only favourites (thumbs-up, no login).~~ **Closed, Phase 62.** The Divi module for Favourites and a real theme are unverified (see Phase 62).
 - **Found moving the first real site (jchctx.org, a Divi site, 2026-10-14), not yet fixed:**
   - ~~**A detail page built from a Page doesn't load the plugin's scripts or styles.** When a type's
     Single Page is an assigned Page, `CD_Assets::should_load()` only looks for the older shortcodes
@@ -4715,6 +4715,60 @@ checks). `php -l` clean. **Not verified:** how the pages look in a particular th
 browser); the update path through WordPress's own plugin updater (the version check was exercised
 directly); real Divi (only its constant was simulated); behaviour on MySQL (the earlier phases and
 this one ran on SQLite).
+
+## Phase 62 — Favourites: a Thumbs-Up, Kept Only in the Visitor's Browser (plugin 0.55.0, done)
+
+Second item of the GeoDirectory parity checklist, built to David's answers of 2026-10-16: **a thumbs-up
+icon alone that changes colour when picked, on by default, a Favourites page among the self-building
+standard pages, a cap of 100, and a small thumbs-up over the corner of the photo.** Earlier decisions
+still hold: no account, login or profile for visitors, ever; thumbs-up not a heart; no counts. Plan:
+`docs/favourites-plan.md`.
+
+- **Nothing is stored on the server.** Picks live in the visitor's own browser (`localStorage`, key
+  `cd_favourites`, up to 100, oldest dropped first), the way Recently Viewed (Phase 49) works, so the
+  privacy tools (Phase 50) need no change. Clearing browsing data or a private window loses them.
+- `CD_Favourites` (`includes/class-cd-favourites.php`): `button_html()` prints the button **hidden**; the
+  script shows it only when the browser can really save (a blocked-storage browser sees no button, and
+  the Favourites page says why). `[cd_favourites]` prints an empty shell the script fills from a new
+  `GET /wp-json/city-directory/v1/favourites?ids=&atts=` route, which returns the cards of published
+  listings only, newest pick first, plus which IDs are still real so the browser forgets deleted or
+  unpublished ones.
+- **Where the button shows:** on every listing card (over the bottom-right corner of the photo, or the
+  top-right of a card without one; the card's title link still covers the card, the button sits above it
+  and a click does not open the listing); on the listing page next to the title (or anywhere through the
+  `[cd_listing_favourite]` tag / Listing Data block / Divi Listing Field "Favourite (thumbs-up)").
+- **Settings (one list, as always):** a new `favourites` display kind in `CD_Listing_Display::schema()`
+  (heading, empty-list text, type, most to show, plus the layout, carousel and card settings), so the
+  **Favourites block**, `[cd_favourites]`, the Shortcode Builder entry and the **Divi module** share one
+  set. A new card setting **Thumbs-up (favourite) button** (`show_favourite`, default yes) is on every
+  display. Site-wide switch: Listings → Settings → "Favourites" (`cd_favourites_enabled`, default on,
+  included in Site Setup export/import); off means no button, no list, no shortcode output.
+- **Standard page:** `Favourites` (`/favourites`, `[cd_favourites]` or its block) is created and adopted
+  like the other standard pages (Phase 61): an existing page holding the shortcode, block or Divi module,
+  or a page at `/favourites`, is adopted and never edited.
+- The picked button turns the brand colour (`--cd-primary-color`); keyboard works; `aria-pressed` and the
+  label ("Add to favourites" / "Remove from favourites") track the state; other open tabs update through
+  the `storage` event.
+
+**Verified against the real dev environment** (fresh WordPress 7.1.3 on SQLite, headless Chromium, three
+listings plus a draft): the Favourites page shows the empty message on a new browser; every card has a
+thumbs-up; clicking picks without opening the listing; `aria-pressed`, the class, the label and the
+background colour change; Enter on the focused button picks; picks survive a reload; the Favourites page
+in a second tab lists exactly the picked cards; un-picking on that page removes the card at once, the
+other tab follows through the `storage` event, and the empty message returns; the listing page has its
+own thumbs-up; a draft and a deleted ID drop out of the list and out of storage; with 100 stored, a new
+pick keeps 100 and drops the oldest; blocked storage (a throwing `localStorage`) hides every button and
+the Favourites page explains why; `show_favourite="no"` removes the buttons from one display; the site
+switch off removes the buttons, the list and the shortcode output; the photo-corner button sits inside the
+photo's bottom-right corner; the `[cd_listing_favourite]` tag and `render_tag( 'favourite' )` give the
+button on a listing and nothing elsewhere; the block, shortcode and Shortcode Builder entries are
+registered and the builder lists the new card setting; `php -l`, `node --check`, `npm run build`. The
+standard-pages tests (Phase 61) still pass; the "three pages added" check on an existing site is now four.
+
+**Not verified:** a real theme (only Twenty Twenty-Five and the companion theme's markup were seen), the
+Divi module and Divi's shortcode-based Favourites page (the module is a copy of the Recently Viewed one,
+never run inside Divi), a phone, MySQL, Safari or Firefox, and the block's inspector panel in the editor
+(it reuses the shared `DisplayInspector`, built but not opened).
 
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 

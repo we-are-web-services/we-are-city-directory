@@ -34,6 +34,7 @@ class CD_Site_Setup {
 		'cd_require_moderation',
 		'cd_claims_require_admin_review',
 		'cd_contact_enabled',
+		'cd_favourites_enabled',
 		'cd_notify_admin',
 		'cd_notify_owners',
 		'cd_max_image_mb',

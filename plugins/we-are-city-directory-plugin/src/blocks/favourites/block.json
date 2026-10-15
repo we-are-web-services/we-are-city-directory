@@ -1,0 +1,14 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "city-directory/favourites",
+	"title": "CD: Favourites",
+	"category": "widgets",
+	"icon": "thumbs-up",
+	"description": "The listings this visitor picked with the thumbs-up, kept only in their own browser — same as the [cd_favourites] shortcode.",
+	"attributes": {},
+	"supports": { "html": false },
+	"textdomain": "city-directory",
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php"
+}

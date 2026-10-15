@@ -23,6 +23,7 @@ const tagOptions = [
 	{ label: 'Hours (Open now)', value: 'hours' },
 	{ label: 'Get Directions', value: 'directions' },
 	{ label: 'Report This Listing', value: 'report' },
+	{ label: 'Favourite (thumbs-up)', value: 'favourite' },
 	{ label: 'Photos (slider or grid)', value: 'gallery' },
 	{ label: 'Next / Previous Listing', value: 'next_prev' },
 	{ label: 'Features (ticked boxes and tags)', value: 'features' },

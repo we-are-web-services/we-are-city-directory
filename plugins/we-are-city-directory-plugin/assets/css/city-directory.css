@@ -1292,6 +1292,44 @@ a.cd-card-action {
 	margin: 0 0 12px;
 }
 
+/* Favourites (Phase 62): a thumbs-up, kept only in the visitor's browser */
+.cd-favourite {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.92);
+	color: #6b6b6b;
+	font-size: 15px;
+	line-height: 1;
+	cursor: pointer;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+.cd-favourite[hidden] { display: none; }
+.cd-favourite:hover,
+.cd-favourite:focus-visible { color: var(--cd-primary-color, #185fa5); }
+.cd-favourite.is-picked {
+	background: var(--cd-primary-color, #185fa5);
+	color: #fff;
+}
+/* On a card it sits over the corner of the photo, above the card's stretched title link. */
+.cd-favourite-card {
+	position: absolute;
+	right: 8px;
+	bottom: 8px;
+	z-index: 3;
+}
+.cd-listing-card > .cd-favourite-card { top: 8px; bottom: auto; }
+.cd-favourite-single { margin: 0 0 8px; }
+.cd-favourites { margin: 24px 0; }
+.cd-favourites-heading { margin: 0 0 12px; }
+.cd-favourites-empty { margin: 12px 0; }
+.cd-favourites-note { margin: 12px 0 0; font-size: 13px; color: #6b6b6b; }
+
 /* Report this listing (Phase 49) */
 .cd-report-box {
 	margin-top: 16px;

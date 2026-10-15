@@ -16,6 +16,7 @@ while ( have_posts() ) :
 			<?php $cd_badges = CD_Badges::for_listing( get_the_ID() ); ?>
 			<?php echo CD_Badge_Display::page_html( $cd_badges, 'above_title' ); // phpcs:ignore -- escaped in CD_Badge_Display. ?>
 			<h1><?php the_title(); ?></h1>
+			<?php echo CD_Favourites::button_html( get_the_ID(), get_post_type(), 'cd-favourite-single' ); // phpcs:ignore -- escaped in CD_Favourites. ?>
 			<?php echo CD_Badge_Display::page_html( $cd_badges, 'below_title' ); // phpcs:ignore -- escaped in CD_Badge_Display. ?>
 			<?php if ( CD_Reviews::ratings_on( $post_type ) ) : ?>
 				<?php echo CD_Reviews::stars_html( $details['rating_avg'], $details['rating_count'] ); ?>

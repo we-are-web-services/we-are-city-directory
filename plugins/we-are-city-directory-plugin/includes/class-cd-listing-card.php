@@ -130,6 +130,7 @@ class CD_Listing_Card {
 			'read_more'      => '',
 			'show_category'  => false,
 			'show_hours'     => true,
+			'show_favourite' => true,
 			'show_directions' => false,
 			'show_map_link'  => false,
 		);
