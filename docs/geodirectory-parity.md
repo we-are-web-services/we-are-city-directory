@@ -167,5 +167,5 @@ Each item would be its own phase, branch and pull request, with the "Verified / 
 - **Icon: a thumbs-up, not a heart.** Font Awesome is already bundled with the plugin and theme (Phase 55), so a thumbs-up icon is available; confirm the exact icon and its filled/unfilled look when building.
 - **Likely pieces (to agree before building):** the thumbs-up button on listing cards and the listing page; a "My favourites" block and shortcode that lists the saved ones; the same settings pattern as the other displays (`CD_Listing_Display::schema()`); a plain-language note that favourites stay on this browser and device.
 - **What visitors give up:** they stay on one browser and device; clearing browsing data or a private window loses them; they can't be emailed or shared.
-- **Later, only if wanted:** also saving them to a logged-in user's account so they follow that person across devices. Not part of this build.
+- **No account option, ever (David, 2026-10-15):** no login, profile or account-synced favourites for visitors. Favourites stay browser-only.
 - **Not verified:** nothing is built or tested; the privacy tools (Phase 50) would need no change if nothing is stored on the server, but that should be re-checked when it is built.
