@@ -100,7 +100,11 @@ class CD_Assets {
 			wp_enqueue_script( 'cd-listing-links', CD_PLUGIN_URL . 'assets/js/city-directory-listing-links.js', array( 'cd-map' ), CD_VERSION, true );
 		}
 
-		if ( is_singular( wp_list_pluck( CD_Directory_Types::all( true ), 'post_type' ) ) ) {
+		// The click-to-enlarge viewer. A detail page built from an assigned Page is not "singular" for
+		// a listing (the Page replaced it), so also load it when the page holds per-listing tags such
+		// as [cd_listing_gallery]; without it a photo click left the site for the raw image file
+		// (found on jchctx.org, 2026-10-15).
+		if ( is_singular( wp_list_pluck( CD_Directory_Types::all( true ), 'post_type' ) ) || self::has_listing_tag() ) {
 			wp_enqueue_script( 'cd-gallery', CD_PLUGIN_URL . 'assets/js/city-directory-gallery.js', array(), CD_VERSION, true );
 		}
 

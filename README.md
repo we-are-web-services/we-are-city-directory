@@ -4629,6 +4629,21 @@ run on sample inputs in plain PHP (matches `[cd_listing_map]` and `[cd_divi_list
 `[cd_listings]`; address cases: blank/blank, city only, street only, both). **Not verified:** none of it
 has run inside WordPress, in a browser, or on jchctx.org; the dev environment was not started.
 
+## Phase 59 — Click-to-Enlarge Photos on Page-Built Detail Pages (plugin 0.53.1, done)
+
+Found on jchctx.org on 2026-10-15, right after 0.53.0 went live there. On a detail page built from an
+assigned Page, the photo slider's arrows worked (checked in headless Chromium: one click moved the
+slider exactly one photo), but clicking a photo left the site for the raw image file instead of opening
+the enlarged view. Cause: `cd-gallery` (the click-to-enlarge script) loaded only when `is_singular()` was
+true for a listing, and once a Page replaces the listing it is not. Fix: it now also loads when the page
+holds any per-listing tag or Divi module (`has_listing_tag()`, from Phase 58).
+
+**Verified:** `php -l`; the before-state was reproduced on the live site (arrows move, a photo click
+changes the address and opens no viewer). **Not verified:** the fix itself has not run in WordPress or
+on jchctx.org; check by clicking a photo on a multi-photo detail page (for example
+`/places/brackenridge-cemetery/`) after updating. Idea noted, not built: a "preview with a sample
+listing" for template Pages (GeoDirectory showed placeholder items on its template pages).
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,
