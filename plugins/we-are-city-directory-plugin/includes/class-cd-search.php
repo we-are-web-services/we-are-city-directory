@@ -222,7 +222,7 @@ class CD_Search {
 			'thumbnail'   => CD_Listing_Page::thumbnail_url( (int) $row['ID'], $row['post_type'] ?? '' ),
 			'lat'         => ( ! $private && isset( $row['lat'] ) ) ? (float) $row['lat'] : null,
 			'lng'         => ( ! $private && isset( $row['lng'] ) ) ? (float) $row['lng'] : null,
-			'address'     => $private ? CD_DB::public_area_line( $row ) : trim( $row['address_line1'] . ', ' . $row['city'] ),
+			'address'     => $private ? CD_DB::public_area_line( $row ) : implode( ', ', array_filter( array( trim( (string) $row['address_line1'] ), trim( (string) $row['city'] ) ) ) ),
 			'phone'       => $row['phone'] ?? '',
 			'distance_km' => ! $private && isset( $row['distance_km'] ) ? round( (float) $row['distance_km'], 1 ) : null,
 			'rating_avg'  => isset( $row['rating_avg'] ) && null !== $row['rating_avg'] ? (float) $row['rating_avg'] : null,

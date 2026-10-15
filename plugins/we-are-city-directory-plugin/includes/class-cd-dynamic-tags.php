@@ -17,6 +17,7 @@ class CD_Dynamic_Tags {
 
 	public static function init() {
 		add_shortcode( 'cd_listing_title', array( __CLASS__, 'tag_title' ) );
+		add_shortcode( 'cd_archive_title', array( __CLASS__, 'tag_archive_title' ) );
 		add_shortcode( 'cd_listing_content', array( __CLASS__, 'tag_content' ) );
 		add_shortcode( 'cd_listing_image', array( __CLASS__, 'tag_image' ) );
 		add_shortcode( 'cd_listing_address', array( __CLASS__, 'tag_address' ) );
@@ -173,6 +174,27 @@ class CD_Dynamic_Tags {
 	public static function tag_report() {
 		$listing = self::current_listing();
 		return $listing ? CD_Reports::render_box( $listing ) : '';
+	}
+
+	/**
+	 * The name of the archive being viewed: the category or tag when on one, otherwise the type's
+	 * plural name ("Places", "Stories"). Lets one shared archive Page title itself for every type.
+	 */
+	public static function tag_archive_title() {
+		$context = CD_Listing_Display::page_context();
+		if ( ! $context['post_type'] ) {
+			return '';
+		}
+		$taxonomy = $context['category'] ? CD_Directory_Types::category_tax( $context['post_type'] ) : ( $context['tag'] ? CD_Directory_Types::tag_tax( $context['post_type'] ) : '' );
+		$slug     = $context['category'] ?: $context['tag'];
+		if ( $taxonomy && $slug ) {
+			$term = get_term_by( 'slug', $slug, $taxonomy );
+			if ( $term && ! is_wp_error( $term ) ) {
+				return esc_html( $term->name );
+			}
+		}
+		$type = CD_Directory_Types::get( $context['post_type'] );
+		return $type ? esc_html( $type['name_plural'] ) : '';
 	}
 
 	public static function tag_title() {
