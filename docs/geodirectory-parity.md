@@ -9,7 +9,7 @@ Written 2026-10-15 at David's request: "I want We Are City Directory to have as 
 - **Where the City Directory's side comes from:** the phase titles in `README.md` and a search of the plugin code. **Not re-tested.** A status of "has it" means a phase says so, not that it was checked again today.
 - **Status:** **Has** (built), **Partly** (built, but narrower or not compared in detail), **Missing** (not found in the code, and **no decision recorded**: never discussed), **Left out on purpose** (David decided against it earlier: README, "Considered and left out", from the roadmap agreed 2026-09-27, or another recorded decision), **Held** (decided to wait), **Not wanted** (outside the scope rule).
 - **"No decision recorded" means none in `README.md`, `CLAUDE.md` or `docs/`.** A decision made only in conversation would not show up here; David may remember one.
-- **Correction, 2026-10-15:** the first version of this list marked several items "Missing" that were already decided against. They are now marked **Left out on purpose**, with the reason the README gives. Because the new goal ("as much of what GeoDirectory has") may change an earlier decision, each of those is in the "Ask David again" list near the end, not silently reopened.
+- **Correction, 2026-10-15:** the first version of this list marked several items "Missing" that were already decided against. They are now marked **Left out on purpose**, with the reason the README gives. David was asked about each of them again and confirmed they stay left out (see "Earlier decisions: all confirmed").
 - Premium add-on names are GeoDirectory's own; as far as David knows they are paid AyeCode products. The core plugin is free.
 
 ## 1. Top priority: standard pages that build themselves
@@ -134,18 +134,18 @@ Suggested design (to agree before building):
 - **Events RSVP / ticketing** (a "who's coming" list, calendar export, ticketing): ruled out by the owner, 2026-09-11 (README, "Not yet built").
 - **Location-based permalinks and multi-city settings**: out of scope (README, left-out list).
 
-## Ask David again
+## Earlier decisions: all confirmed (David, 2026-10-15)
 
-These were decided against earlier (README, "Considered and left out"). The goal has since widened to "as much of what GeoDirectory has", so each needs a fresh yes or no before anything is built:
+These were decided against earlier (README, "Considered and left out"). David was asked again, because the goal had widened to "as much of what GeoDirectory has", and **kept every earlier decision: they stay left out.**
 
-1. OpenStreetMap option (earlier reason: real sites will have a Google key).
-2. Setup wizard and sample data (the settings export/import already helps a new city).
-3. Per-user listing limits (earlier reason: no limit wanted).
-4. A REST API with keys.
-5. Elementor, Bricks and other builders (earlier reason: Divi only).
-6. Classifieds statuses and Big Data mode.
+1. OpenStreetMap option: stays left out (real sites will have a Google key).
+2. Setup wizard and sample data: stays left out (the settings export/import already helps a new city).
+3. Per-user listing limits: stays left out (no limit wanted).
+4. A REST API with keys: stays left out.
+5. Elementor, Bricks and other builders: stays left out (Divi only; shortcodes work in all of them).
+6. Classifieds statuses and Big Data mode: stay left out.
 
-(Settled already: favourites are **to build**, browser-only with a thumbs-up icon; the details-tab builder is confirmed left out.) (The details-tab builder is settled: confirmed left out by David, 2026-10-15.)
+Settled the same night: favourites are **to build** (browser-only, thumbs-up icon, no login or account option for visitors, ever); the details-tab builder is confirmed left out.
 
 ## Suggested order (for David to change)
 
