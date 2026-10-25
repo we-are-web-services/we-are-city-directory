@@ -4834,6 +4834,23 @@ at desktop and phone widths. **Not verified:** a theme-menu header (the desktop 
 off) on the band, Customizer clicks by hand, other logo shapes (the logo is capped at 150 px high), dark logos
 (use a light one).
 
+## Phase 65 — Theme: an Optional Front-Page Search Strip, and a Quiet Front-Page Title (theme 1.2.1, done)
+
+Asked for by the owner on 2026-10-25, from the first look at We Are Goliad TX's new front page in this theme: the
+old site's Home had no search form under the header, and showed no page title.
+
+- **"Search strip on the front page"** (Customizer, City Directory Branding; `cd_front_search`, **on by default**, so
+  existing sites keep the strip). `front-page.php` draws the hero search section only when it is on.
+- **The front page's own title** is no longer drawn (`body.home.page .entry-header`, kept in the page for screen
+  readers and search engines). This applies to every site on this theme; none was live on it yet.
+- Theme 1.2.0 to 1.2.1 (`style.css`, `readme.txt`). No plugin change.
+
+**Verified in a real WordPress** (WordPress Playground, PHP 8.3, latest WordPress) with headless Chromium, on a
+static front page: the strip shows by default; the Customizer control exists; saving "Hide it" through the
+Customizer's API removes the strip; the title stays in the page (text present) with a 1 px box in both cases.
+**Not verified:** Customizer clicks by hand, a blog-style front page (the title rule needs a static page), the
+rule on themes' child themes.
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,
