@@ -42,6 +42,9 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.2.0 =
+* Customizer > City Directory Branding > "Header on a color band": the header on a band of the Primary / Brand Color with a centered logo and white text. Off by default.
+
 = 1.0 =
 * Forked from Underscores (_s) and rebranded for the We Are City Directory project.
 

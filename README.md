@@ -4813,6 +4813,27 @@ code); swipe on a real touch device; Divi module and Shortcode Builder with the 
 the default block theme; screen readers (labels and roles are in place, not listened to); the Google Maps
 parts as before. Rounded corners apply to full-width slides too (set Rounded corners to 0 for a flat banner).
 
+## Phase 64 — Theme: the Header on a Color Band (theme 1.2.0, done)
+
+Asked for by the owner on 2026-10-25, moving We Are Goliad TX off GeoDirectory: copy the old site's look, which
+was a navy header band with the white logo centered in it.
+
+- **One new Customizer choice**, City Directory Branding > "Header on a color band" (`cd_header_band`, a theme
+  setting, **off by default**, so every site keeps its header exactly as it is). On, the header sits on a band of the
+  Primary / Brand Color (`--cd-primary-color`), the logo is centered, and the menu links and site name are white.
+  With a logo set, the site name and tagline stay in the page for screen readers only, because a city logo normally
+  already says them. Body class `cd-header-band`; the rules are at the end of `style.css`.
+- The bottom app bar (Phase 19/theme 1.1.0) already had an "On every screen size" choice, which is the other half of
+  that old look; nothing changed there.
+- Theme version 1.1.0 to 1.2.0 (`style.css`, `readme.txt`). No plugin change.
+
+**Verified in a real WordPress** (WordPress Playground, PHP 8.3, latest WordPress) with headless Chromium, the
+real white Goliad logo and `#002147`: with the setting off the header has no band and no body class; saving "Header
+on the brand color" through the Customizer's own API turned the band on (header `rgb(0, 33, 71)`), logo centered,
+at desktop and phone widths. **Not verified:** a theme-menu header (the desktop top menu when the bottom bar is
+off) on the band, Customizer clicks by hand, other logo shapes (the logo is capped at 150 px high), dark logos
+(use a light one).
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,

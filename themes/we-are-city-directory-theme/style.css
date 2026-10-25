@@ -4,7 +4,7 @@ Theme URI: https://github.com/we-are-web-services/we-are-city-directory
 Author: We Are City Hubs
 Author URI:
 Description: The companion starter theme for the We Are City Directory plugin's multi-city site template. Based on Underscores (_s).
-Version: 1.1.0
+Version: 1.2.0
 Tested up to: 5.4
 Requires PHP: 5.6
 License: GNU General Public License v2 or later
@@ -1359,4 +1359,43 @@ body.cd-bottom-nav-all .cd-app-nav li.cd-open > .sub-menu a .cd-nav-label::after
 	margin: 0 0 0.5em;
 	padding: 0;
 	list-style: none;
+}
+
+
+/* Header on a color band (Customizer > City Directory Branding > Header; inc/branding.php).
+   The band is the Primary / Brand Color; the logo is centered. With a logo set, the site name and
+   tagline stay for screen readers only, since a city logo usually already says them. */
+body.cd-header-band .site-header {
+	background: var(--cd-primary-color, #1d2327);
+	color: #fff;
+}
+body.cd-header-band .site-branding {
+	padding: 16px 20px;
+	text-align: center;
+}
+body.cd-header-band .custom-logo-link {
+	display: block;
+}
+body.cd-header-band .custom-logo {
+	display: block;
+	width: auto;
+	max-width: 100%;
+	max-height: 150px;
+	margin: 0 auto;
+}
+body.cd-header-band .site-title a,
+body.cd-header-band .site-description,
+body.cd-header-band .main-navigation a {
+	color: #fff;
+}
+body.cd-header-band.wp-custom-logo .site-title,
+body.cd-header-band.wp-custom-logo .site-description {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
 }
