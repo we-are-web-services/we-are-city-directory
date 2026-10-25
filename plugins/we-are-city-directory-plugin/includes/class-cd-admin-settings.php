@@ -136,6 +136,7 @@ class CD_Admin_Settings {
 		}
 		register_setting( self::OPTION_GROUP, 'cd_primary_city', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_primary_state', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_state' ) ) );
+		register_setting( self::OPTION_GROUP, CD_Redirects::CUSTOM_OPTION, array( 'sanitize_callback' => array( 'CD_Redirects', 'sanitize_custom' ) ) );
 		register_setting( self::OPTION_GROUP, 'cd_additional_cities', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_additional_cities' ) ) );
 		register_setting( self::OPTION_GROUP, 'cd_primary_color', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_hex_color' ), 'default' => '' ) );
 		register_setting( self::OPTION_GROUP, 'cd_google_maps_api_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
@@ -174,6 +175,8 @@ class CD_Admin_Settings {
 		add_settings_section( 'cd_location', __( 'Service Area', 'city-directory' ), array( __CLASS__, 'section_location' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_branding', __( 'Branding', 'city-directory' ), '__return_false', self::PAGE_SLUG );
 		add_settings_section( 'cd_main', __( 'Map & Search', 'city-directory' ), '__return_false', self::PAGE_SLUG );
+		add_settings_section( 'cd_redirects', __( 'Redirects', 'city-directory' ), array( __CLASS__, 'section_redirects' ), self::PAGE_SLUG );
+		add_settings_field( CD_Redirects::CUSTOM_OPTION, __( 'Old addresses', 'city-directory' ), array( __CLASS__, 'field_redirects' ), self::PAGE_SLUG, 'cd_redirects' );
 		add_settings_section( 'cd_images', __( 'Listing Images', 'city-directory' ), array( __CLASS__, 'section_images' ), self::PAGE_SLUG );
 		add_settings_field( 'cd_max_image_mb', __( 'Max Image File Size', 'city-directory' ), array( __CLASS__, 'field_image_mb' ), self::PAGE_SLUG, 'cd_images' );
 		add_settings_section( 'cd_clustering', __( 'Map Marker Clustering', 'city-directory' ), array( __CLASS__, 'section_clustering' ), self::PAGE_SLUG );
@@ -637,6 +640,21 @@ class CD_Admin_Settings {
 			esc_attr__( "Berclair, TX\nFannin, TX", 'city-directory' ),
 			esc_textarea( get_option( 'cd_additional_cities', '' ) ),
 			esc_html__( 'One "City, State" per line — small outlying towns considered part of this directory\'s community. Not neighborhoods within the primary city; those aren\'t supported. With a Google Maps API key configured, search for a city above instead of typing lines by hand.', 'city-directory' )
+		);
+	}
+
+	public static function section_redirects() {
+		echo '<p>' . esc_html__( "Send visitors from an address this site used to have (for example from before a move to this plugin) to where it is now. This only applies to an address that would otherwise say Page not found, so it can never take over a working page. GeoDirectory's category and tag addresses are translated automatically and need no entry here.", 'city-directory' ) . '</p>';
+	}
+
+	public static function field_redirects() {
+		printf(
+			'<textarea name="%1$s" rows="8" class="large-text code" placeholder="%2$s">%3$s</textarea>
+			<p class="description">%4$s</p>',
+			esc_attr( CD_Redirects::CUSTOM_OPTION ),
+			esc_attr( "/login/ => /log-in/\n/profile/ => /my-listings/" ),
+			esc_textarea( get_option( CD_Redirects::CUSTOM_OPTION, '' ) ),
+			esc_html__( 'One per line: the old address, then =>, then the new address (a path on this site such as /log-in/, or a full web address). Lines starting with # are ignored.', 'city-directory' )
 		);
 	}
 

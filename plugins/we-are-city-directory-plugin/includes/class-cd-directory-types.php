@@ -251,7 +251,9 @@ class CD_Directory_Types {
 				),
 				'hierarchical' => true,
 				'show_in_rest' => true,
-				'rewrite'      => array( 'slug' => $type['slug'] . '-category' ),
+				// with_front false, like the type's own address: on a site whose permalinks start with a fixed word
+				// (e.g. /blog/%postname%/) the category pages would otherwise live under /blog/.
+				'rewrite'      => array( 'slug' => $type['slug'] . '-category', 'with_front' => false ),
 			)
 		);
 
@@ -267,7 +269,7 @@ class CD_Directory_Types {
 				),
 				'hierarchical' => false,
 				'show_in_rest' => true,
-				'rewrite'      => array( 'slug' => $type['slug'] . '-tag' ),
+				'rewrite'      => array( 'slug' => $type['slug'] . '-tag', 'with_front' => false ),
 			)
 		);
 	}
