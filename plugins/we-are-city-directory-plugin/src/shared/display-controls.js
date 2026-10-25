@@ -4,8 +4,10 @@
  * passed in as window.cdBlocksData.listingDisplay). Content groups go on the block's Settings
  * tab, layout/card/map groups on its Styles tab, like GeoDirectory's Content/Design split.
  */
-import { InspectorControls } from '@wordpress/block-editor';
+import { InspectorControls, MediaUpload, MediaUploadCheck } from '@wordpress/block-editor';
+import { useSelect } from '@wordpress/data';
 import {
+	Button,
 	PanelBody,
 	SelectControl,
 	TextControl,
@@ -73,6 +75,87 @@ function isShown( field, values ) {
 	return Object.keys( field.show_if ).every( ( key ) => field.show_if[ key ].indexOf( values[ key ] ) !== -1 );
 }
 
+const MAX_SLIDES = 12;
+
+// Stored URL-encoded (see CD_Listing_Display::slides_decode()), so it survives inside a shortcode.
+function parseSlides( value ) {
+	try {
+		let text = String( value || '' ).trim();
+		if ( text && text[ 0 ] !== '[' ) {
+			text = decodeURIComponent( text );
+		}
+		const list = JSON.parse( text || '[]' );
+		return Array.isArray( list ) ? list : [];
+	} catch ( e ) {
+		return [];
+	}
+}
+
+/** One slide's image thumbnail, from the media library. */
+function SlideThumb( { id } ) {
+	const media = useSelect( ( select ) => ( id ? select( 'core' ).getMedia( id ) : null ), [ id ] );
+	const url = media && media.media_details && media.media_details.sizes && media.media_details.sizes.thumbnail
+		? media.media_details.sizes.thumbnail.source_url
+		: media && media.source_url;
+	return url ? <img src={ url } alt="" style={ { width: '100%', height: '90px', objectFit: 'cover', borderRadius: '4px' } } /> : null;
+}
+
+/**
+ * The Slides control: the list is kept as one URL-encoded JSON string (the same format the shortcode takes),
+ * so the block, shortcode, Divi module and Shortcode Builder all share one setting.
+ */
+function SlidesControl( { field, value, onChange } ) {
+	const slides = parseSlides( value );
+	const save = ( list ) => onChange( list.length ? encodeURIComponent( JSON.stringify( list ) ) : '' );
+	const update = ( index, patch ) => save( slides.map( ( s, i ) => ( i === index ? { ...s, ...patch } : s ) ) );
+	const move = ( index, by ) => {
+		const to = index + by;
+		if ( to < 0 || to >= slides.length ) {
+			return;
+		}
+		const list = [ ...slides ];
+		[ list[ index ], list[ to ] ] = [ list[ to ], list[ index ] ];
+		save( list );
+	};
+
+	return (
+		<BaseControl __nextHasNoMarginBottom label={ field.label } help={ field.help || undefined }>
+			{ slides.map( ( slide, index ) => (
+				<div key={ index } style={ { border: '1px solid #ddd', borderRadius: '4px', padding: '10px', marginBottom: '12px' } }>
+					<strong>{ `Slide ${ index + 1 }` }</strong>
+					<SlideThumb id={ slide.image } />
+					<MediaUploadCheck>
+						<MediaUpload
+							allowedTypes={ [ 'image' ] }
+							value={ slide.image }
+							onSelect={ ( media ) => update( index, { image: media.id } ) }
+							render={ ( { open } ) => (
+								<Button variant="secondary" onClick={ open } style={ { margin: '6px 0' } }>
+									{ slide.image ? 'Change image' : 'Choose image' }
+								</Button>
+							) }
+						/>
+					</MediaUploadCheck>
+					<TextControl __nextHasNoMarginBottom label="Headline" value={ slide.headline || '' } onChange={ ( v ) => update( index, { headline: v } ) } />
+					<TextControl __nextHasNoMarginBottom label="Text" value={ slide.text || '' } onChange={ ( v ) => update( index, { text: v } ) } />
+					<TextControl __nextHasNoMarginBottom label="Button label (optional)" value={ slide.button || '' } onChange={ ( v ) => update( index, { button: v } ) } />
+					<TextControl __nextHasNoMarginBottom label="Button link (optional)" type="url" value={ slide.url || '' } onChange={ ( v ) => update( index, { url: v } ) } />
+					<div style={ { display: 'flex', gap: '6px', marginTop: '8px' } }>
+						<Button variant="tertiary" disabled={ index === 0 } onClick={ () => move( index, -1 ) }>Move up</Button>
+						<Button variant="tertiary" disabled={ index === slides.length - 1 } onClick={ () => move( index, 1 ) }>Move down</Button>
+						<Button variant="tertiary" isDestructive onClick={ () => save( slides.filter( ( s, i ) => i !== index ) ) }>Remove</Button>
+					</div>
+				</div>
+			) ) }
+			{ slides.length < MAX_SLIDES && (
+				<Button variant="primary" onClick={ () => save( [ ...slides, { image: 0, headline: '', text: '', button: '', url: '' } ] ) }>
+					Add a slide
+				</Button>
+			) }
+		</BaseControl>
+	);
+}
+
 function Control( { field, value, postType, onChange } ) {
 	const help = field.help || undefined;
 	switch ( field.type ) {
@@ -120,6 +203,8 @@ function Control( { field, value, postType, onChange } ) {
 				</BaseControl>
 			);
 		}
+		case 'slides':
+			return <SlidesControl field={ field } value={ value } onChange={ onChange } />;
 		case 'number':
 			return (
 				<TextControl
