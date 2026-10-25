@@ -42,6 +42,10 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.2.1 =
+* Customizer > City Directory Branding > "Search strip on the front page": show or hide the search form the front page shows under the header. On by default.
+* The front page's own title is no longer drawn (still there for screen readers).
+
 = 1.2.0 =
 * Customizer > City Directory Branding > "Header on a color band": the header on a band of the Primary / Brand Color with a centered logo and white text. Off by default.
 

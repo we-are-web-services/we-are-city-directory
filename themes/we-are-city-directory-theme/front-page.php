@@ -13,13 +13,16 @@
 get_header();
 ?>
 
-	<section class="cd-hero">
-		<div class="cd-hero-inner">
-			<?php if ( shortcode_exists( 'cd_search_form' ) ) : ?>
-				<?php echo do_shortcode( '[cd_search_form]' ); ?>
-			<?php endif; ?>
-		</div>
-	</section><!-- .cd-hero -->
+	<?php // The search strip can be turned off in the Customizer (City Directory Branding > Search strip). ?>
+	<?php if ( 'no' !== get_theme_mod( 'cd_front_search', 'yes' ) ) : ?>
+		<section class="cd-hero">
+			<div class="cd-hero-inner">
+				<?php if ( shortcode_exists( 'cd_search_form' ) ) : ?>
+					<?php echo do_shortcode( '[cd_search_form]' ); ?>
+				<?php endif; ?>
+			</div>
+		</section><!-- .cd-hero -->
+	<?php endif; ?>
 
 	<main id="primary" class="site-main">
 		<?php

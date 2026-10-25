@@ -106,6 +106,39 @@ function we_are_city_directory_theme_header_band_body_class( $classes ) {
 add_filter( 'body_class', 'we_are_city_directory_theme_header_band_body_class' );
 
 /**
+ * A "Front page" choice in the same section: whether the front page shows the theme's search strip
+ * (the City Directory search form under the header). On by default, so existing sites keep it.
+ *
+ * @param WP_Customize_Manager $wp_customize Theme Customizer object.
+ */
+function we_are_city_directory_theme_front_search_customize_register( $wp_customize ) {
+	$wp_customize->add_setting(
+		'cd_front_search',
+		array(
+			'default'           => 'yes',
+			'sanitize_callback' => function ( $value ) {
+				return 'no' === $value ? 'no' : 'yes';
+			},
+			'transport'         => 'refresh',
+		)
+	);
+	$wp_customize->add_control(
+		'cd_front_search',
+		array(
+			'label'       => __( 'Search strip on the front page', 'we-are-city-directory-theme' ),
+			'description' => __( 'The search form the front page shows under the header, above the page content.', 'we-are-city-directory-theme' ),
+			'section'     => 'we_are_city_directory_theme_branding',
+			'type'        => 'radio',
+			'choices'     => array(
+				'yes' => __( 'Show it', 'we-are-city-directory-theme' ),
+				'no'  => __( 'Hide it', 'we-are-city-directory-theme' ),
+			),
+		)
+	);
+}
+add_action( 'customize_register', 'we_are_city_directory_theme_front_search_customize_register', 20 );
+
+/**
  * Re-validated at output time (not just trusting sanitize_hex_color() at save time) — same
  * defense-in-depth this project's other owner-configurable values already get (e.g. the
  * reCAPTCHA threshold's own clamping filter).
