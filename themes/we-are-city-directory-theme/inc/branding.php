@@ -62,6 +62,50 @@ function we_are_city_directory_theme_branding_customize_register( $wp_customize 
 add_action( 'customize_register', 'we_are_city_directory_theme_branding_customize_register' );
 
 /**
+ * A "Header" choice in the same section: the plain white header, or the header on a band of the
+ * Primary / Brand Color with the logo centered and white text (the look GeoDirectory-era city
+ * sites had: a navy band with a white logo). Off by default, so every existing site keeps its
+ * header exactly as it is.
+ *
+ * @param WP_Customize_Manager $wp_customize Theme Customizer object.
+ */
+function we_are_city_directory_theme_header_band_customize_register( $wp_customize ) {
+	$wp_customize->add_setting(
+		'cd_header_band',
+		array(
+			'default'           => 'no',
+			'sanitize_callback' => function ( $value ) {
+				return 'yes' === $value ? 'yes' : 'no';
+			},
+			'transport'         => 'refresh',
+		)
+	);
+	$wp_customize->add_control(
+		'cd_header_band',
+		array(
+			'label'       => __( 'Header on a color band', 'we-are-city-directory-theme' ),
+			'description' => __( 'Puts the header on a band of the Primary / Brand Color above, with the logo centered and white text. Use a logo that is white or light.', 'we-are-city-directory-theme' ),
+			'section'     => 'we_are_city_directory_theme_branding',
+			'type'        => 'radio',
+			'choices'     => array(
+				'no'  => __( 'Plain header', 'we-are-city-directory-theme' ),
+				'yes' => __( 'Header on the brand color', 'we-are-city-directory-theme' ),
+			),
+		)
+	);
+}
+add_action( 'customize_register', 'we_are_city_directory_theme_header_band_customize_register', 20 );
+
+/** Body class the CSS keys off: cd-header-band. */
+function we_are_city_directory_theme_header_band_body_class( $classes ) {
+	if ( 'yes' === get_theme_mod( 'cd_header_band', 'no' ) ) {
+		$classes[] = 'cd-header-band';
+	}
+	return $classes;
+}
+add_filter( 'body_class', 'we_are_city_directory_theme_header_band_body_class' );
+
+/**
  * Re-validated at output time (not just trusting sanitize_hex_color() at save time) — same
  * defense-in-depth this project's other owner-configurable values already get (e.g. the
  * reCAPTCHA threshold's own clamping filter).
