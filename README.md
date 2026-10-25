@@ -23,6 +23,7 @@ breadth toward running many directories or multi-location brands from one instal
 A running list of things deliberately deferred or still unverified — add to this whenever
 something ships without being fully checked out, remove an item once it's actually resolved.
 
+- **Slides on the Featured Listing block (Phase 63)** are verified in a real WordPress with a browser, but not through the media-library dialog by hand, on a touch device, in Divi, or in other themes (see Phase 63).
 - **GeoDirectory parity (David, 2026-10-15): "as much of what GeoDirectory has", inside the single-city, single-site scope.** The checklist, with what is built, partly built, missing and ruled out, is `docs/geodirectory-parity.md`. ~~**First item: the standard pages should build themselves on activation and update, with no button, and the uninstall must never delete pages.**~~ **Closed, Phase 61.** ~~Next: browser-only favourites (thumbs-up, no login).~~ **Closed, Phase 62.** The Divi module for Favourites and a real theme are unverified (see Phase 62).
 - **Found moving the first real site (jchctx.org, a Divi site, 2026-10-14), not yet fixed:**
   - ~~**A detail page built from a Page doesn't load the plugin's scripts or styles.** When a type's
@@ -4770,6 +4771,48 @@ Divi module and Divi's shortcode-based Favourites page (the module is a copy of 
 never run inside Divi), a phone, MySQL, Safari or Firefox, and the block's inspector panel in the editor
 (it reuses the shared `DisplayInspector`, built but not opened).
 
+## Phase 63 — Slides on the Featured Listing Block (plugin 0.56.0, done)
+
+Asked for by the owner on 2026-10-25, while moving We Are Goliad TX off GeoDirectory: the Featured
+Listing block can show **the owner's own slides** (an image with a headline, a line of text and an optional
+button over it) instead of a rotating listing, switched on or off, and replace the page-header banners a
+separate slider plugin (Smart Slider) drew on that site.
+
+- **A switch, not a new block.** Settings group **Slides** (first in the block's sidebar): `slides_mode`
+  (off by default, so every existing block and shortcode renders exactly as before), `slides`,
+  `slides_autoplay` (seconds, 6; 0 is off), `slides_height` (px, 420, never taller than 70% of the screen)
+  and `slides_align` (left, center, right). The existing Image shape and Title settings do not apply to
+  slides; maximum width, rounded corners, border and shadow do. They are in `featured_schema()`, so the
+  shortcode (`[cd_featured_listing slides_mode="yes" slides="…"]`), the Divi module and the Shortcode
+  Builder get them too.
+- **Slides are one setting**: a list of `image` (media-library ID), `headline`, `text`, `button`, `url`,
+  up to 12, stored as **URL-encoded JSON**. First attempt stored plain JSON and broke: its `]` ended the
+  shortcode early and WordPress turned the quote marks into curly ones. The encoded text has only letters,
+  digits and `%`; plain JSON is still accepted on input (`CD_Listing_Display::slides_decode()`,
+  `sanitize_slides()`). A slide whose image is gone is skipped; a button without a link is not shown.
+- **Block editor**: a Slides control with Add, Choose/Change image (media library), headline, text, button
+  label and link, Move up/down and Remove. In the Divi module and Shortcode Builder the slides show as a
+  plain text box holding the encoded list: slides are meant to be managed in the block editor.
+- **Front end** (`render_slides()`, `assets/js/city-directory-slides.js`, styles at the end of
+  `city-directory.css`): drawn by the server, so a page cache cannot show a wrong one; the script adds
+  automatic change, arrows, dots and swipe, pauses while the pointer or focus is inside, and does not run
+  automatically for visitors who prefer reduced motion. Text sits over a light dark overlay.
+- **Wide and full width**: the block now supports the Align control; the output is wrapped in WordPress's
+  alignment wrapper **only** when an alignment is chosen, so existing blocks are unchanged.
+
+**Verified in a real WordPress** (WordPress Playground, PHP 8.3, latest WordPress, a default block theme),
+with headless Chromium: a three-slide page showed 3 slides (a fourth with a missing image dropped); first
+slide's headline, text and button; automatic change after 2 seconds; hovering paused it and leaving resumed it;
+next, previous and dot buttons; 420 px high on desktop and phone, no script errors; slides off showed no
+slider. In the block editor: the Slides panel is first, the switch reveals the other slide settings,
+Add a slide adds a slide with its fields and a Choose image button, editing writes the block attribute;
+saved and loaded as a visitor it drew the slider, and with Align full it was the full 1400 px wide.
+
+**Not verified:** choosing an image through the media-library dialog by hand (the test set the image ID by
+code); swipe on a real touch device; Divi module and Shortcode Builder with the new field; a theme other than
+the default block theme; screen readers (labels and roles are in place, not listened to); the Google Maps
+parts as before. Rounded corners apply to full-width slides too (set Rounded corners to 0 for a flat banner).
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,
@@ -5053,7 +5096,10 @@ the owner before any of it was built:
 - `[cd_submit_listing]` — front-end listing submission form.
 - `[cd_login]` — a branded front-end login form (Phase 18), an alternative to `wp-login.php` for
   visitors — not a replacement; the native login screen still works unchanged.
-- `[cd_featured_spotlight]` — a showcase of listings holding chosen badges (Phase 19; the
+- `[cd_featured_listing]` (Phase 56, slides added in Phase 63; `[cd_featured_spotlight]` still works) — one
+  featured listing at a time, or, with `slides_mode="yes"`, your own slides (`slides`, `slides_autoplay`,
+  `slides_height`, `slides_align`).
+- `[cd_featured_spotlight]` (before Phase 56) — a showcase of listings holding chosen badges (Phase 19; the
   Featured badge when none are chosen), reshuffled on a schedule. Settings: `badges`, `count`,
   `post_type`, `reshuffle` (hourly/3h/6h/12h/daily/weekly), `reshuffle_time`, `reshuffle_day`,
   plus the layout, carousel and card settings above. The older `badge` still works.

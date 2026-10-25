@@ -8,7 +8,11 @@
   "description": "One featured listing at a time — its featured image, linked to the listing, with its title under it — taking turns on a schedule you set. Same as the [cd_featured_listing] shortcode.",
   "attributes": {},
   "supports": {
-    "html": false
+    "html": false,
+    "align": [
+      "wide",
+      "full"
+    ]
   },
   "textdomain": "city-directory",
   "editorScript": "file:./index.js",
