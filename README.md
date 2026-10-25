@@ -4851,6 +4851,38 @@ Customizer's API removes the strip; the title stays in the page (text present) w
 **Not verified:** Customizer clicks by hand, a blog-style front page (the title rule needs a static page), the
 rule on themes' child themes.
 
+## Phase 66 — Redirects from a Previous Directory's Addresses, and Category Pages Without a Stray Prefix (plugin 0.57.0, done)
+
+Found moving We Are Goliad TX off GeoDirectory (2026-10-25): its old category addresses and a few old page
+addresses stopped working, and the new category pages sat under `/blog/`.
+
+- **Category and tag pages no longer take the site's permalink prefix.** The types' own addresses already used
+  `with_front => false`; the category and tag addresses did not, so on a site whose permalinks start with a fixed
+  word (`/blog/%postname%/`) a category page was at `/blog/businesses-category/bakery/`. Now
+  `/businesses-category/bakery/`. A site without a prefix is unchanged. Re-save Permalinks after updating.
+- **GeoDirectory's category and tag addresses are translated automatically** (`CD_Redirects::geodirectory_target()`):
+  `/{type}/category/{term}/` goes to `/{type}-category/{term}/`, and `/{type}/tags/{term}/` (or `/tag/`) to
+  `/{type}-tag/{term}/`, with anything after the term (such as `/page/2/`) kept and the term in lower case. Only when the
+  first part is one of this site's types and the address would not otherwise be found.
+- **A new Settings box, Redirects** ("Old addresses", `cd_custom_redirects`): one rule per line, `/old/ => /new/`
+  (a path on this site) or `/old/ => https://other.example/page`; spaces work instead of `=>`; `#` starts a comment.
+  Lines that are not a pair are dropped when saved; the saved form is shown back. Matching ignores case and slashes
+  and keeps the query string. It applies **only** to an address that would otherwise be a 404, so a working page is
+  never taken over, and a rule that points to itself does nothing. A rule that names another website is followed
+  (an administrator typed it); everything else stays inside the site (`wp_safe_redirect`).
+- The old behavior stays: a changed type address still redirects its listings, categories and tags (Phase 51).
+- Plugin 0.56.0 to 0.57.0. No database change.
+
+**Verified in a real WordPress** (WordPress Playground, PHP 8.3, latest WordPress, a Bakery category and an "antiques"
+tag, a listing): with permalinks `/blog/%postname%/` the category link is `/businesses-category/bakery/` (the
+`/blog/` is gone); `/businesses/category/bakery/`, its `/page/2/`, the tag address and an upper-case variant each answer
+301 to the new address; custom rules entered through the Settings box answer 301 (path, spaces form, a full URL,
+a mixed-case request, the query string kept); a rule on a real page leaves it at 200; a rule to itself and an address
+with no rule stay 404; listings, category and tag pages and the home page are unchanged. **Not verified:** a
+`/blog/` site's 404 behavior inside Playground (it answers some unknown addresses with the blog home and a 200, which is why the
+GeoDirectory rule also acts then; a real server returned proper 404s), the GeoDirectory tag base on a real GeoDirectory
+site (`tags` is its default), and a type slug other than the default ones.
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,
