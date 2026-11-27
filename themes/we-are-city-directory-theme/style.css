@@ -1492,3 +1492,16 @@ body.home.page .entry-header {
 	margin-top: 2.5rem;
 	margin-bottom: 1rem;
 }
+
+/* "No listings found" inside a section (for example an empty category on a front page): a quiet,
+   centered, light-grey note instead of a bare line of text at the left edge. This is the theme's look,
+   not the plugin's, so a site on another theme (a Divi site, say) keeps its own styling. */
+.cd-no-results {
+	margin: 0;
+	padding: 24px 16px;
+	text-align: center;
+	color: #666;
+	font-size: 0.95em;
+	background: #f7f7f7;
+	border-radius: 6px;
+}
