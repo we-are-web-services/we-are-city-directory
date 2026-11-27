@@ -4898,6 +4898,20 @@ to the browser's left and right edges (the content area had no maximum width).
 not deployed to the site yet; single listings, archives, search and phone widths with the new rules; the footer
 credit line now sits at the column's left edge instead of centered.
 
+## Phase 68 — Polish: Carousel Arrows, Empty Sections, Footer (plugin 0.57.1, theme 1.2.3, done)
+
+From the owner's look at We Are Goliad TX's front page (2026-11-27), after the page-width fix (Phase 67).
+
+- **Carousel:** the arrows and dots are hidden when there is nothing to scroll (fewer cards than fit in the row; a
+  one-card "Points of Interest" row showed a dead arrow). `city-directory-listings.js` `update()`.
+- **"No listings found"** inside a section is now a quiet, centered, light-grey note (`.cd-no-results`). The text is unchanged.
+- **Theme footer:** centered, thin top rule, consistent spacing; front-page section headings get steadier margins.
+- Plugin 0.57.0 to 0.57.1, theme 1.2.2 to 1.2.3. No database change.
+
+**Not changed / open:** the "Locations Map" on the front page renders a blank grey box (cause not yet found);
+the empty Non-Profits and Recently Added Events sections still print their headings (hide or fill them: a content
+decision for the site, not a theme rule). **Not checked:** the changes on a live deploy; phone widths.
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,

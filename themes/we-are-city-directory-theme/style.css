@@ -4,7 +4,7 @@ Theme URI: https://github.com/we-are-web-services/we-are-city-directory
 Author: We Are City Hubs
 Author URI:
 Description: The companion starter theme for the We Are City Directory plugin's multi-city site template. Based on Underscores (_s).
-Version: 1.2.2
+Version: 1.2.3
 Tested up to: 5.4
 Requires PHP: 5.6
 License: GNU General Public License v2 or later
@@ -1461,4 +1461,28 @@ body.home.page .entry-header {
 
 .cd-hero-inner {
 	max-width: 720px;
+}
+
+/* =====================================================================
+   Polish (theme 1.2.3): centered footer credit, steadier spacing between front-page sections,
+   and a darker, readable footer link color.
+   ===================================================================== */
+.site-footer {
+	padding-top: 1.5rem;
+	padding-bottom: 2rem;
+	text-align: center;
+	border-top: 1px solid #e2e2e2;
+	margin-top: 2rem;
+}
+
+.site-footer .site-info {
+	margin-top: 0.75rem;
+	font-size: 0.875rem;
+	color: #555;
+}
+
+.entry-content > h2,
+.entry-content > .wp-block-heading {
+	margin-top: 2.5rem;
+	margin-bottom: 1rem;
 }
