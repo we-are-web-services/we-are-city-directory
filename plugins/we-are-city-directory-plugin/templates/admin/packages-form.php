@@ -12,6 +12,8 @@ $p = $editing ?: array(
 	'badge_term_ids'   => null,
 	'active'           => 1,
 	'sort_order'       => 0,
+	'listing_limit'    => 0,
+	'limit_period'     => '',
 );
 $selected_badge_ids = $p['badge_term_ids'] ? array_map( 'absint', (array) json_decode( $p['badge_term_ids'], true ) ) : array();
 $all_badges         = CD_Badges::badges_with_source( 'package' ); // Only badges set to accept packages (Phase 47).
@@ -89,6 +91,18 @@ $all_badges         = CD_Badges::badges_with_source( 'package' ); // Only badges
 			<tr>
 				<th><label for="cd_pkg_sort_order"><?php esc_html_e( 'Sort Order', 'city-directory' ); ?></label></th>
 				<td><input type="number" id="cd_pkg_sort_order" name="sort_order" min="0" value="<?php echo esc_attr( $p['sort_order'] ); ?>" style="width:80px" /></td>
+			</tr>
+			<tr>
+				<th><label for="cd_pkg_listing_limit"><?php esc_html_e( 'Listing limit per user', 'city-directory' ); ?></label></th>
+				<td>
+					<input type="number" id="cd_pkg_listing_limit" name="listing_limit" min="0" max="65535" value="<?php echo esc_attr( (int) ( $p['listing_limit'] ?? 0 ) ); ?>" style="width:80px" />
+					<select name="limit_period" aria-label="<?php esc_attr_e( 'Limit period', 'city-directory' ); ?>">
+						<?php foreach ( CD_Packages::limit_periods() as $value => $label ) : ?>
+							<option value="<?php echo esc_attr( $value ); ?>" <?php selected( (string) ( $p['limit_period'] ?? '' ), (string) $value ); ?>><?php echo esc_html( $label ); ?></option>
+						<?php endforeach; ?>
+					</select>
+					<p class="description"><?php esc_html_e( 'How many listings one user can put on this package. 0 means no limit. The time options use a rolling window (for example, the last 7 days). Administrators are never limited.', 'city-directory' ); ?></p>
+				</td>
 			</tr>
 			<tr>
 				<th><?php esc_html_e( 'Active', 'city-directory' ); ?></th>

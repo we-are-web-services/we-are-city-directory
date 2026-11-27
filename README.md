@@ -4935,6 +4935,33 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 70 — Per-Package Listing Limits (plugin 0.58.0, DB version 26, done)
+
+Asked for by the owner on 2026-11-27. On We Are Goliad TX the old GeoDirectory setup used the separate User Posts Limit
+plugin (one rule: Subscriber role, 4 a week) to cap what free users could add. City Directory had left per-user limits out
+on purpose (`docs/geodirectory-parity.md`); the owner now wants them, set per package, when the package is created.
+
+- **Package screen** (Listings > Packages, Add and Edit): "Listing limit per user", a number and a period (in total, per
+  day, per week, per month, per year). **0 means no limit**, so nothing changes on any site until a limit is set. The
+  Packages list shows "limit 3 per month per user" in Features.
+- **Counting** (`CD_Packages::listing_count_for_user()`): listings that user has on that package (read from the
+  subscriptions table), ignoring trashed ones; day, week, month and year are a **rolling window** (the last 24 hours, 7 days,
+  and so on), not calendar periods. Administrators are never limited.
+- **Enforcement**: the front-end submission form (`CD_Submission_Form`), before any listing or upload is created. A user over the
+  limit is sent back with "You have reached the limit for the Standard package (3 per month). Choose another package, or try
+  again later." (`cd_error=limit`).
+- Two new columns on `wp_cd_packages` (`listing_limit`, `limit_period`), added by `ensure_package_columns()` and in the
+  create-table SQL; `CD_DB_VERSION` 25 to 26. Plugin 0.57.2 to 0.58.0.
+
+**Verified in a real WordPress** (WordPress Playground, PHP 8.3, latest WordPress): a fresh install creates the new columns and
+sets the DB version to 26; a package with limit 2 per week reports reached after the second listing, not after the first;
+another user is not affected; a listing 10 days old does not count in a weekly window; a trashed listing stops counting;
+an administrator is never limited; the Add/Edit form renders both fields with the saved values selected; the Packages list shows
+the limit; the "limit reached" message shows for a verified user. **Not verified:** the migration of an existing site's older
+`wp_cd_packages` table (same pattern as earlier columns, not run); a real form POST through the submission handler end to end;
+the other ways a listing gets a package (an owner upgrading or downgrading a listing, a claim, an admin assigning one, a CSV
+import) are **not** limited, only new submissions; whether the limit should also count listings across every package.
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,

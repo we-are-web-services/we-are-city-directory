@@ -247,6 +247,55 @@ class CD_Packages {
 		return null === $ids || in_array( (int) $package_id, $ids, true );
 	}
 
+	/** Allowed values for a package's listing-limit period ('' = in total, no time window). */
+	public static function limit_periods() {
+		return array(
+			''      => __( 'in total', 'city-directory' ),
+			'day'   => __( 'per day', 'city-directory' ),
+			'week'  => __( 'per week', 'city-directory' ),
+			'month' => __( 'per month', 'city-directory' ),
+			'year'  => __( 'per year', 'city-directory' ),
+		);
+	}
+
+	/** "3 per week", "1 in total", or '' when the package has no limit. */
+	public static function limit_label( array $package ) {
+		$limit = (int) ( $package['listing_limit'] ?? 0 );
+		if ( $limit < 1 ) {
+			return '';
+		}
+		$periods = self::limit_periods();
+		$period  = $periods[ $package['limit_period'] ?? '' ] ?? $periods[''];
+		return $limit . ' ' . $period;
+	}
+
+	/**
+	 * How many listings $user_id has put on this package inside its limit window (a rolling day,
+	 * week, month or year, or all time). Trashed listings do not count.
+	 */
+	public static function listing_count_for_user( $user_id, array $package ) {
+		global $wpdb;
+		$sql  = 'SELECT COUNT(*) FROM ' . CD_Subscriptions::table_name() . " s INNER JOIN {$wpdb->posts} p ON p.ID = s.listing_id"
+			. " WHERE s.user_id = %d AND s.package_id = %d AND p.post_status NOT IN ('trash', 'auto-draft')";
+		$args = array( (int) $user_id, (int) $package['id'] );
+		$windows = array( 'day' => '-1 day', 'week' => '-1 week', 'month' => '-1 month', 'year' => '-1 year' );
+		$period  = $package['limit_period'] ?? '';
+		if ( isset( $windows[ $period ] ) ) {
+			$sql   .= ' AND p.post_date_gmt >= %s';
+			$args[] = gmdate( 'Y-m-d H:i:s', strtotime( $windows[ $period ] ) );
+		}
+		return (int) $wpdb->get_var( $wpdb->prepare( $sql, $args ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- table names are fixed, values are prepared.
+	}
+
+	/** True when $user_id may not add another listing on this package. Administrators are never limited. */
+	public static function limit_reached( $user_id, array $package ) {
+		$limit = (int) ( $package['listing_limit'] ?? 0 );
+		if ( $limit < 1 || user_can( $user_id, 'manage_options' ) ) {
+			return false;
+		}
+		return self::listing_count_for_user( $user_id, $package ) >= $limit;
+	}
+
 	public static function is_free( array $package ) {
 		return (int) $package['price_cents'] === 0;
 	}
@@ -272,6 +321,12 @@ class CD_Packages {
 		$badge_term_ids   = wp_json_encode( array_map( 'absint', (array) ( $_POST['badges'] ?? array() ) ) );
 		$active           = ! empty( $_POST['active'] ) ? 1 : 0;
 		$sort_order       = max( 0, (int) ( $_POST['sort_order'] ?? 0 ) );
+		$listing_limit    = min( 65535, max( 0, (int) ( $_POST['listing_limit'] ?? 0 ) ) );
+		$limit_period     = sanitize_key( wp_unslash( $_POST['limit_period'] ?? '' ) );
+		$limit_period     = array_key_exists( $limit_period, self::limit_periods() ) ? $limit_period : '';
+		if ( 0 === $listing_limit ) {
+			$limit_period = '';
+		}
 
 		if ( '' === $name ) {
 			wp_die( esc_html__( 'A package name is required.', 'city-directory' ), '', array( 'response' => 400 ) );
@@ -294,7 +349,7 @@ class CD_Packages {
 
 		// max_categories/max_photos stay in the table but are no longer used (Phase 39): categories
 		// are unlimited, and the photo limit is set on each type's Additional Images field.
-		$data = compact( 'name', 'description', 'price_cents', 'billing_interval', 'badge_term_ids', 'active', 'sort_order' );
+		$data = compact( 'name', 'description', 'price_cents', 'billing_interval', 'badge_term_ids', 'active', 'sort_order', 'listing_limit', 'limit_period' );
 		$data['updated_at'] = current_time( 'mysql' );
 
 		$stripe_result = self::sync_to_stripe( $existing, $data );
