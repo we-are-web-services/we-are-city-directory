@@ -8,8 +8,12 @@
  */
 
 if ( ! defined( 'WE_ARE_CITY_DIRECTORY_THEME_VERSION' ) ) {
-	// Replace the version number of the theme on each release.
-	define( 'WE_ARE_CITY_DIRECTORY_THEME_VERSION', '1.1.0' );
+	// Read from style.css's Version header, so the number that cache-busts the stylesheet and scripts
+	// follows each release by itself (it was a hard-coded '1.1.0' through theme 1.2.3, so browsers
+	// kept an old stylesheet after an update).
+	$cd_theme_data = wp_get_theme( get_template() );
+	define( 'WE_ARE_CITY_DIRECTORY_THEME_VERSION', $cd_theme_data->exists() ? (string) $cd_theme_data->get( 'Version' ) : '1.2.4' );
+	unset( $cd_theme_data );
 }
 
 /**

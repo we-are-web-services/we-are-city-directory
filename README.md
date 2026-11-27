@@ -4921,6 +4921,15 @@ full-page screenshot never scrolls), and it renders on the Businesses page.
 **Not changed / open:** the empty Non-Profits and Recently Added Events sections still print their headings (hide or fill them: a content
 decision for the site, not a theme rule). **Not checked:** the changes on a real deploy (the theme and plugin are not installed on the site yet); the logged-out view; Safari/Firefox.
 
+## Phase 69 — Theme: Cache-Busting Version Follows the Theme (theme 1.2.4, done)
+
+Found 2026-11-27 after installing theme 1.2.3 on We Are Goliad TX: the live page still loaded `style.css?ver=1.1.0`,
+because `WE_ARE_CITY_DIRECTORY_THEME_VERSION` was a hard-coded `'1.1.0'` (never bumped through 1.2.x). A visitor's
+browser, and a page cache, could keep the old stylesheet after an update. The constant now reads the `Version` header of
+`style.css` (`wp_get_theme( get_template() )`), so it moves with every release. Theme 1.2.3 to 1.2.4. No plugin change.
+
+**Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,
