@@ -40,7 +40,7 @@ Suggested design (to agree before building):
 | Owner delete, field history / post revisions | Has | Phase 51 |
 | Listing moderation | Has | `cd_require_moderation` setting |
 | Duplicate alert while submitting (add-on) | Missing | No decision recorded. Only a "report a duplicate" option on the Report form (Phase 49). |
-| Per-user listing limits | Left out on purpose | README: "There's no limit, which is what the owner wants." Package rules exist (Phases 37-40). |
+| Per-user listing limits | Built, per package | Phase 70 (plugin 0.58.0): each package has "Listing limit per user" and a period; 0 means no limit. New submissions only; not upgrades, claims, admin assignment or import. Earlier decision ("no limit") changed by the owner, 2026-11-27. |
 | Setup wizard, sample data, maintenance tools | Left out on purpose | README lists "GeoDirectory's setup wizard, sample data and maintenance tools" as considered and left out. Settings export/import (Phase 51) covers copying one city's setup to the next. |
 | Classifieds statuses, "Big Data" mode | Left out on purpose | README, considered and left out |
 | Details-tab builder (tabs on a listing page) | **Confirmed left out** | David, 2026-10-15: does not want tabs on a listing page and never used them with GeoDirectory |
