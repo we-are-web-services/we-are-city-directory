@@ -42,6 +42,9 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.2.2 =
+* Page width: on a wide screen the content sits in a centered column (1200 px) with side gutters instead of running to the browser's edges. "Full width" blocks such as the front page's featured slide still go edge to edge.
+
 = 1.2.1 =
 * Customizer > City Directory Branding > "Search strip on the front page": show or hide the search form the front page shows under the header. On by default.
 * The front page's own title is no longer drawn (still there for screen readers).

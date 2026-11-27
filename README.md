@@ -4883,6 +4883,21 @@ with no rule stay 404; listings, category and tag pages and the home page are un
 GeoDirectory rule also acts then; a real server returned proper 404s), the GeoDirectory tag base on a real GeoDirectory
 site (`tags` is its default), and a type slug other than the default ones.
 
+## Phase 67 — Theme: a Centered Page Width (theme 1.2.2, done)
+
+Asked for by the owner on 2026-11-27, looking at We Are Goliad TX's front page on a desktop: every section ran
+to the browser's left and right edges (the content area had no maximum width).
+
+- Content below the header now sits in a centered column (`--cd-content-width`, 1200 px, with a 1.25 rem side
+  gutter). `alignwide` blocks get 1400 px; `alignfull` blocks (the front page's featured slide) stay edge to edge.
+  Applies to `.entry-content`, archive and search pages, and the footer. Change the three `:root` variables to retune.
+- Theme 1.2.1 to 1.2.2 (`style.css`, `readme.txt`). No plugin change. The publish mirror is not synced yet.
+
+**Checked:** the new rules were injected into the live front page (logged in, Under Construction still on) at
+1920 px wide: sections centered with gutters, hero full width, no sideways scroll. **Not checked:** the theme is
+not deployed to the site yet; single listings, archives, search and phone widths with the new rules; the footer
+credit line now sits at the column's left edge instead of centered.
+
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 
 Goal: match GeoDirectory's block settings and listing features as closely as its code shows,
