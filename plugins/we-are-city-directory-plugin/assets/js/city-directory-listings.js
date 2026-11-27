@@ -130,6 +130,17 @@
 		}
 
 		function update() {
+			// Nothing to scroll (fewer cards than fit in the row): hide the arrows and dots.
+			var scrolls = track.scrollWidth > track.clientWidth + 2;
+			if ( prev ) {
+				prev.hidden = ! scrolls;
+			}
+			if ( next ) {
+				next.hidden = ! scrolls;
+			}
+			if ( dotsWrap ) {
+				dotsWrap.hidden = ! scrolls;
+			}
 			if ( prev ) {
 				prev.disabled = track.scrollLeft <= 2;
 			}

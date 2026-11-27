@@ -449,6 +449,8 @@
 	opacity: 0.4;
 	cursor: default;
 }
+.cd-carousel-arrow[hidden],
+.cd-carousel-dots[hidden] { display: none; }
 .cd-carousel-prev { left: 6px; }
 .cd-carousel-next { right: 6px; }
 .cd-carousel-dots {
@@ -1681,4 +1683,16 @@ a.cd-card-action {
 }
 @media (prefers-reduced-motion: reduce) {
 	.cd-slide { transition: none; }
+}
+
+/* "No listings found" inside a section (for example an empty category on a front page): quiet and
+   centered, not a bare line of text against the left edge. */
+.cd-no-results {
+	margin: 0;
+	padding: 24px 16px;
+	text-align: center;
+	color: #666;
+	font-size: 0.95em;
+	background: #f7f7f7;
+	border-radius: 6px;
 }

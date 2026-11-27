@@ -42,6 +42,9 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.2.3 =
+* Footer: centered, with a thin top rule and steadier spacing; front-page section headings get consistent spacing.
+
 = 1.2.2 =
 * Page width: on a wide screen the content sits in a centered column (1200 px) with side gutters instead of running to the browser's edges. "Full width" blocks such as the front page's featured slide still go edge to edge.
 
