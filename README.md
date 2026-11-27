@@ -4908,9 +4908,18 @@ From the owner's look at We Are Goliad TX's front page (2026-11-27), after the p
 - **Theme footer:** centered, thin top rule, consistent spacing; front-page section headings get steadier margins.
 - Plugin 0.57.0 to 0.57.1, theme 1.2.2 to 1.2.3. No database change.
 
-**Not changed / open:** the "Locations Map" on the front page renders a blank grey box (cause not yet found);
-the empty Non-Profits and Recently Added Events sections still print their headings (hide or fill them: a content
-decision for the site, not a theme rule). **Not checked:** the changes on a live deploy; phone widths.
+- **Also in theme 1.2.3:** the centered column now covers the plugin's own single-listing (`.cd-single-listing`) and
+  directory archive (`.cd-archive`) pages, which sit outside `.site-main`; search-result thumbnails no longer overflow
+  sideways at tablet and phone widths (`.site-main > article > .post-thumbnail` is a block).
+
+**Checked 2026-11-27** (the new CSS/JS injected into the live site, logged in; 11 pages x 1920, 1024 and 390 px
+wide: Home, Businesses archive, a business, a point of interest, Favourites, My Listings, Add Non-Profit, Terms,
+Log In, a search, a 404): the content column is 1200 px centered at 1920 and gutters of 20 px at 1024 and 390; no sideways
+scroll anywhere. The "blank" front-page map is not a bug: the Google map loads when it scrolls into view (a
+full-page screenshot never scrolls), and it renders on the Businesses page.
+
+**Not changed / open:** the empty Non-Profits and Recently Added Events sections still print their headings (hide or fill them: a content
+decision for the site, not a theme rule). **Not checked:** the changes on a real deploy (the theme and plugin are not installed on the site yet); the logged-out view; Safari/Firefox.
 
 ## Planned roadmap: Phases 45–51 (agreed with the owner, 2026-09-27)
 

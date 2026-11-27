@@ -1438,6 +1438,8 @@ body.home.page .entry-header {
 .site-main > .no-results,
 .site-main > section,
 .entry-content > *:not(.alignfull):not(.alignwide),
+.cd-single-listing,
+.cd-archive,
 .cd-hero-inner,
 .site-footer > * {
 	box-sizing: border-box;
@@ -1447,6 +1449,10 @@ body.home.page .entry-header {
 	margin-right: auto;
 	padding-left: var(--cd-gutter);
 	padding-right: var(--cd-gutter);
+}
+
+.site-main > article > .post-thumbnail {
+	display: block;
 }
 
 .entry-content > .alignwide {
