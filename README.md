@@ -4935,6 +4935,14 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 79 — No Title Bar Above the Featured Block (theme 1.2.9, done, not yet installed)
+
+Asked for by the owner on 2026-11-28 (a screenshot of About Us showing the "About Us" title bar above the featured image): the featured block is the header, so the bar above it goes.
+
+- Any page whose content starts with a full-width featured block has its title hidden visually (kept for screen readers and search engines, as the front page already did) and the block sits flush under the site header. Uses `:has()` in `style.css`; a browser without `:has()` support just keeps showing the title bar.
+- No plugin change; the archive pages' own "Businesses" and "Events" headings under the header are unchanged.
+- **Checked:** the selector against the live pages' markup only by reading it. **Not checked:** in a browser (to be checked after install).
+
 ## Phase 78 — Text Over the Archive Headers (plugin 0.64.0, done, not yet installed)
 
 Asked for by the owner on 2026-11-28: the featured header on the directory archive pages (Phase 76) shows text over it, like the pages with the block (Phase 77).
