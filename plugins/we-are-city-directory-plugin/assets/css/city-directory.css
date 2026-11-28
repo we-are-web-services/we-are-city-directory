@@ -1566,6 +1566,11 @@ a.cd-card-action {
    a link to the listing; only the button takes clicks. */
 .cd-featured-media {
 	position: relative;
+	overflow: hidden;
+	border-radius: var(--cd-featured-radius);
+}
+.cd-featured-badges .cd-card-badges {
+	margin: 0;
 }
 .cd-featured-overlay {
 	position: absolute;
