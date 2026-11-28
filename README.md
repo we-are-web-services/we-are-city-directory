@@ -4935,6 +4935,14 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 78 — Text Over the Archive Headers (plugin 0.64.0, done, not yet installed)
+
+Asked for by the owner on 2026-11-28: the featured header on the directory archive pages (Phase 76) shows text over it, like the pages with the block (Phase 77).
+
+- The text is the page's own title: the type's plural name ("Businesses", "Events"...) on an archive, the category or tag name on those pages. It is part of the settings the `cd_archive_featured_header_atts` filter receives, so a site can change it (`overlay_headline`, `overlay_text`, `overlay_button`, `overlay_url`, `overlay_align`) or drop the header. There is no per-type setting screen for it yet.
+- The page title under the header stays as it was.
+- **Checked:** `php -l`. **Not checked:** in a real WordPress or browser.
+
 ## Phase 77 — Text Over the Featured Block; the Separate Slides Mode Is Gone (plugin 0.63.0, done, not yet installed)
 
 Asked for by the owner on 2026-11-28, after Phase 76 went live: the featured block must be the **only** header image on a page, and each featured block needs its own text that slides over it. The slides mode (Phase 63) was a second kind of block with its own pictures, which is not what he wants.
