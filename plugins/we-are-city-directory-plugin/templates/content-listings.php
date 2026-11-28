@@ -28,6 +28,9 @@ if ( $paging['pages'] > 1 ) {
 $position = $s['pagination_position'];
 ?>
 <div class="cd-listings-wrap<?php echo 'yes' === $s['show_map'] ? '' : ' cd-listings-no-map'; ?>" data-cd-listings>
+	<?php if ( '' !== trim( (string) $s['heading'] ) ) : ?>
+		<h2 class="wp-block-heading has-text-align-center cd-listings-heading"><?php echo esc_html( $s['heading'] ); ?></h2>
+	<?php endif; ?>
 	<?php if ( 'yes' === $s['show_map'] ) : ?>
 		<div class="cd-map" id="cd-map" data-listings="<?php echo esc_attr( wp_json_encode( $items ) ); ?>"<?php echo '' !== $s['map_height'] ? ' style="height:' . (int) $s['map_height'] . 'px"' : ''; ?>></div>
 	<?php endif; ?>
