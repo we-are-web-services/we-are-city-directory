@@ -1362,7 +1362,17 @@ class CD_Listing_Display {
 		}
 		$link    = get_permalink( $post );
 		$title   = get_the_title( $post );
-		$badges  = 'yes' === $s['show_badges'] ? CD_Badge_Display::card_html( CD_Badges::for_listing( $post->ID ) ) : array( 'overlay' => '' );
+		// Badges sit on the image (Phase 80), in the corner each badge is set to use on cards. A badge set to
+		// show under the title on cards (the Featured badge's usual setting) goes in the top-left corner here,
+		// since this block has no card body. They are beside the image link, not inside it, because a badge can be a link.
+		$badge_html = '';
+		if ( 'yes' === $s['show_badges'] ) {
+			$badges = CD_Badge_Display::card_html( CD_Badges::for_listing( $post->ID ) );
+			if ( '' !== $badges['inline'] ) {
+				$badges['overlay'] .= '<div class="cd-card-badge-corner cd-card-badge-corner-top-left cd-featured-badges">' . $badges['inline'] . '</div>';
+			}
+			$badge_html = $badges['overlay'];
+		}
 		$image   = get_the_post_thumbnail(
 			$post,
 			'large',
@@ -1375,7 +1385,8 @@ class CD_Listing_Display {
 		);
 		return '<div class="cd-featured-item" data-cd-featured-id="' . (int) $post->ID . '">'
 			. '<div class="cd-featured-media">'
-			. '<a class="cd-featured-image cd-ratio-' . esc_attr( $s['image_ratio'] ) . '" href="' . esc_url( $link ) . '">' . $image . $badges['overlay'] . '</a>'
+			. '<a class="cd-featured-image cd-ratio-' . esc_attr( $s['image_ratio'] ) . '" href="' . esc_url( $link ) . '">' . $image . '</a>'
+			. $badge_html
 			. self::featured_overlay_html( $s )
 			. '</div>'
 			. '<h3 class="cd-featured-title"><a href="' . esc_url( $link ) . '">' . esc_html( $title ) . '</a></h3>'

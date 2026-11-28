@@ -268,6 +268,11 @@
 .cd-listings-wrap.cd-listings-no-map {
 	display: block;
 }
+/* On the directory archive pages the listings come first and the map second (Phase 80): the map on the
+   right on a wide screen, under the listings on a narrow one. Embedded listings blocks keep their own order. */
+.cd-archive .cd-listings-wrap > .cd-map {
+	order: 2;
+}
 .cd-listings-main {
 	min-width: 0;
 }
@@ -1566,6 +1571,11 @@ a.cd-card-action {
    a link to the listing; only the button takes clicks. */
 .cd-featured-media {
 	position: relative;
+	overflow: hidden;
+	border-radius: var(--cd-featured-radius);
+}
+.cd-featured-badges .cd-card-badges {
+	margin: 0;
 }
 .cd-featured-overlay {
 	position: absolute;
