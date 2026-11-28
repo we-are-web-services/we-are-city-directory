@@ -1034,7 +1034,12 @@ body.cd-bottom-nav-all .cd-app-nav ul li a {
 	justify-content: center;
 	gap: 2px;
 	height: 100%;
+	min-height: 48px; /* a comfortable tap target, also when a link has no icon */
+	box-sizing: border-box;
 	padding: 8px 4px;
+	/* Dark text on the white bar. The header band's white link color (a navy header) reached this
+	   bar because the menu sits inside the header, so labels were white on white (theme 1.2.6). */
+	color: #2c3338;
 	font-size: 0.75rem;
 	line-height: 1.2;
 	text-decoration: none;
@@ -1208,7 +1213,10 @@ body.cd-bottom-nav-all .cd-app-nav li.cd-open > .sub-menu a .cd-nav-label::after
 		justify-content: center;
 		gap: 2px;
 		height: 100%;
+		min-height: 48px;
+		box-sizing: border-box;
 		padding: 8px 4px;
+		color: #2c3338;
 		font-size: 0.75rem;
 		line-height: 1.2;
 		text-decoration: none;
