@@ -4,7 +4,7 @@ Theme URI: https://github.com/we-are-web-services/we-are-city-directory
 Author: We Are City Hubs
 Author URI:
 Description: The companion starter theme for the We Are City Directory plugin's multi-city site template. Based on Underscores (_s).
-Version: 1.2.5
+Version: 1.2.6
 Tested up to: 5.4
 Requires PHP: 5.6
 License: GNU General Public License v2 or later
@@ -1034,7 +1034,12 @@ body.cd-bottom-nav-all .cd-app-nav ul li a {
 	justify-content: center;
 	gap: 2px;
 	height: 100%;
+	min-height: 48px; /* a comfortable tap target, also when a link has no icon */
+	box-sizing: border-box;
 	padding: 8px 4px;
+	/* Dark text on the white bar. The header band's white link color (a navy header) reached this
+	   bar because the menu sits inside the header, so labels were white on white (theme 1.2.6). */
+	color: #2c3338;
 	font-size: 0.75rem;
 	line-height: 1.2;
 	text-decoration: none;
@@ -1208,7 +1213,10 @@ body.cd-bottom-nav-all .cd-app-nav li.cd-open > .sub-menu a .cd-nav-label::after
 		justify-content: center;
 		gap: 2px;
 		height: 100%;
+		min-height: 48px;
+		box-sizing: border-box;
 		padding: 8px 4px;
+		color: #2c3338;
 		font-size: 0.75rem;
 		line-height: 1.2;
 		text-decoration: none;
@@ -1510,4 +1518,16 @@ body.home.page .entry-header {
    style puts it at the right; this is the theme's look, so a site on another theme keeps its own. */
 .cd-view-all {
 	text-align: center;
+}
+
+/* The front page's featured image sits flush under the header (theme 1.2.6). Two stacked top margins
+   (the content area's 1.5em and the featured block's 24px) used to leave a white strip between them.
+   Only when the featured block is the first thing on the page; other pages start with a title, which
+   keeps its normal space above it. */
+body.home.page .entry-content {
+	margin-top: 0;
+}
+
+body.home.page .entry-content > .alignfull:first-child .cd-featured-listing {
+	margin-top: 0;
 }

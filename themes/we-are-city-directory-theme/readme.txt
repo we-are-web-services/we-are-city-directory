@@ -42,6 +42,10 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.2.6 =
+* Front page: the featured image sits flush under the header (a white strip of about 24 px between them is gone).
+* Bottom menu: the labels and the pop-up items are dark again. With a colored header band they had turned white on the white bar, so only the current page showed. The bar is also at least 48 px tall.
+
 = 1.2.5 =
 * The "All Businesses" / "All Events" link under a section is centered (the plugin's own style leaves it at the right).
 

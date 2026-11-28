@@ -4935,6 +4935,18 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 73 — Front Page Featured Image Flush Under the Header, and a Readable Bottom Menu (theme 1.2.6, done)
+
+Asked for by the owner on 2026-11-28: a white space between the featured image section and the main header.
+
+- **Cause (measured on the live site, desktop and phone):** the header ends at 182 px and the featured image began at 206 px. Two top margins stacked and collapsed through their containers: the content area's `1.5em` (24 px) and the featured block's own 24 px margin. No other element sat between them.
+- **Fix (theme only):** on the front page, when the featured block is the first thing, both top margins are 0. `body.home.page .entry-content` and `.entry-content > .alignfull:first-child .cd-featured-listing`.
+- **Other pages:** checked 23 pages, 3 single listings and the Businesses, Events and blog lists. None has an image directly under the header; each starts with its title (an H1 with the usual 21 px space above it), so nothing changed there.
+- **Bottom menu (also 2026-11-28, "the menu doesn't seem to work"):** the bar and its pop-ups worked (fixed to the bottom, still there after scrolling, links go to their pages), but the labels were **white on the white bar**. Cause: Phase 64's header band sets `.main-navigation a` to white, and the menu sits inside the header, so it inherited it; only the current page (navy) showed, which is why the Menu pop-up listed just "Home". Fix: the bar's links are `#2c3338` (both "all sizes" and "phones only" modes) and at least 48 px tall (they were 30 px, too small to tap).
+- Theme 1.2.5 to 1.2.6. No plugin change.
+
+**Verified** in headless Chromium against the live front page with the rules injected (not saved): the gap between the header and the featured image went from 24 px to 0 at 1440 px and 390 px wide; the bottom bar shows Menu, Listings and Add in dark text, 48 px tall, the Listings pop-up lists Businesses, Non-Profits, Events, Points of Interest and Posts, a click on Businesses opens that page, and the bar's bottom edge stays at the bottom of the window after scrolling (desktop and phone). **Not verified:** the theme installed on the site, Safari and Firefox, a front page whose first block is not the featured image (the rule then does not apply).
+
 ## Phase 72 — A Heading on the Listings Block, and a Centered "View All" Link (plugin 0.60.0, theme 1.2.5, done)
 
 Asked for by the owner on 2026-11-28, looking at We Are Goliad TX's front page: the Non-Profits and Recently Added Events sections showed a heading, "No listings found. Try widening your search radius." and an "All ..." button although the site has no non-profits or events; and the "All Businesses" style links sat at the right.
