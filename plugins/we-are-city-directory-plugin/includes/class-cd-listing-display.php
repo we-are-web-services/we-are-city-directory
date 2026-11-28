@@ -615,38 +615,33 @@ class CD_Listing_Display {
 				'default' => 'left',
 				'group'   => 'card',
 			),
-			'slides_mode'     => array(
-				'label'   => __( 'Show slides instead of a listing', 'city-directory' ),
-				'type'    => 'toggle',
-				'default' => 'no',
-				'group'   => 'slides',
-				'help'    => __( 'On: the block shows your own slides (an image with text over it) and ignores the listing settings. Off: one featured listing at a time, as before.', 'city-directory' ),
-			),
-			'slides'          => array(
-				'label'   => __( 'Slides', 'city-directory' ),
-				'type'    => 'slides',
+			'overlay_headline' => array(
+				'label'   => __( 'Headline', 'city-directory' ),
+				'type'    => 'text',
 				'default' => '',
-				'group'   => 'slides',
-				'help'    => __( 'Each slide: an image, a headline, a line of text and an optional button. Landscape images at least 1600 px wide look best.', 'city-directory' ),
-				'show_if' => array( 'slides_mode' => array( 'yes' ) ),
+				'group'   => 'overlay',
+				'help'    => __( 'Text that slides in over the image on this page (for example "FAQ" or "Welcome to We Are Goliad TX!"). Leave all four blank for no text.', 'city-directory' ),
 			),
-			'slides_autoplay' => array(
-				'label'   => __( 'Change slide every (seconds)', 'city-directory' ),
-				'type'    => 'number',
-				'default' => '6',
-				'group'   => 'slides',
-				'help'    => __( '0 turns automatic changing off. Visitors can always use the arrows and dots, and it pauses when the pointer is over it.', 'city-directory' ),
-				'show_if' => array( 'slides_mode' => array( 'yes' ) ),
+			'overlay_text'     => array(
+				'label'   => __( 'Line of text', 'city-directory' ),
+				'type'    => 'text',
+				'default' => '',
+				'group'   => 'overlay',
 			),
-			'slides_height'   => array(
-				'label'   => __( 'Height (px)', 'city-directory' ),
-				'type'    => 'number',
-				'default' => '420',
-				'group'   => 'slides',
-				'help'    => __( 'On phones the slides are never taller than 70% of the screen.', 'city-directory' ),
-				'show_if' => array( 'slides_mode' => array( 'yes' ) ),
+			'overlay_button'   => array(
+				'label'   => __( 'Button label', 'city-directory' ),
+				'type'    => 'text',
+				'default' => '',
+				'group'   => 'overlay',
+				'help'    => __( 'The button shows only when it has both a label and a link.', 'city-directory' ),
 			),
-			'slides_align'    => array(
+			'overlay_url'      => array(
+				'label'   => __( 'Button link', 'city-directory' ),
+				'type'    => 'text',
+				'default' => '',
+				'group'   => 'overlay',
+			),
+			'overlay_align'    => array(
 				'label'   => __( 'Text position', 'city-directory' ),
 				'type'    => 'select',
 				'options' => array(
@@ -655,8 +650,7 @@ class CD_Listing_Display {
 					'right'  => __( 'Right', 'city-directory' ),
 				),
 				'default' => 'center',
-				'group'   => 'slides',
-				'show_if' => array( 'slides_mode' => array( 'yes' ) ),
+				'group'   => 'overlay',
 			),
 		);
 	}
@@ -763,7 +757,7 @@ class CD_Listing_Display {
 		}
 		if ( 'spotlight' === $for ) {
 			$groups = array(
-				'slides'  => __( 'Slides', 'city-directory' ),
+				'overlay' => __( 'Text over the image', 'city-directory' ),
 				'content' => __( 'Content', 'city-directory' ),
 				'layout'  => __( 'Image', 'city-directory' ),
 				'card'    => __( 'Title', 'city-directory' ),
@@ -907,9 +901,6 @@ class CD_Listing_Display {
 				case 'multicheck':
 					$parts = array_filter( array_map( 'post_types' === $key ? 'sanitize_key' : 'sanitize_title', explode( ',', $value ) ) );
 					$value = implode( ',', array_unique( $parts ) );
-					break;
-				case 'slides':
-					$value = self::sanitize_slides( $value );
 					break;
 				case 'select':
 					if ( isset( $field['options'] ) && ! array_key_exists( $value, $field['options'] ) ) {
@@ -1295,9 +1286,6 @@ class CD_Listing_Display {
 	 */
 	public static function render_spotlight( $atts ) {
 		$s = self::normalize( (array) $atts, 'spotlight' );
-		if ( 'yes' === $s['slides_mode'] ) {
-			return self::render_slides( $s );
-		}
 		$pick = self::featured_pick( $s );
 		if ( ! $pick ) {
 			return '';
@@ -1333,140 +1321,6 @@ class CD_Listing_Display {
 		);
 	}
 
-	/** Most slides one block keeps; more would make the page heavy and the dots meaningless. */
-	const MAX_SLIDES = 12;
-
-	/**
-	 * The slides setting is one JSON string (a list of image, headline, text, button label, button
-	 * link), so the block, shortcode, Divi module and Shortcode Builder all carry it the same way.
-	 * Cleaned here to just those five keys; whether an image still exists is checked when drawn.
-	 */
-	public static function sanitize_slides( $value ) {
-		$list = self::slides_decode( $value );
-		if ( ! $list ) {
-			return '';
-		}
-		$out = array();
-		foreach ( $list as $row ) {
-			if ( ! is_array( $row ) || count( $out ) >= self::MAX_SLIDES ) {
-				continue;
-			}
-			$slide = array(
-				'image'    => absint( $row['image'] ?? 0 ),
-				'headline' => sanitize_text_field( (string) ( $row['headline'] ?? '' ) ),
-				'text'     => sanitize_text_field( (string) ( $row['text'] ?? '' ) ),
-				'button'   => sanitize_text_field( (string) ( $row['button'] ?? '' ) ),
-				'url'      => esc_url_raw( (string) ( $row['url'] ?? '' ) ),
-			);
-			if ( $slide['image'] ) {
-				$out[] = $slide;
-			}
-		}
-		return $out ? rawurlencode( wp_json_encode( $out ) ) : '';
-	}
-
-	/**
-	 * The setting is stored URL-encoded JSON, not plain JSON: a plain list contains "]" and quote
-	 * marks, which end a shortcode early and get curled by WordPress, while the encoded form only
-	 * has letters, digits and "%". Plain JSON is still accepted on the way in.
-	 *
-	 * @return array[]
-	 */
-	public static function slides_decode( $value ) {
-		$value = trim( (string) $value );
-		if ( '' !== $value && '[' !== $value[0] ) {
-			$value = rawurldecode( $value );
-		}
-		$list = json_decode( $value, true );
-		return is_array( $list ) ? $list : array();
-	}
-
-	/**
-	 * Slides mode of the Featured Listing block: the owner's own slides — an image with a headline,
-	 * a line of text and an optional button over it — in place of the rotating listing. Static on
-	 * the server (no schedule, so nothing for a page cache to get wrong); assets/js/
-	 * city-directory-slides.js only adds the automatic change, arrows, dots and swipe.
-	 */
-	public static function render_slides( array $s ) {
-		$slides = array();
-		foreach ( self::slides_decode( $s['slides'] ) as $slide ) {
-			if ( wp_attachment_is_image( $slide['image'] ) ) {
-				$slides[] = $slide;
-			}
-		}
-		if ( ! $slides ) {
-			return '';
-		}
-
-		wp_enqueue_script( 'cd-slides', CD_PLUGIN_URL . 'assets/js/city-directory-slides.js', array(), CD_VERSION, true );
-
-		$style = array();
-		if ( '' !== $s['max_width'] && (int) $s['max_width'] > 0 ) {
-			$style[] = 'max-width:' . (int) $s['max_width'] . 'px';
-		}
-		$style[]  = '--cd-featured-radius:' . (int) $s['radius'] . 'px';
-		$style[]  = '--cd-slides-height:' . max( 120, (int) $s['slides_height'] ) . 'px';
-		$classes  = array( 'cd-featured-listing', 'cd-slides', 'cd-slides-align-' . $s['slides_align'] );
-		if ( 'yes' === $s['card_border'] ) {
-			$classes[] = 'cd-featured-bordered';
-		}
-		if ( '' !== $s['card_shadow'] ) {
-			$classes[] = 'cd-featured-shadow-' . $s['card_shadow'];
-		}
-
-		$total = count( $slides );
-		$html  = '';
-		$dots  = '';
-		foreach ( $slides as $i => $slide ) {
-			$image = wp_get_attachment_image(
-				$slide['image'],
-				'full',
-				false,
-				array(
-					'class'    => 'cd-slide-img',
-					'sizes'    => '100vw',
-					'loading'  => 0 === $i ? 'eager' : 'lazy',
-					'decoding' => 'async',
-				)
-			);
-			$text = '';
-			if ( '' !== $slide['headline'] ) {
-				$text .= '<h2 class="cd-slide-headline">' . esc_html( $slide['headline'] ) . '</h2>';
-			}
-			if ( '' !== $slide['text'] ) {
-				$text .= '<p class="cd-slide-text">' . esc_html( $slide['text'] ) . '</p>';
-			}
-			if ( '' !== $slide['button'] && '' !== $slide['url'] ) {
-				$text .= '<a class="cd-slide-button" href="' . esc_url( $slide['url'] ) . '">' . esc_html( $slide['button'] ) . '</a>';
-			}
-			$html .= sprintf(
-				'<div class="cd-slide%1$s" role="group" aria-roledescription="slide" aria-label="%2$s">%3$s%4$s</div>',
-				0 === $i ? ' is-active' : '',
-				esc_attr( sprintf( /* translators: 1: slide number, 2: slides in total */ __( '%1$d of %2$d', 'city-directory' ), $i + 1, $total ) ),
-				$image,
-				$text ? '<div class="cd-slide-caption">' . $text . '</div>' : ''
-			);
-			$dots .= '<button type="button" class="cd-slides-dot' . ( 0 === $i ? ' is-active' : '' ) . '" aria-label="' . esc_attr( sprintf( /* translators: %d: slide number */ __( 'Go to slide %d', 'city-directory' ), $i + 1 ) ) . '"></button>';
-		}
-
-		$controls = '';
-		if ( $total > 1 ) {
-			$controls = '<button type="button" class="cd-slides-prev" aria-label="' . esc_attr__( 'Previous slide', 'city-directory' ) . '">&#8249;</button>'
-				. '<button type="button" class="cd-slides-next" aria-label="' . esc_attr__( 'Next slide', 'city-directory' ) . '">&#8250;</button>'
-				. '<div class="cd-slides-dots">' . $dots . '</div>';
-		}
-
-		return sprintf(
-			'<div class="%1$s" style="%2$s" data-cd-slides data-cd-autoplay="%3$d" role="region" aria-roledescription="carousel" aria-label="%4$s"><div class="cd-slides-track">%5$s</div>%6$s</div>',
-			esc_attr( implode( ' ', $classes ) ),
-			esc_attr( implode( ';', $style ) ),
-			$total > 1 ? max( 0, (int) $s['slides_autoplay'] ) * 1000 : 0,
-			esc_attr__( 'Featured slides', 'city-directory' ),
-			$html,
-			$controls
-		);
-	}
-
 	/** Only the settings that differ from the defaults, to keep the page and the request small. */
 	protected static function featured_atts( array $s ) {
 		$out = array();
@@ -1476,6 +1330,28 @@ class CD_Listing_Display {
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * The text that slides in over the featured image (Phase 77): a headline, a line of text and an
+	 * optional button, set per block. It is the page's own message, so it stays the same whichever
+	 * listing is showing. Empty when no text is set.
+	 */
+	public static function featured_overlay_html( array $s ) {
+		$html = '';
+		if ( '' !== $s['overlay_headline'] ) {
+			$html .= '<h2 class="cd-featured-overlay-headline">' . esc_html( $s['overlay_headline'] ) . '</h2>';
+		}
+		if ( '' !== $s['overlay_text'] ) {
+			$html .= '<p class="cd-featured-overlay-text">' . esc_html( $s['overlay_text'] ) . '</p>';
+		}
+		if ( '' !== $s['overlay_button'] && '' !== $s['overlay_url'] ) {
+			$html .= '<a class="cd-featured-overlay-button" href="' . esc_url( $s['overlay_url'] ) . '">' . esc_html( $s['overlay_button'] ) . '</a>';
+		}
+		if ( '' === $html ) {
+			return '';
+		}
+		return '<div class="cd-featured-overlay cd-featured-overlay-' . esc_attr( $s['overlay_align'] ) . '"><div class="cd-featured-overlay-inner">' . $html . '</div></div>';
 	}
 
 	/** The linked image and the title under it. */
@@ -1498,7 +1374,10 @@ class CD_Listing_Display {
 			)
 		);
 		return '<div class="cd-featured-item" data-cd-featured-id="' . (int) $post->ID . '">'
+			. '<div class="cd-featured-media">'
 			. '<a class="cd-featured-image cd-ratio-' . esc_attr( $s['image_ratio'] ) . '" href="' . esc_url( $link ) . '">' . $image . $badges['overlay'] . '</a>'
+			. self::featured_overlay_html( $s )
+			. '</div>'
 			. '<h3 class="cd-featured-title"><a href="' . esc_url( $link ) . '">' . esc_html( $title ) . '</a></h3>'
 			. '</div>';
 	}

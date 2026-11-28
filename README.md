@@ -4935,6 +4935,16 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 77 — Text Over the Featured Block; the Separate Slides Mode Is Gone (plugin 0.63.0, done, not yet installed)
+
+Asked for by the owner on 2026-11-28, after Phase 76 went live: the featured block must be the **only** header image on a page, and each featured block needs its own text that slides over it. The slides mode (Phase 63) was a second kind of block with its own pictures, which is not what he wants.
+
+- **New settings on the Featured Listing block** (`[cd_featured_listing]`, the block, the Divi module and the Shortcode Builder all get them from the one list): `overlay_headline`, `overlay_text`, `overlay_button` and `overlay_url` (the button shows only with both), and `overlay_align` (left, center, right). The text slides in from the left when the page loads (a 0.7 s slide and fade; none with "reduce motion"), over a light dark gradient so it reads on any photo. `CD_Listing_Display::featured_overlay_html()`.
+- The text belongs to the page, so it stays when the business changes with the hourly rotation (it is part of the settings the rotation request carries). The image still links to the business; only the button takes clicks.
+- **Removed:** slides mode (`slides_mode`, `slides`, `slides_autoplay`, `slides_height`, `slides_align`), `render_slides()`, the slide sanitizing, `city-directory-slides.js` and the slide CSS. A block saved with slides on now shows the featured business instead. The editor still carries the unused slides control code in its source until the next full block build (the built file only had its hint text changed).
+- **Not changed:** with no business holding the Featured badge the block draws nothing, so the text is not shown either.
+- **Checked:** `php -l`; the overlay markup by calling it directly (escaping, button needs label and link, empty when unset). **Not checked:** the page in a real WordPress or in a browser.
+
 ## Phase 76 — Featured Header on Directory Archives (plugin 0.62.0, theme 1.2.8, done, not yet tested in WordPress)
 
 Asked for by the owner on 2026-11-28: the featured business header the front page has is the benefit of the Featured package, so it should appear on more pages.
