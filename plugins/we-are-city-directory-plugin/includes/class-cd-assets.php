@@ -156,7 +156,10 @@ class CD_Assets {
 	 * front end already loads for these pages in maybe_enqueue().
 	 */
 	public static function enqueue_listing_form_scripts( $admin ) {
-		wp_enqueue_style( 'cd-listing-form', CD_PLUGIN_URL . 'assets/css/city-directory-listing-form.css', array(), CD_VERSION );
+		// Choices.js (MIT, bundled): the searchable pickers for the Main and More categories (Phase 75).
+		wp_enqueue_style( 'cd-choices', CD_PLUGIN_URL . 'assets/vendor/choices/choices.min.css', array(), '11.2.4' );
+		wp_enqueue_script( 'cd-choices', CD_PLUGIN_URL . 'assets/vendor/choices/choices.min.js', array(), '11.2.4', true );
+		wp_enqueue_style( 'cd-listing-form', CD_PLUGIN_URL . 'assets/css/city-directory-listing-form.css', array( 'cd-choices' ), CD_VERSION );
 		if ( $admin ) {
 			wp_enqueue_script( 'cd-map', CD_PLUGIN_URL . 'assets/js/city-directory-map.js', array(), CD_VERSION, true );
 			wp_localize_script( 'cd-map', 'cdSettings', self::map_settings() );
@@ -165,7 +168,7 @@ class CD_Assets {
 		wp_enqueue_script(
 			'cd-listing-form',
 			CD_PLUGIN_URL . 'assets/js/city-directory-listing-form.js',
-			$admin ? array( 'jquery', 'jquery-ui-sortable' ) : array(),
+			$admin ? array( 'jquery', 'jquery-ui-sortable', 'cd-choices' ) : array( 'cd-choices' ),
 			CD_VERSION,
 			true
 		);

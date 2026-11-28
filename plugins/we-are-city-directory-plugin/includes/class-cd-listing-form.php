@@ -78,10 +78,38 @@ class CD_Listing_Form {
 	}
 
 	/**
-	 * Every category as a checkbox, children indented under their parent. Categories aren't
-	 * limited by package (Phase 39 removed that).
+	 * The "Uncategorized" term of a type's category list, created the first time it is needed
+	 * (Phase 75). It is what the Main category starts on, so a listing is never left without one.
+	 *
+	 * @return int Term id, or 0 if it could not be made.
 	 */
-	public static function category_checklist( $post_type, array $selected_ids = array() ) {
+	public static function uncategorized_term_id( $post_type ) {
+		$taxonomy = CD_Directory_Types::category_tax( $post_type );
+		$existing = get_term_by( 'slug', 'uncategorized', $taxonomy );
+		if ( $existing && ! is_wp_error( $existing ) ) {
+			return (int) $existing->term_id;
+		}
+		$made = wp_insert_term( __( 'Uncategorized', 'city-directory' ), $taxonomy, array( 'slug' => 'uncategorized' ) );
+		return is_wp_error( $made ) ? 0 : (int) $made['term_id'];
+	}
+
+	/** The listing's Main category: the saved one while it is still assigned, otherwise its first category. */
+	public static function primary_category_id( $post_id, $post_type ) {
+		$assigned = wp_get_post_terms( $post_id, CD_Directory_Types::category_tax( $post_type ), array( 'fields' => 'ids' ) );
+		if ( is_wp_error( $assigned ) || ! $assigned ) {
+			return 0;
+		}
+		$saved = (int) get_post_meta( $post_id, CD_Category_Meta::PRIMARY_META, true );
+		return in_array( $saved, array_map( 'intval', $assigned ), true ) ? $saved : (int) $assigned[0];
+	}
+
+	/**
+	 * The category fields (Phase 75): a Main category (one choice, starting on Uncategorized) and
+	 * More categories (a searchable multi-select whose picks show as tags with an x to remove them).
+	 * Both are real <select>s, so the form still works without JavaScript; city-directory-listing-form.js
+	 * turns them into the searchable pickers.
+	 */
+	public static function category_picker( $post_type, array $selected_ids = array(), $primary_id = 0 ) {
 		$terms = get_terms(
 			array(
 				'taxonomy'   => CD_Directory_Types::category_tax( $post_type ),
@@ -89,36 +117,55 @@ class CD_Listing_Form {
 				'orderby'    => 'name',
 			)
 		);
-		if ( is_wp_error( $terms ) || ! $terms ) {
-			echo '<p class="description">' . esc_html__( 'No categories yet.', 'city-directory' ) . '</p>';
-			return;
+		if ( is_wp_error( $terms ) ) {
+			$terms = array();
 		}
+		$uncategorized = self::uncategorized_term_id( $post_type );
+		if ( $uncategorized && ! wp_list_filter( $terms, array( 'term_id' => $uncategorized ) ) ) {
+			$terms = array_merge( $terms, array( get_term( $uncategorized ) ) );
+		}
+		$selected_ids = array_map( 'intval', $selected_ids );
+		$primary_id   = (int) $primary_id ? (int) $primary_id : $uncategorized;
+		// Children sit under their parent and are named with it ("Food › Bakery"), so a tag still says
+		// which group it belongs to.
 		$children = array();
 		foreach ( $terms as $term ) {
 			$children[ (int) $term->parent ][] = $term;
 		}
-		echo '<input type="hidden" name="cd_category_present" value="1" />';
-		echo '<div class="cd-category-checklist">';
-		self::category_branch( $children, 0, array_map( 'intval', $selected_ids ), 0 );
-		echo '</div>';
-	}
+		$options = array();
+		$walk    = function ( $parent, $depth, $path ) use ( &$walk, &$options, $children ) {
+			if ( empty( $children[ $parent ] ) || $depth > 5 ) {
+				return;
+			}
+			foreach ( $children[ $parent ] as $term ) {
+				$label     = $path ? $path . ' › ' . $term->name : $term->name;
+				$options[] = array( (int) $term->term_id, $label );
+				$walk( (int) $term->term_id, $depth + 1, $label );
+			}
+		};
+		$walk( 0, 0, '' );
 
-	protected static function category_branch( array $children, $parent, array $selected, $depth ) {
-		if ( empty( $children[ $parent ] ) || $depth > 5 ) {
-			return;
+		echo '<input type="hidden" name="cd_category_present" value="1" />';
+		echo '<div class="cd-form-row cd-form-row-categories"><div class="cd-form-label"><label for="cd_category_primary">' . esc_html__( 'Main category', 'city-directory' ) . '</label></div><div class="cd-form-input">';
+		echo '<select id="cd_category_primary" name="cd_category_primary" class="cd-category-primary" data-cd-search-placeholder="' . esc_attr__( 'Type to search', 'city-directory' ) . '">';
+		foreach ( $options as $o ) {
+			printf( '<option value="%1$d" %2$s>%3$s</option>', $o[0], selected( $o[0], $primary_id, false ), esc_html( $o[1] ) );
 		}
-		echo '<ul' . ( $depth ? ' class="cd-category-children"' : '' ) . '>';
-		foreach ( $children[ $parent ] as $term ) {
-			printf(
-				'<li><label class="cd-choice"><input type="checkbox" name="cd_category[]" value="%1$d" %2$s /> %3$s</label>',
-				(int) $term->term_id,
-				checked( in_array( (int) $term->term_id, $selected, true ), true, false ),
-				esc_html( $term->name )
-			);
-			self::category_branch( $children, (int) $term->term_id, $selected, $depth + 1 );
-			echo '</li>';
+		echo '</select><p class="cd-form-help">' . esc_html__( 'The category this listing is shown under first. It starts on Uncategorized; choose the one that fits best.', 'city-directory' ) . '</p></div></div>';
+
+		echo '<div class="cd-form-row cd-form-row-categories"><div class="cd-form-label"><label for="cd_category_more">' . esc_html__( 'More categories', 'city-directory' ) . '</label></div><div class="cd-form-input">';
+		printf(
+			'<select id="cd_category_more" name="cd_category[]" class="cd-category-more" multiple data-cd-placeholder="%1$s" data-cd-search-placeholder="%2$s">',
+			esc_attr__( 'Search and add as many as fit', 'city-directory' ),
+			esc_attr__( 'Type to search', 'city-directory' )
+		);
+		foreach ( $options as $o ) {
+			if ( $o[0] === $uncategorized ) {
+				continue;
+			}
+			printf( '<option value="%1$d" %2$s>%3$s</option>', $o[0], selected( in_array( $o[0], $selected_ids, true ) && $o[0] !== $primary_id, true, false ), esc_html( $o[1] ) );
 		}
-		echo '</ul>';
+		echo '</select><p class="cd-form-help">' . esc_html__( 'Any other categories that fit. Each shows as a tag; click the x on a tag to remove it.', 'city-directory' ) . '</p></div></div>';
 	}
 
 	/**
@@ -140,6 +187,7 @@ class CD_Listing_Form {
 		// field and let the chosen package show/hide them.
 		$custom_fields = 'edit' === $context ? CD_Custom_Fields::for_package( $post_type, $package_id ) : CD_Custom_Fields::for_type( $post_type );
 		$selected_cats = $post_id ? wp_get_post_terms( $post_id, CD_Directory_Types::category_tax( $post_type ), array( 'fields' => 'ids' ) ) : array();
+		$primary_cat   = $post_id ? self::primary_category_id( $post_id, $post_type ) : 0;
 		include CD_PLUGIN_DIR . 'templates/listing-form-fields.php';
 	}
 
@@ -240,7 +288,31 @@ class CD_Listing_Form {
 		if ( empty( $_POST['cd_category_present'] ) ) {
 			return;
 		}
-		$ids = array_values( array_filter( array_map( 'absint', (array) ( $_POST['cd_category'] ?? array() ) ) ) );
-		wp_set_object_terms( $post_id, $ids, CD_Directory_Types::category_tax( $post_type ) );
+		$taxonomy = CD_Directory_Types::category_tax( $post_type );
+		$valid    = function ( $id ) use ( $taxonomy ) {
+			return $id && term_exists( $id, $taxonomy );
+		};
+		$primary = absint( $_POST['cd_category_primary'] ?? 0 );
+		$more    = array_map( 'absint', (array) ( $_POST['cd_category'] ?? array() ) );
+		$ids     = array();
+		foreach ( array_merge( array( $primary ), $more ) as $id ) {
+			if ( $id && ! in_array( $id, $ids, true ) && $valid( $id ) ) {
+				$ids[] = $id;
+			}
+		}
+		// Uncategorized is only a starting point: once a real category is chosen it is dropped, and the
+		// first real one becomes the Main category. With nothing chosen the listing stays Uncategorized.
+		$uncategorized = self::uncategorized_term_id( $post_type );
+		if ( count( $ids ) > 1 ) {
+			$ids = array_values( array_diff( $ids, array( $uncategorized ) ) );
+		}
+		if ( ! $ids && $uncategorized ) {
+			$ids = array( $uncategorized );
+		}
+		if ( ! in_array( $primary, $ids, true ) ) {
+			$primary = $ids ? $ids[0] : 0;
+		}
+		wp_set_object_terms( $post_id, $ids, $taxonomy );
+		update_post_meta( $post_id, CD_Category_Meta::PRIMARY_META, $primary );
 	}
 }

@@ -4935,6 +4935,19 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 75 — Main Category and a Searchable "More Categories" Picker (plugin 0.61.0, done)
+
+Asked for by the owner on 2026-11-28: the Add and Edit forms listed every category (227 on We Are Goliad TX) as one long nested checklist. He wanted GeoDirectory's way: a main category that starts on Uncategorized, and a field below it where many more can be picked, each showing as a tag with an x to remove it. (The pattern is a searchable multi-select with tags, also called chips or a token field; GeoDirectory used Select2.)
+
+- **Main category** (`cd_category_primary`): one searchable dropdown, **starting on Uncategorized**. **More categories** (`cd_category[]`): a searchable multi-select; each pick shows as a tag with an x. Children are named with their parent ("Food › Bakery"). Both are real `<select>`s, so the form still works without JavaScript; `city-directory-listing-form.js` turns them into the pickers with **Choices.js 11.2.4** (MIT, bundled in `assets/vendor/choices/` with its LICENSE, no jQuery).
+- **Saving** (`CD_Listing_Form::save_categories()`): the listing gets the Main category plus the More ones (each checked against the type's categories). **Uncategorized is only a starting point:** once any real category is chosen it is dropped, and with Main left on Uncategorized the first extra (in list order) becomes the Main category; with nothing chosen the listing stays Uncategorized. The Main category is saved as post meta `_cd_primary_category`.
+- **"Uncategorized" term:** each type gets one in its category list the first time its form is shown (`CD_Listing_Form::uncategorized_term_id()`), a small write on that page view.
+- **Where the Main category shows:** listing cards and map markers (`CD_Category_Meta::primary_category()` uses it while it is still assigned, otherwise the first category as before). Listings saved before this have no Main category and behave as they did.
+- **Applies to** the front-end Add form, the front-end Edit form and the dashboard edit screen (they share one template). CSV and Google Places imports are unchanged.
+- Plugin 0.60.0 to 0.61.0. No database change.
+
+**Verified in a real WordPress** (WordPress Playground, PHP 8.3, latest WordPress, headless Chromium; 52 categories, some with parents): both pickers draw; Main starts on Uncategorized; typing filters the list; picking sets the Main; three More tags added and one removed with its x; submitting saves the right terms and Main (Bakery + Cafe + Clothing Store, Main Bakery); nothing chosen stays Uncategorized; extras only drops Uncategorized and promotes the first extra; Main + extra saves both; with JavaScript off the plain selects work and save; the dashboard edit screen and the front-end edit form show the saved Main and tags, and a dashboard Update adds an extra and keeps the Main; the card/map category is the Main. **Not verified:** the look inside the real theme and Divi sites, a phone width and touch use, a screen reader, Safari and Firefox, 227 real categories, the picker inside the Divi page builder. A WordPress core script (`user-profile.min.js`, password strength on the account form) logs a console error on the page after a submit; it is not from this change.
+
 ## Phase 74 — One Menu: the Bottom Bar Styled Like the Footer Menu (theme 1.2.7, done)
 
 Asked for by the owner on 2026-11-28 (a screenshot): the site showed two menus, the footer menu ("Menu, Listings, Add" in 16px primary-color text, no pop-ups) and the fixed bottom bar (12px dark text, little arrows, pop-ups). He wanted the footer menu's look with the bar's behavior, as the only menu.
@@ -4944,6 +4957,7 @@ Asked for by the owner on 2026-11-28 (a screenshot): the site showed two menus, 
 - Theme 1.2.6 to 1.2.7. No plugin change.
 
 **Verified** in headless Chromium against the live site with the rules injected (not saved): desktop 1440 px and phone 390 px, bar 48px tall at the bottom edge, labels 16px `rgb(0, 33, 71)`, the Listings pop-up lists its five items, the footer menu hidden. **Not verified:** installed on the site, Safari and Firefox, the "phones only" setting (its rules were not changed).
+
 
 ## Phase 73 — Front Page Featured Image Flush Under the Header, and a Readable Bottom Menu (theme 1.2.6, done)
 

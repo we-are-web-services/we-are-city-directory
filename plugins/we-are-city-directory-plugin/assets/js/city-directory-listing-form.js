@@ -8,7 +8,9 @@
  * 2. Images — checks each chosen image before upload (image type, landscape and minimum size for
  *    the featured image, how many additional images fit) and scales anything over 1920px down in
  *    the browser, so phone photos fit under the size limit. The server checks everything again.
- * 3. The map pin — "Set Address on Map" finds the typed address, the pin can be dragged, and
+ * 3. The category pickers — the Main category and More categories become searchable pickers (Choices.js);
+ *    More categories show their picks as tags with an x, and the Main category is never also a tag.
+ * 4. The map pin — "Set Address on Map" finds the typed address, the pin can be dragged, and
  *    Latitude/Longitude follow it (and move it when typed into).
  */
 (function () {
@@ -17,6 +19,41 @@
 	var rules = (window.cdListingForm && window.cdListingForm.images) || {};
 	var messages = rules.messages || {};
 	var mapMessages = (window.cdListingForm && window.cdListingForm.map) || {};
+
+	// ── 3. Category pickers ───────────────────────────────────────────────────────────────
+
+	function initCategoryPickers() {
+		if (typeof window.Choices !== 'function') {
+			return; // No script: the plain selects still work.
+		}
+		var main = document.querySelector('select.cd-category-primary');
+		var more = document.querySelector('select.cd-category-more');
+		if (!main || !more || main.dataset.cdReady) {
+			return;
+		}
+		main.dataset.cdReady = '1';
+		var common = { allowHTML: false, shouldSort: false, itemSelectText: '', noResultsText: 'No category found', searchEnabled: true };
+		var mainPicker = new window.Choices(main, Object.assign({}, common, {
+			searchPlaceholderValue: main.getAttribute('data-cd-search-placeholder') || ''
+		}));
+		var morePicker = new window.Choices(more, Object.assign({}, common, {
+			removeItemButton: true,
+			placeholder: true,
+			placeholderValue: more.getAttribute('data-cd-placeholder') || '',
+			searchPlaceholderValue: more.getAttribute('data-cd-search-placeholder') || '',
+			noChoicesText: 'No more categories to add'
+		}));
+		// The Main category is not also a tag: choosing it as Main takes it out of More.
+		function syncMore() {
+			var value = String(mainPicker.getValue(true));
+			var chosen = (morePicker.getValue(true) || []).map(String);
+			if (chosen.indexOf(value) !== -1) {
+				morePicker.removeActiveItemsByValue(value);
+			}
+		}
+		main.addEventListener('change', syncMore);
+		syncMore();
+	}
 
 	// ── 1. Package-dependent fields ───────────────────────────────────────────────────────
 
@@ -448,6 +485,7 @@
 	// ── Wiring ────────────────────────────────────────────────────────────────────────────
 
 	document.addEventListener('DOMContentLoaded', function () {
+		initCategoryPickers();
 		document.querySelectorAll('[data-cd-package-input]').forEach(function (input) {
 			input.addEventListener('change', applyPackage);
 		});

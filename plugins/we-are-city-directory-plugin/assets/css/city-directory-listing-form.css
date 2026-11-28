@@ -140,27 +140,6 @@
 .cd-listing-form-fields .cd-form-row-checkbox .cd-form-input > label {
 	padding-top: 6px;
 }
-.cd-listing-form-fields .cd-category-checklist {
-	max-height: 260px;
-	overflow: auto;
-	padding: 8px 12px;
-	border: 1px solid var(--cd-form-border);
-	border-radius: 4px;
-	background: #fff;
-}
-.cd-listing-form-fields .cd-category-checklist ul {
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-.cd-listing-form-fields .cd-category-checklist li {
-	margin: 4px 0;
-	padding: 0;
-	list-style: none;
-}
-.cd-listing-form-fields .cd-category-checklist .cd-category-children {
-	margin-left: 24px;
-}
 
 /* Package choice. */
 .cd-listing-form-fields .cd-package-choices {
@@ -363,4 +342,55 @@
 /* A field whose show-if condition isn't met (Phase 50). */
 .cd-form-row.cd-cond-hidden {
 	display: none;
+}
+
+/* Category pickers (Phase 75): the Main category and More categories use Choices.js. These keep them
+   to the form's look (the tag color follows the primary color) and above anything that overlaps. */
+.cd-listing-form-fields .choices {
+	margin-bottom: 0;
+	font-size: 1rem;
+}
+.cd-listing-form-fields .choices__inner {
+	min-height: 40px;
+	padding: 4px 8px;
+	border: 1px solid var(--cd-form-border);
+	border-radius: 4px;
+	background: #fff;
+}
+.cd-listing-form-fields .choices__list--dropdown {
+	z-index: 20;
+	max-height: 320px;
+}
+.cd-listing-form-fields .choices__list--multiple .choices__item {
+	margin: 2px 6px 2px 0;
+	padding: 3px 10px;
+	border: 1px solid var(--cd-form-accent);
+	border-radius: 14px;
+	background: var(--cd-form-accent);
+	color: #fff;
+	font-size: 0.9rem;
+}
+.cd-listing-form-fields .choices__list--multiple .choices__item .choices__button {
+	/* A theme's own button styles (padding, background) must not reshape the little x. */
+	box-sizing: content-box;
+	width: 10px;
+	height: 14px;
+	min-width: 0;
+	min-height: 0;
+	margin: 0 -4px 0 8px;
+	padding: 0 0 0 14px;
+	border: 0;
+	border-left: 1px solid rgba(255, 255, 255, 0.5);
+	border-radius: 0;
+	background-color: transparent;
+	background-repeat: no-repeat;
+	background-position: 6px center;
+	background-size: 8px auto;
+	box-shadow: none;
+	vertical-align: middle;
+}
+.cd-listing-form-fields .choices__input {
+	margin-bottom: 0;
+	background: transparent;
+	font-size: 1rem;
 }

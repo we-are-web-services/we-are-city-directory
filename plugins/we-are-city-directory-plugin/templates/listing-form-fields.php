@@ -17,6 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array        $settings      CD_Directory_Types::form_settings().
  * @var array        $custom_fields
  * @var int[]        $selected_cats
+ * @var int          $primary_cat
  */
 
 $cd_is_admin  = 'admin' === $context;
@@ -63,10 +64,8 @@ $cd_lng_value = isset( $details['lng'] ) && '' !== (string) $details['lng'] ? (s
 		<?php CD_Listing_Form::close_row(); ?>
 	<?php endif; ?>
 
-	<?php // ── Categories ───────────────────────────────────────────────────────── ?>
-	<?php CD_Listing_Form::open_row( CD_Directory_Types::core_label( $post_type, 'categories' ), array( 'class' => 'cd-form-row-categories' ) ); ?>
-		<?php CD_Listing_Form::category_checklist( $post_type, (array) $selected_cats ); ?>
-	<?php CD_Listing_Form::close_row( __( 'Tick every category that fits.', 'city-directory' ) ); ?>
+	<?php // ── Categories: a Main category and More categories (Phase 75) ───────── ?>
+	<?php CD_Listing_Form::category_picker( $post_type, (array) $selected_cats, (int) ( $primary_cat ?? 0 ) ); ?>
 
 	<?php // ── The type's own fields, in the Custom Fields editor's order ───────── ?>
 	<?php foreach ( $custom_fields as $field ) : ?>
