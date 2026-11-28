@@ -4948,6 +4948,17 @@ Asked for by the owner on 2026-11-28: the Add and Edit forms listed every catego
 
 **Verified in a real WordPress** (WordPress Playground, PHP 8.3, latest WordPress, headless Chromium; 52 categories, some with parents): both pickers draw; Main starts on Uncategorized; typing filters the list; picking sets the Main; three More tags added and one removed with its x; submitting saves the right terms and Main (Bakery + Cafe + Clothing Store, Main Bakery); nothing chosen stays Uncategorized; extras only drops Uncategorized and promotes the first extra; Main + extra saves both; with JavaScript off the plain selects work and save; the dashboard edit screen and the front-end edit form show the saved Main and tags, and a dashboard Update adds an extra and keeps the Main; the card/map category is the Main. **Not verified:** the look inside the real theme and Divi sites, a phone width and touch use, a screen reader, Safari and Firefox, 227 real categories, the picker inside the Divi page builder. A WordPress core script (`user-profile.min.js`, password strength on the account form) logs a console error on the page after a submit; it is not from this change.
 
+## Phase 74 — One Menu: the Bottom Bar Styled Like the Footer Menu (theme 1.2.7, done)
+
+Asked for by the owner on 2026-11-28 (a screenshot): the site showed two menus, the footer menu ("Menu, Listings, Add" in 16px primary-color text, no pop-ups) and the fixed bottom bar (12px dark text, little arrows, pop-ups). He wanted the footer menu's look with the bar's behavior, as the only menu.
+
+- **The bar's top-level labels are 16px in the primary color, with no arrows**, in a compact centered group (cells 120px, were 140px). The pop-ups, the tap height (48px) and the fixed position are unchanged.
+- **The footer copy is a site setting, not theme code:** `footer.php` prints a footer menu only when a menu is assigned to the Footer location. On We Are Goliad TX that was the old "Bottom Max Mega Menu" (a leftover); it is unassigned there (Appearance > Menus), not deleted.
+- Theme 1.2.6 to 1.2.7. No plugin change.
+
+**Verified** in headless Chromium against the live site with the rules injected (not saved): desktop 1440 px and phone 390 px, bar 48px tall at the bottom edge, labels 16px `rgb(0, 33, 71)`, the Listings pop-up lists its five items, the footer menu hidden. **Not verified:** installed on the site, Safari and Firefox, the "phones only" setting (its rules were not changed).
+
+
 ## Phase 73 — Front Page Featured Image Flush Under the Header, and a Readable Bottom Menu (theme 1.2.6, done)
 
 Asked for by the owner on 2026-11-28: a white space between the featured image section and the main header.

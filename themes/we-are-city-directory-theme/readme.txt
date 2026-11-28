@@ -42,6 +42,9 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.2.7 =
+* One menu: the fixed bottom menu now looks like the footer menu did (16px text in the primary color, no little arrows), with its pop-ups unchanged. Leave the footer menu location empty so the menu is not shown twice.
+
 = 1.2.6 =
 * Front page: the featured image sits flush under the header (a white strip of about 24 px between them is gone).
 * Bottom menu: the labels and the pop-up items are dark again. With a colored header band they had turned white on the white bar, so only the current page showed. The bar is also at least 48 px tall.
