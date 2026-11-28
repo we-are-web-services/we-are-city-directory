@@ -14,6 +14,9 @@ class CD_Category_Meta {
 	const COLOR = 'cd_color';
 	const IMAGE = 'cd_image_id';
 
+	/** Post meta: the term id of a listing's Main category (Phase 75). */
+	const PRIMARY_META = '_cd_primary_category';
+
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'hook_taxonomies' ), 20 );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
@@ -152,7 +155,15 @@ class CD_Category_Meta {
 		if ( ! $terms || is_wp_error( $terms ) ) {
 			return null;
 		}
-		$term = $terms[0];
+		$term  = $terms[0];
+		// The Main category chosen on the listing form (Phase 75), while it is still assigned.
+		$saved = (int) get_post_meta( $post_id, self::PRIMARY_META, true );
+		foreach ( $terms as $candidate ) {
+			if ( $saved && (int) $candidate->term_id === $saved ) {
+				$term = $candidate;
+				break;
+			}
+		}
 		$link = get_term_link( $term );
 		return array(
 			'name'  => $term->name,
