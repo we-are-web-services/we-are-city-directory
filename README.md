@@ -4935,6 +4935,17 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 73 — Front Page: Featured Image Flush Under the Header (theme 1.2.6, done)
+
+Asked for by the owner on 2026-11-28: a white space between the featured image section and the main header.
+
+- **Cause (measured on the live site, desktop and phone):** the header ends at 182 px and the featured image began at 206 px. Two top margins stacked and collapsed through their containers: the content area's `1.5em` (24 px) and the featured block's own 24 px margin. No other element sat between them.
+- **Fix (theme only):** on the front page, when the featured block is the first thing, both top margins are 0. `body.home.page .entry-content` and `.entry-content > .alignfull:first-child .cd-featured-listing`.
+- **Other pages:** checked 23 pages, 3 single listings and the Businesses, Events and blog lists. None has an image directly under the header; each starts with its title (an H1 with the usual 21 px space above it), so nothing changed there.
+- Theme 1.2.5 to 1.2.6. No plugin change.
+
+**Verified** in headless Chromium against the live front page with the two rules injected (not saved): the gap between the header and the featured image went from 24 px to 0 at 1440 px and 390 px wide. **Not verified:** the theme installed on the site, Safari and Firefox, a front page whose first block is not the featured image (the rule then does not apply).
+
 ## Phase 72 — A Heading on the Listings Block, and a Centered "View All" Link (plugin 0.60.0, theme 1.2.5, done)
 
 Asked for by the owner on 2026-11-28, looking at We Are Goliad TX's front page: the Non-Profits and Recently Added Events sections showed a heading, "No listings found. Try widening your search radius." and an "All ..." button although the site has no non-profits or events; and the "All Businesses" style links sat at the right.
