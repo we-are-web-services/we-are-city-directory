@@ -4935,12 +4935,13 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
-## Phase 80 — Badges on the Featured Block; No Text Over the Archive Headers (plugin 0.65.0, done, not yet installed)
+## Phase 80 — Badges on the Featured Block; No Text Over the Archive Headers; Listings Before the Map (plugin 0.65.0, done, not yet installed)
 
 Asked for by the owner on 2026-11-28, after Phase 78 was live: the archive headers' text over the image "takes away from those images", and the featured block's images should show the Featured badge. (Phase 79, the theme's hidden title bar, is in its own pull request.)
 
 - **Archive headers:** the title text over the image (Phase 78) is removed; the page's own title heading under the header stays. A site can still add text with `overlay_headline` through the `cd_archive_featured_header_atts` filter.
 - **Badges:** the block already had "Badges on the image" on, but drew only badges whose card setting is a corner. The Featured badge is set to show under the title on cards ("inline"), so nothing appeared. The block now also draws those in the top-left corner of the image, beside the image link rather than inside it (a badge can itself be a link). `featured_item_html()`; the hourly-rotation request uses the same code. Turning "Badges on the image" off still hides them.
+- **Map and listings swapped (owner, 2026-11-28):** on the directory archive pages the listings come first and the map second (the map on the right on a wide screen, under the listings on a phone). CSS only, `.cd-archive .cd-listings-wrap > .cd-map { order: 2 }`; listings blocks placed on other pages keep their order.
 - **Checked:** `php -l`. **Not checked:** in a real WordPress or browser (how the badge looks on the 21:9 image, a ribbon-style badge, the corner when text is also over the image).
 
 ## Phase 78 — Text Over the Archive Headers (plugin 0.64.0, done, not yet installed)
