@@ -42,6 +42,9 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.2.5 =
+* The "All Businesses" / "All Events" link under a section is centered (the plugin's own style leaves it at the right).
+
 = 1.2.4 =
 * The stylesheet and scripts now take their cache-busting version from the theme's own version number, so a visitor's browser fetches the new stylesheet after an update. (It was fixed at 1.1.0.)
 * The "No listings found" note inside a section is a quiet, centered grey box. This style moved here from the plugin (0.57.1), which now only changes behavior.

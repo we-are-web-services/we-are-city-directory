@@ -4935,6 +4935,17 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 72 — A Heading on the Listings Block, and a Centered "View All" Link (plugin 0.60.0, theme 1.2.5, done)
+
+Asked for by the owner on 2026-11-28, looking at We Are Goliad TX's front page: the Non-Profits and Recently Added Events sections showed a heading, "No listings found. Try widening your search radius." and an "All ..." button although the site has no non-profits or events; and the "All Businesses" style links sat at the right.
+
+- **The Listings block, shortcode and Divi module have a new setting, Heading** (`heading`, empty by default). It is drawn inside the block, centered, so **"Hide when there are no listings" now hides the heading with the list**. Before, a heading in a separate block stayed behind. Recently Viewed and Favourites keep their own heading settings.
+- **Theme 1.2.5:** the "All ..." (view all) link is centered. The plugin's own style (right-aligned) is unchanged, so a Divi site keeps its look.
+- **To use it on a page:** put the title in the block's Heading, turn on Hide when there are no listings, and remove the separate heading block above it. (Done on the Goliad front page: Non-Profits and Recently Added Events.)
+- Plugin 0.59.0 to 0.60.0 (no database change); theme 1.2.4 to 1.2.5.
+
+**Verified in a real WordPress** (WordPress Playground, PHP 8.3, latest WordPress, the City Directory theme, headless Chromium): a shortcode and a block with an empty type and hide-empty on output nothing at all (no heading, no wrapper, no note); with a listing the heading shows centered and the view-all link is centered on the page (link center 640 of a 1280 window); with hide-empty off the heading and the "No listings found" note still show. **Not verified:** the block editor's own panel (the setting comes from the same list as the others and the saved attribute works), the Divi module, a phone width.
+
 ## Phase 71 — Listing Updates and Posts-Per-Week Limits (plugin 0.59.0, DB version 27, done)
 
 Owner request, 2026-11-27 and 28: a user with a listing (a business, non-profit...) can post short updates from it, like a

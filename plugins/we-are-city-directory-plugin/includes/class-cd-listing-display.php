@@ -174,6 +174,13 @@ class CD_Listing_Display {
 			'group'   => 'content',
 			'show_if' => array( 'pagination' => array( 'yes' ) ),
 		);
+		$fields['heading'] = array(
+			'label'   => __( 'Heading', 'city-directory' ),
+			'type'    => 'text',
+			'default' => '',
+			'group'   => 'content',
+			'help'    => __( 'A centered title shown above the listings. With "Hide when there are no listings" on, the title is hidden too, so an empty section leaves nothing behind.', 'city-directory' ),
+		);
 		$fields['hide_empty'] = array(
 			'label'   => __( 'Hide when there are no listings', 'city-directory' ),
 			'type'    => 'toggle',

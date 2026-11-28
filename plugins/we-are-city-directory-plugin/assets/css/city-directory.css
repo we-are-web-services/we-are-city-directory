@@ -1694,3 +1694,8 @@ a.cd-card-action {
 .cd-update-category { display: inline-block; padding: .1em .6em; border-radius: 1em; background: rgba(0, 0, 0, .07); font-size: .8em; }
 .cd-update-date { margin-left: .5em; font-size: .85em; opacity: .75; }
 .cd-update-title { margin: .4em 0; }
+
+/* A listings block's own heading (Phase 72): across the whole block, even when a map sits beside the list. */
+.cd-listings-heading {
+	grid-column: 1 / -1;
+}
