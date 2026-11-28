@@ -4944,6 +4944,15 @@ Asked for by the owner on 2026-11-28, after Phase 78 was live: the archive heade
 - **Map and listings swapped (owner, 2026-11-28):** on the directory archive pages the listings come first and the map second (the map on the right on a wide screen, under the listings on a phone). CSS only, `.cd-archive .cd-listings-wrap > .cd-map { order: 2 }`; listings blocks placed on other pages keep their order.
 - **Checked:** `php -l`. **Not checked:** in a real WordPress or browser (how the badge looks on the 21:9 image, a ribbon-style badge, the corner when text is also over the image).
 
+## Phase 79 — No Title Bar Above the Featured Block (theme 1.2.9, done, not yet installed)
+
+Asked for by the owner on 2026-11-28 (a screenshot of About Us showing the "About Us" title bar above the featured image): the featured block is the header, so the bar above it goes.
+
+- Any page whose content starts with a full-width featured block has its title hidden visually (kept for screen readers and search engines, as the front page already did) and the block sits flush under the site header. Uses `:has()` in `style.css`; a browser without `:has()` support just keeps showing the title bar.
+- No plugin change; the archive pages' own "Businesses" and "Events" headings under the header are unchanged.
+- **Checked:** the selector against the live pages' markup only by reading it. **Not checked:** in a browser (to be checked after install).
+
+
 ## Phase 78 — Text Over the Archive Headers (plugin 0.64.0, done, not yet installed)
 
 Asked for by the owner on 2026-11-28: the featured header on the directory archive pages (Phase 76) shows text over it, like the pages with the block (Phase 77).

@@ -4,7 +4,7 @@ Theme URI: https://github.com/we-are-web-services/we-are-city-directory
 Author: We Are City Hubs
 Author URI:
 Description: The companion starter theme for the We Are City Directory plugin's multi-city site template. Based on Underscores (_s).
-Version: 1.2.8
+Version: 1.2.9
 Tested up to: 5.4
 Requires PHP: 5.6
 License: GNU General Public License v2 or later
@@ -1554,5 +1554,27 @@ body.cd-bottom-nav-all .cd-app-nav #primary-menu > li.cd-open > a .cd-nav-label:
 }
 
 .cd-archive-featured .cd-featured-listing {
+	margin-top: 0;
+}
+
+/* A page that starts with the featured block has no title bar above it (theme 1.2.9): the featured block
+   is the header, with the page title as its text. Like the front page, the title stays in the page for
+   screen readers and search engines but is not drawn, and the block sits flush under the site header. */
+.site-main article:has(> .entry-content > .alignfull:first-child .cd-featured-listing) > .entry-header {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+}
+
+.site-main article:has(> .entry-content > .alignfull:first-child .cd-featured-listing) > .entry-content {
+	margin-top: 0;
+}
+
+.site-main article:has(> .entry-content > .alignfull:first-child .cd-featured-listing) .entry-content > .alignfull:first-child .cd-featured-listing {
 	margin-top: 0;
 }
