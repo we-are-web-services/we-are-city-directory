@@ -42,6 +42,9 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.2.8 =
+* Directory archive pages (Businesses, Non-Profits, Events, Points of Interest, Posts, and their category and tag pages) show the featured business header at the top, full width like the front page. Needs plugin 0.62.0.
+
 = 1.2.7 =
 * One menu: the fixed bottom menu now looks like the footer menu did (16px text in the primary color, no little arrows), with its pop-ups unchanged. Leave the footer menu location empty so the menu is not shown twice.
 
