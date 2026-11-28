@@ -4935,6 +4935,16 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 76 — Featured Header on Directory Archives (plugin 0.62.0, theme 1.2.8, done, not yet tested in WordPress)
+
+Asked for by the owner on 2026-11-28: the featured business header the front page has is the benefit of the Featured package, so it should appear on more pages.
+
+- Every directory type's archive, category and tag page (Businesses, Non-Profits, Events, Points of Interest, Posts) now starts with the same rotating featured header as the front page (21:9, large centered title, reshuffled hourly), full width, above the title and search form. `templates/archive-listing.php`; the theme gives it full width and flush spacing (`.cd-archive-featured`).
+- Nothing is drawn when no listing holds the Featured badge. A site changes or drops it with the filter `cd_archive_featured_header_atts` (return the settings array, or `false`).
+- **Not on** single listing pages (it would show a competitor above the owner's own listing) or on the Add, Log In and My Listings pages (forms). Decided by the owner, 2026-11-28.
+- The About Us, FAQ and Contact Us pages are changed in their page content on the site, not in this code (record in the hub CHANGELOG).
+- **Checked:** `php -l`. **Not checked:** the page in a real WordPress (the throwaway install was not run this session), the empty case, phone widths.
+
 ## Phase 75 — Main Category and a Searchable "More Categories" Picker (plugin 0.61.0, done)
 
 Asked for by the owner on 2026-11-28: the Add and Edit forms listed every category (227 on We Are Goliad TX) as one long nested checklist. He wanted GeoDirectory's way: a main category that starts on Uncategorized, and a field below it where many more can be picked, each showing as a tag with an x to remove it. (The pattern is a searchable multi-select with tags, also called chips or a token field; GeoDirectory used Select2.)

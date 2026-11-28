@@ -19,6 +19,25 @@ if ( ! $post_type && is_tax() ) {
 }
 $type = CD_Directory_Types::get( $post_type ) ?: CD_Directory_Types::get( CD_Directory_Types::default_post_type() );
 $post_type = $type['post_type'];
+
+// The featured header (Phase 76): the same rotating featured business as the front page, full width at the
+// top of every type's archive, category and tag page. It is the benefit of the Featured package. Draws
+// nothing when no listing holds the badge. A site can change or drop it with the filter (return false).
+$cd_featured_atts = apply_filters(
+	'cd_archive_featured_header_atts',
+	array(
+		'image_ratio' => '21-9',
+		'title_align' => 'center',
+		'title_size'  => 'large',
+		'radius'      => '0',
+		'reshuffle'   => '1h',
+	),
+	$post_type
+);
+$cd_featured_html = is_array( $cd_featured_atts ) ? CD_Search::render_featured_spotlight( $cd_featured_atts ) : '';
+if ( '' !== $cd_featured_html ) {
+	echo '<div class="alignfull cd-archive-featured">' . $cd_featured_html . '</div>'; // phpcs:ignore -- already escaped internally.
+}
 ?>
 <div class="cd-archive">
 	<h1 class="cd-archive-title">
