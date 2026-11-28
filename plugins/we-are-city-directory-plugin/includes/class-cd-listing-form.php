@@ -85,8 +85,22 @@ class CD_Listing_Form {
 	 */
 	public static function uncategorized_term_id( $post_type ) {
 		$taxonomy = CD_Directory_Types::category_tax( $post_type );
+		// An existing one counts however it was made: by this slug, or by name with a different slug
+		// ("uncategorized-1", as GeoDirectory left on We Are Goliad TX).
 		$existing = get_term_by( 'slug', 'uncategorized', $taxonomy );
-		if ( $existing && ! is_wp_error( $existing ) ) {
+		if ( ! $existing || is_wp_error( $existing ) ) {
+			$named    = get_terms(
+				array(
+					'taxonomy'   => $taxonomy,
+					'name'       => __( 'Uncategorized', 'city-directory' ),
+					'hide_empty' => false,
+					'number'     => 1,
+					'orderby'    => 'term_id',
+				)
+			);
+			$existing = ( ! is_wp_error( $named ) && $named ) ? $named[0] : null;
+		}
+		if ( $existing ) {
 			return (int) $existing->term_id;
 		}
 		$made = wp_insert_term( __( 'Uncategorized', 'city-directory' ), $taxonomy, array( 'slug' => 'uncategorized' ) );
