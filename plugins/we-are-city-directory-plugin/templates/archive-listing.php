@@ -22,7 +22,7 @@ $post_type = $type['post_type'];
 
 // The featured header (Phase 76): the same rotating featured business as the front page, full width at the
 // top of every type's archive, category and tag page. It is the benefit of the Featured package. Draws
-// nothing when no listing holds the badge. A site can change it, its text included, or drop it with the filter (return false).
+// nothing when no listing holds the badge. A site can change it (including adding text over it with overlay_headline) or drop it with the filter (return false).
 $cd_featured_atts = apply_filters(
 	'cd_archive_featured_header_atts',
 	array(
@@ -31,8 +31,6 @@ $cd_featured_atts = apply_filters(
 		'title_size'  => 'large',
 		'radius'      => '0',
 		'reshuffle'   => '1h',
-		// The text over the header (Phase 78): the page's own title, e.g. "Businesses", or the category name.
-		'overlay_headline' => is_tax() ? single_term_title( '', false ) : $type['name_plural'],
 	),
 	$post_type
 );
