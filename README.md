@@ -4935,6 +4935,13 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 81 — Theme 1.2.10: Repair Release (done)
+
+Theme 1.2.9 (Phase 79) was installed on We Are Goliad TX with `functions.php` and `readme.txt` **empty**: the edit that bumped their version was written so that it emptied each file before reading it. Every page that uses the theme's page template (Home, About Us, FAQ, Contact Us, Add Listing, Log In, search...) then stopped with a "critical error" (HTTP 500), because the theme's functions did not exist; the plugin's own pages (archives, listings) still worked. About 15:00 to 15:14 Central on 2026-11-28.
+
+- Fixed by restoring both files from 1.2.8 and releasing **1.2.10** (a repeat of 1.2.9 would not have been offered by the updater). The update checker only looks again after about 12 hours, so 1.2.10 was installed by uploading the zip through Appearance > Themes. Not the same as the 1.2.9 changes: nothing new, only the two files back.
+- **Lesson / check:** after writing a file, compare it with the version in git (`git diff --stat`) before committing; a diff showing hundreds of lines deleted from a file that should have changed by a line is the sign. Build any theme or plugin zip's `functions.php` line count into the install check.
+
 ## Phase 80 — Badges on the Featured Block; No Text Over the Archive Headers; Listings Before the Map (plugin 0.65.0, done, not yet installed)
 
 Asked for by the owner on 2026-11-28, after Phase 78 was live: the archive headers' text over the image "takes away from those images", and the featured block's images should show the Featured badge. (Phase 79, the theme's hidden title bar, is in its own pull request.)

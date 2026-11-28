@@ -42,6 +42,9 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.2.10 =
+* Repair release: puts back two theme files that were left empty in 1.2.9 (pages showed an error). Same changes as 1.2.9.
+
 = 1.2.9 =
 * A page that starts with the featured block no longer shows its title bar above it (About Us, FAQ, Contact Us, like the front page). The title stays in the page for screen readers.
 
