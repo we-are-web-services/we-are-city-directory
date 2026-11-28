@@ -4,7 +4,7 @@ Theme URI: https://github.com/we-are-web-services/we-are-city-directory
 Author: We Are City Hubs
 Author URI:
 Description: The companion starter theme for the We Are City Directory plugin's multi-city site template. Based on Underscores (_s).
-Version: 1.2.6
+Version: 1.2.7
 Tested up to: 5.4
 Requires PHP: 5.6
 License: GNU General Public License v2 or later
@@ -1022,7 +1022,7 @@ body.cd-bottom-nav-all .cd-app-nav ul {
 body.cd-bottom-nav-all .cd-app-nav ul li {
 	flex: 1 1 0;
 	min-width: 0;
-	max-width: 140px;
+	max-width: 120px;
 	float: none;
 	text-align: center;
 }
@@ -1530,4 +1530,18 @@ body.home.page .entry-content {
 
 body.home.page .entry-content > .alignfull:first-child .cd-featured-listing {
 	margin-top: 0;
+}
+
+/* One menu (theme 1.2.7): the fixed bottom bar looks like the old footer menu was meant to: 16px text in
+   the primary color, no little arrows. Its pop-ups work as before. A site that also showed a second copy
+   of the menu in the footer location should leave that location empty (Appearance > Menus). */
+body.cd-bottom-nav-all .cd-app-nav #primary-menu > li > a {
+	font-size: 1rem;
+	color: var(--cd-primary-color, #1d2327);
+}
+
+body.cd-bottom-nav-all .cd-app-nav #primary-menu > li.menu-item-has-children > a .cd-nav-label::after,
+body.cd-bottom-nav-all .cd-app-nav #primary-menu > li.page_item_has_children > a::after,
+body.cd-bottom-nav-all .cd-app-nav #primary-menu > li.cd-open > a .cd-nav-label::after {
+	display: none;
 }

@@ -12,7 +12,7 @@ if ( ! defined( 'WE_ARE_CITY_DIRECTORY_THEME_VERSION' ) ) {
 	// follows each release by itself (it was a hard-coded '1.1.0' through theme 1.2.3, so browsers
 	// kept an old stylesheet after an update).
 	$cd_theme_data = wp_get_theme( get_template() );
-	define( 'WE_ARE_CITY_DIRECTORY_THEME_VERSION', $cd_theme_data->exists() ? (string) $cd_theme_data->get( 'Version' ) : '1.2.6' );
+	define( 'WE_ARE_CITY_DIRECTORY_THEME_VERSION', $cd_theme_data->exists() ? (string) $cd_theme_data->get( 'Version' ) : '1.2.7' );
 	unset( $cd_theme_data );
 }
 
