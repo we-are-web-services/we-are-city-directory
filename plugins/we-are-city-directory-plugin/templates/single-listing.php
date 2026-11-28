@@ -96,6 +96,8 @@ while ( have_posts() ) :
 
 		<?php echo CD_Listing_Links::render_linked_section( get_the_ID() ); // phpcs:ignore -- already escaped internally. ?>
 
+		<?php echo CD_Listing_Updates::render_section( get_the_ID() ); // phpcs:ignore -- already escaped internally. ?>
+
 		<?php if ( CD_Reviews::reviews_on( $post_type ) && ( comments_open() || get_comments_number() ) ) : ?>
 			<?php comments_template(); ?>
 		<?php endif; ?>
