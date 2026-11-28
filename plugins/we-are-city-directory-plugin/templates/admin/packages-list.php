@@ -64,10 +64,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 						if ( $badge_names ) {
 							$features[] = implode( '/', $badge_names ) . ' ' . __( 'badge', 'city-directory' );
 						}
-						$limit_label = CD_Packages::limit_label( $package );
+						$limit_label = CD_Packages::post_limit_label( $package );
 						if ( '' !== $limit_label ) {
-							/* translators: %s: e.g. "3 per week" */
-							$features[] = sprintf( __( 'limit %s per user', 'city-directory' ), $limit_label );
+							$features[] = $limit_label;
 						}
 						echo esc_html( $features ? implode( ', ', $features ) : '—' );
 						?>

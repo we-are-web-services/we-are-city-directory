@@ -171,12 +171,10 @@ class CD_DB {
 		if ( ! in_array( 'badge_term_ids', $existing_columns, true ) ) {
 			$wpdb->query( "ALTER TABLE {$table} ADD COLUMN `badge_term_ids` LONGTEXT DEFAULT NULL" );
 		}
-		// Phase 70: a per-user listing limit on each package (0 = unlimited, so nothing changes until set).
-		if ( ! in_array( 'listing_limit', $existing_columns, true ) ) {
-			$wpdb->query( "ALTER TABLE {$table} ADD COLUMN `listing_limit` SMALLINT UNSIGNED NOT NULL DEFAULT 0" );
-		}
-		if ( ! in_array( 'limit_period', $existing_columns, true ) ) {
-			$wpdb->query( "ALTER TABLE {$table} ADD COLUMN `limit_period` VARCHAR(10) NOT NULL DEFAULT ''" );
+		// Phase 71: posts per week for each package (0 = unlimited, so nothing changes until set).
+		// The Phase 70 columns listing_limit and limit_period stay in the table but are no longer used.
+		if ( ! in_array( 'post_limit', $existing_columns, true ) ) {
+			$wpdb->query( "ALTER TABLE {$table} ADD COLUMN `post_limit` SMALLINT UNSIGNED NOT NULL DEFAULT 0" );
 		}
 	}
 
@@ -245,6 +243,7 @@ class CD_DB {
 			badge_term_ids LONGTEXT DEFAULT NULL,
 			listing_limit SMALLINT UNSIGNED NOT NULL DEFAULT 0,
 			limit_period VARCHAR(10) NOT NULL DEFAULT '',
+			post_limit SMALLINT UNSIGNED NOT NULL DEFAULT 0,
 			stripe_product_id VARCHAR(191) DEFAULT NULL,
 			stripe_price_id VARCHAR(191) DEFAULT NULL,
 			active TINYINT(1) NOT NULL DEFAULT 1,

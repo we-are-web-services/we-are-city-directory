@@ -56,6 +56,10 @@ class CD_Submission_Form {
 			: CD_Directory_Types::default_post_type();
 		$type      = CD_Directory_Types::get( $post_type );
 
+		if ( CD_Listing_Updates::POST_TYPE === $post_type && ! current_user_can( 'manage_options' ) ) {
+			return CD_Listing_Updates::render_add_post_notice();
+		}
+
 		$categories    = get_terms( array( 'taxonomy' => CD_Directory_Types::category_tax( $post_type ), 'hide_empty' => false ) );
 		$custom_fields = CD_Custom_Fields::for_type( $post_type );
 		$packages      = CD_Packages::for_type( $post_type );
@@ -64,13 +68,6 @@ class CD_Submission_Form {
 		if ( isset( $_GET['cd_submitted'] ) ) {
 			if ( '1' === $_GET['cd_submitted'] ) {
 				$message = __( 'Thanks! Your listing has been submitted and is awaiting review.', 'city-directory' );
-			} elseif ( 'limit' === ( $_GET['cd_error'] ?? '' ) ) {
-				$limit_package = CD_Packages::get( (int) ( $_GET['cd_pkg'] ?? 0 ) );
-				$limit_text    = $limit_package ? CD_Packages::limit_label( $limit_package ) : '';
-				$message       = $limit_text
-					/* translators: 1: package name, 2: the limit, e.g. "3 per week" */
-					? sprintf( __( 'You have reached the limit for the %1$s package (%2$s). Choose another package, or try again later.', 'city-directory' ), $limit_package['name'], $limit_text )
-					: __( 'You have reached the listing limit for that package. Choose another package, or try again later.', 'city-directory' );
 			} elseif ( 'location' === ( $_GET['cd_error'] ?? '' ) ) {
 				/* translators: %s: semicolon-separated list of accepted cities, e.g. "Goliad, TX; Berclair, TX" */
 				$message = sprintf( __( 'That address isn\'t in a city this directory covers. Accepted: %s.', 'city-directory' ), CD_Locations::allowed_locations_label() );
@@ -157,6 +154,11 @@ class CD_Submission_Form {
 			wp_die( esc_html__( 'Unknown custom post type.', 'city-directory' ), '', array( 'response' => 400 ) );
 		}
 
+		// Posts are made from a listing (Phase 71), not through this form. Administrators still can.
+		if ( CD_Listing_Updates::POST_TYPE === $post_type && ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Posts are added from your own listing page. Open one of your listings and use "Post an update".', 'city-directory' ), '', array( 'response' => 403, 'back_link' => true ) );
+		}
+
 		$title = sanitize_text_field( wp_unslash( $_POST['cd_title'] ?? '' ) );
 		$body  = wp_kses_post( wp_unslash( $_POST['cd_description'] ?? '' ) );
 
@@ -167,12 +169,6 @@ class CD_Submission_Form {
 		// can't pick one that isn't on the form.
 		if ( '' === $title || ! $package || ! $package['active'] || ! CD_Packages::is_offered_for_type( $package_id, $post_type ) ) {
 			wp_safe_redirect( add_query_arg( 'cd_submitted', '0', wp_get_referer() ) );
-			exit;
-		}
-
-		// Per-package listing limit (Phase 70): checked first, before any listing or upload exists.
-		if ( CD_Packages::limit_reached( get_current_user_id(), $package ) ) {
-			wp_safe_redirect( add_query_arg( array( 'cd_submitted' => '0', 'cd_error' => 'limit', 'cd_pkg' => $package_id ), wp_get_referer() ) );
 			exit;
 		}
 

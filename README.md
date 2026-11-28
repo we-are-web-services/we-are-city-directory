@@ -4935,7 +4935,38 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
-## Phase 70 — Per-Package Listing Limits (plugin 0.58.0, DB version 26, done)
+## Phase 71 — Listing Updates and Posts-Per-Week Limits (plugin 0.59.0, DB version 27, done)
+
+Owner request, 2026-11-27 and 28: a user with a listing (a business, non-profit...) can post short updates from it, like a
+Facebook page, choosing a category (news, employee spotlight, sale, new product...). The limit is on these posts, per package.
+
+- **An update is a Posts item (`cd_post`) whose `post_parent` is the listing.** New class `CD_Listing_Updates`. The listing page
+  (`templates/single-listing.php`) shows an **Updates** section: the posting form, then the listing's published updates, newest first.
+- **Who can post:** logged in, verified email, and the owner of that published listing. An administrator can post on any listing,
+  from the listing page or from the dashboard (Posts > Add, with a "Posted from listing" box; **None** = a site-wide post, as before).
+- **Approval:** a user's update is saved as **pending** and the admin gets the existing "pending" email; an administrator's is
+  published. Filter `cd_update_status` changes this.
+- **Posts per week** (package screen, Listings > Packages): a number, **0 = unlimited**, counted over a rolling 7 days per user, across
+  the user's listings on that package (the listing's package decides). Pending posts count; trashed ones do not; administrators are
+  never limited. New column `post_limit`; DB version 26 to 27 (older tables get it from `ensure_package_columns()`).
+- **The old Posts form is closed to users.** The Add Post page now says to post from a listing and lists the user's listings; a direct
+  POST of type Posts through the generic submission form is refused for non-admins.
+- Removed: the Phase 70 listing limit (screen field, check and message). Listings themselves are unlimited again.
+
+**Verified in a real WordPress** (WordPress Playground, PHP 8.3, latest WordPress, headless Chromium): logged out, no form and
+the published updates show; owner sees the form, posts in two categories, gets the awaiting-approval message, the post is not public;
+with Posts per week = 2 the third post is refused with the limit message and only two exist; another user sees no form and a forged
+POST gets 403; an administrator posts three updates live at limit 2 and sees the box on the dashboard Add screen; an approved post
+appears for visitors; the packages screen saves 5 and lists "5 posts per week"; the existing-table migration adds the column;
+the Add Post page shows the notice and a hand-built POST of type Posts is refused (403). A bug found in testing and fixed: pending
+posts have no GMT date, so the weekly count uses `post_date`. **Not verified:** a real email (the pending notice); a listing with
+a paid package; the look inside the real theme and Divi sites (only a default block theme was used); a user with several listings on
+different packages; posts by a user whose listing is later removed or claimed (the post keeps its listing link and author); images
+on updates (text only); editing or deleting an update from the front end (admin does it in the dashboard).
+
+## Phase 70 — Per-Package Listing Limits (plugin 0.58.0, DB version 26, done; **replaced by Phase 71**)
+
+> Phase 71 (plugin 0.59.0) removed this listing limit from the package screen and the submission form, after the owner said what he wanted was a limit on *posts*. The two columns stay in `wp_cd_packages`, unused.
 
 Asked for by the owner on 2026-11-27. On We Are Goliad TX the old GeoDirectory setup used the separate User Posts Limit
 plugin (one rule: Subscriber role, 4 a week) to cap what free users could add. City Directory had left per-user limits out
