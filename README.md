@@ -4935,6 +4935,16 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 74 — One Menu: the Bottom Bar Styled Like the Footer Menu (theme 1.2.7, done)
+
+Asked for by the owner on 2026-11-28 (a screenshot): the site showed two menus, the footer menu ("Menu, Listings, Add" in 16px primary-color text, no pop-ups) and the fixed bottom bar (12px dark text, little arrows, pop-ups). He wanted the footer menu's look with the bar's behavior, as the only menu.
+
+- **The bar's top-level labels are 16px in the primary color, with no arrows**, in a compact centered group (cells 120px, were 140px). The pop-ups, the tap height (48px) and the fixed position are unchanged.
+- **The footer copy is a site setting, not theme code:** `footer.php` prints a footer menu only when a menu is assigned to the Footer location. On We Are Goliad TX that was the old "Bottom Max Mega Menu" (a leftover); it is unassigned there (Appearance > Menus), not deleted.
+- Theme 1.2.6 to 1.2.7. No plugin change.
+
+**Verified** in headless Chromium against the live site with the rules injected (not saved): desktop 1440 px and phone 390 px, bar 48px tall at the bottom edge, labels 16px `rgb(0, 33, 71)`, the Listings pop-up lists its five items, the footer menu hidden. **Not verified:** installed on the site, Safari and Firefox, the "phones only" setting (its rules were not changed).
+
 ## Phase 73 — Front Page Featured Image Flush Under the Header, and a Readable Bottom Menu (theme 1.2.6, done)
 
 Asked for by the owner on 2026-11-28: a white space between the featured image section and the main header.
