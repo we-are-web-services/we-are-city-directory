@@ -4935,6 +4935,18 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 82 — Listing Page Header: Full-Width Photo, Category Pills, Contact Tiles (plugin 0.66.0, theme 1.2.11, done, not yet installed)
+
+Asked for by the owner on 2026-11-29 (a screenshot of The Sweetheart Boutique): the photo should run full width like the featured block, with the favourite button in its bottom-right corner and the title under it; categories should be pills, and the website, email, phone and other details should be designed, not raw links.
+
+- **`templates/single-listing.php`:** the main photo (or the type's default image) is a full-width header, cropped 21:9 (4:3 on a phone), `CD_Listing_Page::hero_html()`. The favourite button sits in its bottom-right corner. The title, badges, stars and category pills follow, then the tiles, then the content and sidebar as before. A listing with no photo at all keeps the favourite button beside its title.
+- **Categories** are rounded pills (`category_pills_html()`), each linking to its category page, in the site's primary color.
+- **Tiles** (`info_tiles_html()`): address (links to directions), open/closed status, then every short field in form order (phone, email, website, Facebook, X, Instagram, TikTok, price range...) as an icon, a small label and the value. A tile with a link is clickable all over. Icons come from the field's own icon setting, else by field (social brands) or type (phone, envelope, globe). `CD_Custom_Fields::info_items()`; the same show-on-page and show-if rules as before.
+- **Sidebar** now holds only the map, directions, the weekly hours table, long fields (text areas, video, images), claim, contact and report. `render_values()` takes a new `$kinds` argument (`all`, `inline`, `block`).
+- **Photos:** the photo row below no longer repeats the main photo (`gallery_html( $post, false, true )`), in either photo style.
+- **Theme 1.2.11:** the page itself is no longer narrowed; the photo fills the width and `.cd-listing-body` (title to the end of the page) keeps the content width. On another theme the plugin's own CSS breaks the photo out to the full browser width.
+- **Checked:** in a throwaway WordPress (SQLite) with a real photo: desktop 1440 and phone 390 screenshots, no sideways scroll, favourite button 16px from the photo's bottom-right corner, listing with no photo, slider style, no PHP notices. `php -l` on every changed file; `git diff --stat` compared (no file emptied). **Not checked:** the real site, Safari/Firefox, a Divi theme, the live favourites button (hidden until the script shows it), long phone numbers or many social links.
+
 ## Phase 81 — Theme 1.2.10: Repair Release (done)
 
 Theme 1.2.9 (Phase 79) was installed on We Are Goliad TX with `functions.php` and `readme.txt` **empty**: the edit that bumped their version was written so that it emptied each file before reading it. Every page that uses the theme's page template (Home, About Us, FAQ, Contact Us, Add Listing, Log In, search...) then stopped with a "critical error" (HTTP 500), because the theme's functions did not exist; the plugin's own pages (archives, listings) still worked. About 15:00 to 15:14 Central on 2026-11-28.
