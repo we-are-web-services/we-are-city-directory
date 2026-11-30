@@ -604,6 +604,17 @@ class CD_Listing_Display {
 				'default' => 'medium',
 				'group'   => 'card',
 			),
+			'title_position' => array(
+				'label'   => __( 'Title position', 'city-directory' ),
+				'type'    => 'select',
+				'options' => array(
+					'over'  => __( 'Over the image, bottom right', 'city-directory' ),
+					'below' => __( 'Under the image', 'city-directory' ),
+				),
+				'default' => 'over',
+				'group'   => 'card',
+				'help'    => __( 'Over the image, the name sits in a small dark pill in the bottom right corner and takes no space of its own.', 'city-directory' ),
+			),
 			'title_align'    => array(
 				'label'   => __( 'Title alignment', 'city-directory' ),
 				'type'    => 'select',
@@ -1300,7 +1311,7 @@ class CD_Listing_Display {
 			$style[] = 'max-width:' . (int) $s['max_width'] . 'px';
 		}
 		$style[] = '--cd-featured-radius:' . (int) $s['radius'] . 'px';
-		$classes = array( 'cd-featured-listing', 'cd-featured-title-' . $s['title_size'], 'cd-featured-align-' . $s['title_align'] );
+		$classes = array( 'cd-featured-listing', 'cd-featured-title-' . $s['title_size'], 'cd-featured-align-' . $s['title_align'], 'cd-featured-pos-' . ( 'below' === $s['title_position'] ? 'below' : 'over' ) );
 		if ( 'yes' === $s['card_border'] ) {
 			$classes[] = 'cd-featured-bordered';
 		}
