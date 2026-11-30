@@ -11,8 +11,9 @@
 
 ?>
 
+	<?php // The "Proudly powered by WordPress | Theme: ..." credit line is gone (David, 2026-11-29); with no footer menu either, the footer is not drawn at all. ?>
+	<?php if ( has_nav_menu( 'menu-2' ) ) : ?>
 	<footer id="colophon" class="site-footer">
-		<?php if ( has_nav_menu( 'menu-2' ) ) : ?>
 			<nav class="footer-navigation" aria-label="<?php esc_attr_e( 'Footer', 'we-are-city-directory-theme' ); ?>">
 				<?php
 				wp_nav_menu(
@@ -24,21 +25,8 @@
 				);
 				?>
 			</nav><!-- .footer-navigation -->
-		<?php endif; ?>
-		<div class="site-info">
-			<a href="<?php echo esc_url( __( 'https://wordpress.org/', 'we-are-city-directory-theme' ) ); ?>">
-				<?php
-				/* translators: %s: CMS name, i.e. WordPress. */
-				printf( esc_html__( 'Proudly powered by %s', 'we-are-city-directory-theme' ), 'WordPress' );
-				?>
-			</a>
-			<span class="sep"> | </span>
-				<?php
-				/* translators: 1: Theme name, 2: Theme author. */
-				printf( esc_html__( 'Theme: %1$s by %2$s.', 'we-are-city-directory-theme' ), 'We Are City Directory Theme', 'We Are City Hubs' );
-				?>
-		</div><!-- .site-info -->
 	</footer><!-- #colophon -->
+	<?php endif; ?>
 </div><!-- #page -->
 
 <?php wp_footer(); ?>

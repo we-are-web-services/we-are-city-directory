@@ -42,6 +42,9 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.2.13 =
+* The footer credit line ("Proudly powered by WordPress | Theme: ...") is removed. A site with no footer menu no longer draws a footer at all.
+
 = 1.2.12 =
 * Links no longer turn purple once visited: a visited link keeps the same color as an unvisited one, card titles included.
 
