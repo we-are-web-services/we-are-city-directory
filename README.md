@@ -4935,6 +4935,15 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 84 — Featured Badge and Featured Card Border Share One Color (plugin 0.66.2, done, not yet installed; stacked on Phase 83)
+
+Asked for by the owner on 2026-11-29: the gold of the Featured badge and of the featured cards' border should be the red of the Texas flag on We Are Goliad TX.
+
+- The featured card's border (and the old `.cd-featured-badge` label) was a fixed gold in the stylesheet. It now reads `--cd-featured-color`, which the plugin sets to the Featured badge's own background color (`CD_Assets::featured_color()`, from Listings > Badges > Featured). One setting changes both. A site that never changed the badge keeps the gold (`#f5a623`).
+- The color itself is per site, in that site's database, not in git: on We Are Goliad TX the Featured badge is set to `#BF0A30` (the Texas flag's red) with white text.
+- The rating stars keep their gold.
+- **Checked:** `php -l`; throwaway WordPress with the badge set to `#BF0A30`: the card border, its 1px outline and the badge all computed to `rgb(191, 10, 48)`. **Not checked:** the live site.
+
 ## Phase 83 — Link Tiles Show Only Their Name; Address Under the Map (plugin 0.66.1, done, not yet installed)
 
 Asked for by the owner on 2026-11-29, after Phase 82 was live.
