@@ -164,6 +164,7 @@ class CD_Assets {
 			'clusterRadius'      => (int) get_option( 'cd_cluster_radius', 60 ),
 			'lazyMaps'           => (bool) CD_Admin_Settings::get( 'cd_map_lazy_load' ),
 			'defaultMarker'      => esc_url_raw( (string) CD_Admin_Settings::get( 'cd_default_marker_icon' ) ),
+			'defaultCenter'      => CD_Locations::map_center(),
 		);
 	}
 

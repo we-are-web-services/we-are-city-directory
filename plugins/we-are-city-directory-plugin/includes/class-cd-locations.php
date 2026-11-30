@@ -18,6 +18,38 @@ class CD_Locations {
 		return trim( (string) get_option( 'cd_primary_city', '' ) );
 	}
 
+	/**
+	 * Where a map with no pins of its own starts (Phase 97): the middle of this site's listings, so an
+	 * Events or Non-Profits page with nothing pinned opens on the town instead of the whole United
+	 * States. The average position of every listing with a public pin, across all types; kept for six
+	 * hours. Null when no listing has a pin yet.
+	 *
+	 * @return array{lat:float,lng:float}|null
+	 */
+	public static function map_center() {
+		$cached = get_transient( 'cd_map_center' );
+		if ( is_array( $cached ) ) {
+			return $cached ? $cached : null;
+		}
+		global $wpdb;
+		$sum_lat = 0.0;
+		$sum_lng = 0.0;
+		$count   = 0;
+		foreach ( wp_list_pluck( CD_Directory_Types::all( true ), 'post_type' ) as $post_type ) {
+			$table = CD_DB::table_name( $post_type );
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the table name comes from CD_DB.
+			$row = $wpdb->get_row( "SELECT COUNT(*) AS n, SUM(lat) AS slat, SUM(lng) AS slng FROM {$table} WHERE lat IS NOT NULL AND lng IS NOT NULL AND private_address = 0", ARRAY_A );
+			if ( $row && (int) $row['n'] > 0 ) {
+				$count   += (int) $row['n'];
+				$sum_lat += (float) $row['slat'];
+				$sum_lng += (float) $row['slng'];
+			}
+		}
+		$center = $count ? array( 'lat' => round( $sum_lat / $count, 5 ), 'lng' => round( $sum_lng / $count, 5 ) ) : array();
+		set_transient( 'cd_map_center', $center, $center ? 6 * HOUR_IN_SECONDS : 10 * MINUTE_IN_SECONDS );
+		return $center ? $center : null;
+	}
+
 	public static function primary_state() {
 		return trim( (string) get_option( 'cd_primary_state', '' ) );
 	}
