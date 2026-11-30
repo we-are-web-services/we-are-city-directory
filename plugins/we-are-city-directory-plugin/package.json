@@ -1,7 +1,7 @@
 {
   "name": "city-directory",
   "private": true,
-  "version": "0.66.0",
+  "version": "0.66.1",
   "description": "Block-editor source for the City Directory WordPress plugin. Run `npm install && npm run build` in this directory to compile the blocks in src/blocks into build/blocks — the PHP side (CD_Blocks) registers whatever it finds there and no-ops gracefully if this hasn't been run yet.",
   "scripts": {
     "build": "wp-scripts build",

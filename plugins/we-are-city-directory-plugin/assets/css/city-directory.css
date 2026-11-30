@@ -1793,3 +1793,21 @@ a.cd-card-action {
 .cd-info-state-open .cd-info-value { color: #1e7e34; }
 .cd-info-state-closed .cd-info-value,
 .cd-info-state-temporarily-closed .cd-info-value { color: #b02a37; }
+
+/* Link tiles (website, Facebook...) show just their name beside the icon (Phase 83); the address sits under the map. */
+.cd-info-name-only .cd-info-body { justify-content: center; }
+.cd-listing-address {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	margin: 12px 0 16px;
+	font-weight: 600;
+}
+.cd-listing-address a { color: inherit; text-decoration: none; }
+.cd-listing-address a:hover,
+.cd-listing-address a:focus-visible { text-decoration: underline; }
+.cd-address-icon {
+	flex: none;
+	margin-top: 3px;
+	color: var(--cd-primary-color, #185fa5);
+}
