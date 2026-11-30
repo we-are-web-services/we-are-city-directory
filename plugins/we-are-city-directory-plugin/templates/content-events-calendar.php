@@ -58,7 +58,7 @@ $day_labels = array(
 							<td class="cd-calendar-day<?php echo $is_today ? ' cd-calendar-today' : ''; ?>">
 								<div class="cd-calendar-day-number"><?php echo esc_html( $day ); ?></div>
 								<?php foreach ( $day_events as $event ) : ?>
-									<a class="cd-calendar-event" href="<?php echo esc_url( $event['permalink'] ); ?>"><?php echo esc_html( $event['title'] ); ?></a>
+									<a class="cd-calendar-event" href="<?php echo esc_url( $event['permalink'] ); ?>" title="<?php echo esc_attr( $event['title'] ); ?>"><?php echo esc_html( $event['title'] ); ?></a>
 								<?php endforeach; ?>
 							</td>
 							<?php
