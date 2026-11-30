@@ -42,6 +42,9 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.3.3 =
+* The featured block's name sits over the image in the bottom right (with plugin 0.68.0) and the white gap under it is gone: on the front page the first band sits flush under the image.
+
 = 1.3.2 =
 * The events calendar keeps its own navy border and month bar (it no longer gets the soft-card look). Needs plugin 0.67.1.
 

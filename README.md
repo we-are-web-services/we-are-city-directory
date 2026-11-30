@@ -4935,6 +4935,15 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 98 — Featured Block: Name Over the Image, Bottom Right; No White Gap Under It (plugin 0.68.0, theme 1.3.3, done, not yet installed)
+
+Asked for by the owner on 2026-11-30: the business name under the featured image should be subtle, over the image in the bottom right, and the white gap it leaves should go, so the first section sits flush under the featured block.
+
+- **New setting "Title position"** on the Featured Listing block (`title_position`): **Over the image, bottom right** (the new default) or Under the image (the old layout). Over the image, the name is a small dark pill (white text, 55% black, rounded) 16px from the right and bottom edges (10px on a phone); it is taken out of the flow, so nothing is left under the image. The block's Featured badge stays top left. Every featured block, including the archive pages' header and the front page's, takes the default; a block set to "Under the image" keeps the old look.
+- **Front page (theme 1.3.3):** the spacer blocks are now dropped everywhere (the bands' own padding replaces them) and the block's bottom margin is 0, so the first gray band starts exactly at the image's bottom edge.
+- **Archive pages:** the header image's title moves onto the image the same way; the usual 24px before the page title and search form stays.
+- **Checked:** `php -l`; throwaway WordPress with the live home page's saved markup: the gap between the image and the first band is 0px at 1300 and 390 px, the name is inside the image 16px (desktop) and 10px (phone) from the corner, no sideways scroll, no script errors; the Events archive header shows the same pill and 24px to its title. **Not checked:** the live site (its photos: a pale photo corner may need a darker pill), the block editor's new setting control, a very long business name on a phone, Safari, Firefox.
+
 ## Phase 97 — Card Title Clear of the Favourite Button; Empty Maps Open on the Town (plugin 0.67.2, done, not yet installed)
 
 Found on the live site with a test event (2026-11-29): an event with no photo and no address.

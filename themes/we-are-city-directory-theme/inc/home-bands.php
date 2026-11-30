@@ -70,10 +70,13 @@ function we_are_city_directory_theme_band_front_page( $content ) {
 			$close();
 			$group = array();
 		}
+		if ( 'core/spacer' === $name ) {
+			continue; // The bands' own padding replaces every spacer, so the first band sits flush under the featured block.
+		}
 		if ( null === $group ) {
-			$out[] = $block; // Before the first heading (the featured block, a spacer): left as it is.
-		} elseif ( 'core/spacer' !== $name ) {
-			$group[] = $block; // The band's own padding replaces the spacers.
+			$out[] = $block; // Before the first heading (the featured block): left as it is.
+		} else {
+			$group[] = $block;
 		}
 	}
 	$close();
