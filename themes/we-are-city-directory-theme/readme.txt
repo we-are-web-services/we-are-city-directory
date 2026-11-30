@@ -42,6 +42,9 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.3.1 =
+* The bottom menu is the same blue as the header, with white labels (its pop-ups too, and a red line marks the current page). Category tiles are filled with the same blue as the buttons, red on hover.
+
 = 1.3.0 =
 * Less white: the front page's sections become alternating light and gray bands (they are made when the page is shown; the page's saved content is not changed), cards are white with a soft shadow, buttons are filled. Listing pages get a crisper look: small corners, thin borders, red buttons and pale blue boxes. Colors are CSS variables at the end of style.css.
 

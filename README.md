@@ -4935,6 +4935,14 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 94 — Blue Bottom Menu; Blue Category Tiles (theme 1.3.1, done, not yet installed)
+
+Asked for by the owner on 2026-11-29, after seeing the home page's Categories block in the new style: the bottom menu should be the same blue as the header with the text adjusted to match, and the category tiles should be the same blue as the buttons in the other sections.
+
+- **Bottom menu:** the bar's background is the primary color (the header's navy), the labels are white, the current page or the open pop-up is bold with a red line on top of its button, and the pop-up lists are blue with white text and a lighter hover. (This is the "all screens" bottom-menu mode this site uses; the "phones only" mode is not restyled.)
+- **Category tiles:** filled with the primary color, white names, counts and descriptions a little softer, icons white; red on hover and focus like the buttons; the solid click outline from Phase 92 stays.
+- **Checked:** the new rules injected into the live pages in a headless browser (not saved): the bar and the header both compute to `rgb(0, 33, 71)`, labels white, the Listings pop-up opens blue with five white items and the current item marked with the red line, at 1300 and 390 px; the category tiles compute to navy with white text. `functions.php` and `readme.txt` line counts compared. **Not checked:** after install, the "phones only" mode, a category with its own color or image, Safari, Firefox.
+
 ## Phase 93 — Less White: Gray Bands, Soft Cards, Filled Buttons; Crisper Listing Pages (theme 1.3.0, done, not yet installed; stacked on Phase 92)
 
 Asked for by the owner on 2026-11-29: too much white; from three previews (A Soft Warm, B Navy Bands, C Texas Sand and Red) the owner chose **A's look for the home page with gray in place of the cream, and B's look for the listing page**.
