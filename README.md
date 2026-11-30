@@ -4935,6 +4935,13 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 92 — Category Tiles Get the Listing Cards' Click Outline (plugin 0.66.7, done, not yet installed)
+
+Asked for by the owner on 2026-11-29 (a screenshot of the Categories block on the home page: a clicked tile had a thin dotted outline and a changed border).
+
+- A clicked or focused category tile (`.cd-category-item a:focus`) now gets the same outline as a listing card: a solid 2px line in the primary color, 2px out. The theme's thin dotted outline and the border-color change on focus are gone for these tiles; hover still colors the border as before.
+- **Checked:** throwaway WordPress, `[cd_categories]` with four tiles: the focused tile computes to `solid 2px rgb(24, 95, 165)` with a 2px offset and keeps its light border. **Not checked:** the live site (primary color navy there), a category carousel layout, Safari, Firefox.
+
 ## Phase 91 — Room Under the Last Thing on a Page When There Is No Footer (theme 1.2.14, done, not yet installed)
 
 Follow-up to Phase 90, offered and accepted by the owner on 2026-11-29: with the footer band gone, the last line of a page (such as "Report this listing") sat flush against the top of the fixed bottom bar.

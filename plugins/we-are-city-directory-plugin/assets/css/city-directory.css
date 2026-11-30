@@ -1121,9 +1121,14 @@
 	text-decoration: none;
 	color: inherit;
 }
-.cd-category-item a:hover,
-.cd-category-item a:focus {
+.cd-category-item a:hover {
 	border-color: var(--cd-category-color, var(--cd-primary-color, #185fa5));
+}
+/* A clicked or focused category tile gets the same outline as a listing card (Phase 92): a solid 2px line in the
+   primary color, 2px out, in place of the theme's thin dotted one. */
+.cd-category-item a:focus {
+	outline: 2px solid var(--cd-primary-color, #185fa5);
+	outline-offset: 2px;
 }
 .cd-categories-list .cd-category-item a {
 	flex-direction: row;
