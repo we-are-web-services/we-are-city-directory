@@ -247,38 +247,51 @@ class CD_Listing_Page {
 	}
 
 	/**
-	 * Address, open/closed status and every short field (phone, email, website, social links...) as a grid
-	 * of tiles: an icon, a small label and the value. A tile with a link is clickable all over.
+	 * Open/closed status and every short field (phone, email, website, social links...) as a grid of tiles: an
+	 * icon, a small label and the value. A link field (website, Facebook...) shows just its name beside the
+	 * icon, not the address. A tile with a link is clickable all over. (The address sits under the map.)
 	 */
 	public static function info_tiles_html( WP_Post $post, array $details, array $custom_fields ) {
 		$tiles = array();
-		if ( CD_DB::is_private_address( $details ) ) {
-			$line = CD_DB::public_area_line( $details );
-			if ( $line ) {
-				$tiles[] = self::tile( 'address', 'fa-solid fa-location-dot', __( 'Location', 'city-directory' ), esc_html( $line ), false );
-			}
-		} elseif ( $details['address_line1'] ) {
-			$street = trim( $details['address_line1'] . ' ' . $details['address_line2'] );
-			$place  = trim( $details['city'] . ' ' . $details['region'] . ' ' . $details['postal_code'] );
-			$text   = esc_html( implode( ', ', array_filter( array( $street, $place ) ) ) );
-			$link  = $details['lat'] && $details['lng'];
-			$value = $link ? '<a href="' . esc_url( CD_Listing_Card::directions_url( $details['lat'], $details['lng'] ) ) . '" target="_blank" rel="noopener">' . $text . '</a>' : $text;
-			$tiles[] = self::tile( 'address', 'fa-solid fa-location-dot', __( 'Address', 'city-directory' ), $value, (bool) $link );
-		}
 		$status = CD_Hours::status( $details, $post->post_type );
 		if ( $status ) {
 			$tiles[] = self::tile( 'hours cd-info-state-' . str_replace( '_', '-', $status['state'] ), 'fa-regular fa-clock', __( 'Hours', 'city-directory' ), esc_html( $status['label'] ), false );
 		}
 		foreach ( CD_Custom_Fields::info_items( $custom_fields, $details ) as $item ) {
-			$tiles[] = self::tile( $item['key'] . ' cd-info-type-' . $item['type'], $item['icon'], $item['label'], $item['value'], $item['link'] );
+			$tiles[] = self::tile( $item['key'] . ' cd-info-type-' . $item['type'], $item['icon'], $item['label'], $item['value'], $item['link'], 'url' === $item['type'] );
 		}
 		return $tiles ? '<ul class="cd-listing-info">' . implode( '', $tiles ) . '</ul>' : '';
 	}
 
-	protected static function tile( $class, $icon, $label, $value_html, $has_link ) {
-		return '<li class="cd-info-tile cd-info-' . esc_attr( $class ) . ( $has_link ? ' cd-info-linked' : '' ) . '">'
+	protected static function tile( $class, $icon, $label, $value_html, $has_link, $name_only = false ) {
+		return '<li class="cd-info-tile cd-info-' . esc_attr( $class ) . ( $has_link ? ' cd-info-linked' : '' ) . ( $name_only ? ' cd-info-name-only' : '' ) . '">'
 			. '<span class="cd-info-icon">' . CD_Icons::html( $icon ) . '</span>'
-			. '<span class="cd-info-body"><span class="cd-info-label">' . esc_html( $label ) . '</span><span class="cd-info-value">' . $value_html . '</span></span></li>'; // phpcs:ignore -- the value is escaped by its callers.
+			. '<span class="cd-info-body">' . ( $name_only ? '' : '<span class="cd-info-label">' . esc_html( $label ) . '</span>' ) . '<span class="cd-info-value">' . $value_html . '</span></span></li>'; // phpcs:ignore -- the value is escaped by its callers.
+	}
+
+	/**
+	 * The street address under the map in the sidebar (a private address shows only its area line). The
+	 * address links to directions when the listing has a map pin.
+	 */
+	public static function address_html( array $details ) {
+		if ( CD_DB::is_private_address( $details ) ) {
+			$text = esc_html( (string) CD_DB::public_area_line( $details ) );
+			$link = false;
+		} elseif ( $details['address_line1'] ) {
+			$street = trim( $details['address_line1'] . ' ' . $details['address_line2'] );
+			$place  = trim( $details['city'] . ' ' . $details['region'] . ' ' . $details['postal_code'] );
+			$text   = esc_html( implode( ', ', array_filter( array( $street, $place ) ) ) );
+			$link   = $details['lat'] && $details['lng'];
+		} else {
+			return '';
+		}
+		if ( '' === $text ) {
+			return '';
+		}
+		if ( $link ) {
+			$text = '<a href="' . esc_url( CD_Listing_Card::directions_url( $details['lat'], $details['lng'] ) ) . '" target="_blank" rel="noopener">' . $text . '</a>';
+		}
+		return '<p class="cd-listing-address">' . CD_Icons::html( 'fa-solid fa-location-dot', 'cd-address-icon' ) . '<span>' . $text . '</span></p>'; // phpcs:ignore -- escaped above.
 	}
 
 	/** [cd_listing_gallery] — the main photo and Additional Images, in the type's photo style. */

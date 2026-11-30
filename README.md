@@ -4935,6 +4935,14 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 83 — Link Tiles Show Only Their Name; Address Under the Map (plugin 0.66.1, done, not yet installed)
+
+Asked for by the owner on 2026-11-29, after Phase 82 was live.
+
+- **Link tiles** (website, Facebook, Instagram, X, TikTok, any URL field): the icon with the field's name ("Facebook", "Website") and no address text and no small label line. The whole tile is still the link. Other tiles (phone, email, hours status, price range) are unchanged.
+- **Address** is out of the tiles and sits under the map in the sidebar (`CD_Listing_Page::address_html()`): a location pin and the address, linking to directions when the listing has a map pin. A private address shows only its area line. It shows even when there is no map.
+- **Checked:** `php -l`; the throwaway WordPress (desktop 1440 and phone 390, no sideways scroll). **Not checked:** the live site.
+
 ## Phase 82 — Listing Page Header: Full-Width Photo, Category Pills, Contact Tiles (plugin 0.66.0, theme 1.2.11, done, not yet installed)
 
 Asked for by the owner on 2026-11-29 (a screenshot of The Sweetheart Boutique): the photo should run full width like the featured block, with the favourite button in its bottom-right corner and the title under it; categories should be pills, and the website, email, phone and other details should be designed, not raw links.

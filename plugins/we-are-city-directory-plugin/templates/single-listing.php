@@ -71,8 +71,10 @@ while ( have_posts() ) :
 						data-listings="<?php echo esc_attr( wp_json_encode( array( array( 'id' => get_the_ID(), 'title' => get_the_title(), 'lat' => (float) $details['lat'], 'lng' => (float) $details['lng'], 'permalink' => get_permalink() ) ) ) ); ?>"></div>
 				<?php endif; ?>
 
+				<?php echo CD_Listing_Page::address_html( $details ); // phpcs:ignore -- escaped in CD_Listing_Page. ?>
+
 				<div class="cd-listing-meta">
-					<?php // The address and the short fields (phone, email, website...) are the tiles under the photo; text areas, video and images stay here. Weekly Hours are rendered separately below, as a table. ?>
+					<?php // The short fields (phone, email, website...) are the tiles under the photo and the address is under the map; text areas, video and images stay here. Weekly Hours are rendered separately below, as a table. ?>
 					<?php echo CD_Custom_Fields::render_values( $custom_fields, $details, false, array(), true, 'block' ); // phpcs:ignore -- escaped inside render_values(). ?>
 				</div>
 

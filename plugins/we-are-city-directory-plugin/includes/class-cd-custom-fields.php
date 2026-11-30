@@ -1242,10 +1242,9 @@ class CD_Custom_Fields {
 			if ( '' === $display ) {
 				continue;
 			}
-			// A link shows its address without "https://" and a trailing slash.
+			// A link shows just the field's name ("Facebook", "Website"), not its address (David, 2026-11-29).
 			if ( 'url' === $field['field_type'] ) {
-				$text    = preg_replace( '#^https?://(www\.)?#i', '', rtrim( (string) $raw, '/' ) );
-				$display = sprintf( '<a href="%1$s" target="_blank" rel="noopener">%2$s</a>', esc_url( $raw ), esc_html( $text ) );
+				$display = sprintf( '<a href="%1$s" target="_blank" rel="noopener">%2$s</a>', esc_url( $raw ), esc_html( $field['label'] ) );
 			}
 			$icon = (string) self::setting( $field, 'icon' );
 			if ( '' === $icon ) {
