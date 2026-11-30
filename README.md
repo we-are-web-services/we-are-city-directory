@@ -4935,6 +4935,14 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 97 — Card Title Clear of the Favourite Button; Empty Maps Open on the Town (plugin 0.67.2, done, not yet installed)
+
+Found on the live site with a test event (2026-11-29): an event with no photo and no address.
+
+- **Card with no photo:** its favourite button sits in the corner over the card itself, and the title ran under it. The title now keeps 44px clear on the right (`.cd-listing-card:not(:has(.cd-card-media)) h3`). Cards with a photo are unchanged.
+- **Map with no pins:** an Events or Non-Profits page whose listings have no map pin opened zoomed out to the whole United States. It now opens on the middle of the site's listings (`CD_Locations::map_center()`: the average position of every listing with a public pin, across all types, kept six hours, ten minutes when there are none), at the town zoom (12). A map with its own pins is unchanged; a site with no pins anywhere still falls back to the US view. The value reaches the map script as `cdSettings.defaultCenter`.
+- **Checked:** `php -l`, `node --check`; throwaway WordPress: `cdSettings.defaultCenter` on the Events page is the town's position; a no-photo event card's title wraps clear of the favourite button (padding 44px, no overlap). **Not checked:** the map itself opening on the town (the throwaway site has no Google Maps key; the live site does), a site whose listings are spread across several towns, Safari, Firefox.
+
 ## Phase 96 — The Events Calendar Gets a Navy Frame (plugin 0.67.1, theme 1.3.2, done, not yet installed; stacked on Phase 95)
 
 Asked for by the owner on 2026-11-29 (a screenshot of the home page calendar: all white and light gray): more contrast, perhaps with the site's navy for borders.

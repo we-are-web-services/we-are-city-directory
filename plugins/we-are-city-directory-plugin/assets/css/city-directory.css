@@ -1968,3 +1968,9 @@ a.cd-card-action {
 .cd-card-event-icon {
 	flex: none;
 }
+
+/* A card with no photo has its favourite button in the corner over the card itself, so the title keeps clear of it
+   (Phase 97). */
+.cd-listing-card:not(:has(.cd-card-media)) .cd-listing-card-body h3 {
+	padding-right: 44px;
+}

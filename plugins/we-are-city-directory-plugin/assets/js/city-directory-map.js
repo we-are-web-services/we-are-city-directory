@@ -118,13 +118,18 @@
 			return item.lat && item.lng;
 		});
 
+		// With no pins of its own, the map opens on the middle of the site's listings (the town), and only
+		// falls back to the whole continental US when the site has no pins anywhere (Phase 97).
+		var home = window.cdSettings && cdSettings.defaultCenter && cdSettings.defaultCenter.lat ? cdSettings.defaultCenter : null;
 		var center = listings.length
 			? { lat: listings[0].lat, lng: listings[0].lng }
-			: { lat: 39.8283, lng: -98.5795 }; // continental US fallback
+			: home
+				? { lat: parseFloat(home.lat), lng: parseFloat(home.lng) }
+				: { lat: 39.8283, lng: -98.5795 }; // continental US fallback
 
 		var map = new google.maps.Map(mapEl, {
 			center: center,
-			zoom: options.zoom || (listings.length > 1 ? 11 : listings.length === 1 ? 14 : 4),
+			zoom: options.zoom || (listings.length > 1 ? 11 : listings.length === 1 ? 14 : home ? 12 : 4),
 			scrollwheel: options.scrollwheel !== false,
 			gestureHandling: options.scrollwheel === false ? 'cooperative' : 'auto',
 		});
