@@ -1114,16 +1114,20 @@
 	gap: 6px;
 	height: 100%;
 	padding: 14px 10px;
-	border: 1px solid #e2e2e2;
-	border-top: 3px solid var(--cd-category-color, #e2e2e2);
+	border: 1px solid #e2e2e2; /* thin all round, no thicker top edge (David, 2026-11-29) */
 	border-radius: 8px;
 	text-align: center;
 	text-decoration: none;
 	color: inherit;
 }
-.cd-category-item a:hover,
-.cd-category-item a:focus {
+.cd-category-item a:hover {
 	border-color: var(--cd-category-color, var(--cd-primary-color, #185fa5));
+}
+/* A clicked or focused category tile gets the same outline as a listing card (Phase 92): a solid 2px line in the
+   primary color, 2px out, in place of the theme's thin dotted one. */
+.cd-category-item a:focus {
+	outline: 2px solid var(--cd-primary-color, #185fa5);
+	outline-offset: 2px;
 }
 .cd-categories-list .cd-category-item a {
 	flex-direction: row;
