@@ -100,10 +100,7 @@
 	border-radius: 3px;
 	margin-bottom: 6px;
 }
-.cd-listing-card.cd-listing-featured {
-	border-color: var(--cd-featured-color, #f5a623);
-	box-shadow: 0 0 0 1px var(--cd-featured-color, #f5a623);
-}
+/* A featured card has no border of its own (Phase 85): its Featured badge is the only sign. */
 
 .cd-package-picker {
 	border: 1px solid #e2e2e2;
@@ -438,17 +435,33 @@
 	position: absolute;
 	top: 50%;
 	transform: translateY(-50%);
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	width: 36px;
 	height: 36px;
+	padding: 0;
 	border-radius: 50%;
 	border: 1px solid #ccc;
 	background: #fff;
 	color: #222;
-	font-size: 22px;
+	font-size: 0; /* the chevron is drawn below, not typed, so it is centered and the same on every font */
 	line-height: 1;
 	cursor: pointer;
 	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
 	z-index: 2;
+}
+.cd-carousel-arrow::before {
+	content: "";
+	width: 10px;
+	height: 10px;
+	border: solid currentColor;
+	border-width: 0 0 3px 3px; /* bottom and left edges, turned 45 degrees: points left */
+	transform: translateX(2px) rotate(45deg);
+}
+.cd-carousel-next::before {
+	border-width: 3px 3px 0 0; /* top and right edges: points right */
+	transform: translateX(-2px) rotate(45deg);
 }
 .cd-carousel-arrow[disabled] {
 	opacity: 0.4;
@@ -458,6 +471,33 @@
 .cd-carousel-dots[hidden] { display: none; }
 .cd-carousel-prev { left: 6px; }
 .cd-carousel-next { right: 6px; }
+/* A row of cards (Phase 85): the arrows sit outside it, in side gutters, as a bare chevron with no circle.
+   The photo slider on a listing page keeps its round arrows over the photo. */
+.cd-carousel-has-arrows:not(.cd-gallery-slider) {
+	padding-left: 44px;
+	padding-right: 44px;
+}
+.cd-carousel:not(.cd-gallery-slider) > .cd-carousel-arrow {
+	width: 40px;
+	height: 56px;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--cd-primary-color, #185fa5);
+}
+.cd-carousel:not(.cd-gallery-slider) > .cd-carousel-arrow::before {
+	width: 14px;
+	height: 14px;
+}
+.cd-carousel:not(.cd-gallery-slider) > .cd-carousel-prev { left: 0; }
+.cd-carousel:not(.cd-gallery-slider) > .cd-carousel-next { right: 0; }
+.cd-carousel:not(.cd-gallery-slider) > .cd-carousel-arrow:hover:not([disabled]),
+.cd-carousel:not(.cd-gallery-slider) > .cd-carousel-arrow:focus-visible { opacity: 0.7; }
+@media (max-width: 600px) {
+	.cd-carousel-has-arrows:not(.cd-gallery-slider) { padding-left: 30px; padding-right: 30px; }
+	.cd-carousel:not(.cd-gallery-slider) > .cd-carousel-arrow { width: 30px; }
+}
 .cd-carousel-dots {
 	display: flex;
 	justify-content: center;
