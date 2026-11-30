@@ -42,6 +42,9 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.3.5 =
+* The front page's map fills its section edge to edge with no heading, and its type switches (Businesses, Non-Profits...) float inside the map. The bottom menu has 1px white dividers between its buttons and between the items of an open pop-up.
+
 = 1.3.4 =
 * Pages that start with the featured header image (About Us, FAQ, Contact Us) lose about 56px of white between the image and their first heading.
 

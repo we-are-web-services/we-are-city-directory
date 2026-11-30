@@ -4935,6 +4935,15 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 100 — Front Page Map Fills Its Section With the Type Switches Inside It; Bottom Menu Dividers (theme 1.3.5, done, not yet installed; stacked on Phase 99)
+
+Asked for by the owner on 2026-11-30.
+
+- **Map section** (`inc/home-bands.php`, `style.css`): a front page band that is only a map block (a heading and the map) becomes the map itself: the "Locations Map" heading is left out at display time (the page's saved content is not changed), the band has no padding, no tint and no corner rounding, the map runs the full width of the page and is 520px tall (420px on a phone). It does not count in the light/gray alternation, so the band after it (Categories) is gray. Switch off with `add_filter( 'we_are_city_directory_theme_front_map_band', '__return_false' )`.
+- **Type switches inside the map:** the Businesses / Non-Profits / Points of Interest / Events checkboxes (with their counts) float in a white rounded bar at the top center of the map, clear of Google's own Map/Satellite and full-screen buttons; on a phone the bar sits along the bottom, above the Google attribution. Navy checkboxes.
+- **Bottom menu dividers:** a 1px white line between the buttons of the bar (`li + li`, left border), and a 1px white line between the items of an open pop-up (top border).
+- **Checked:** `php -l`; `functions.php` line count compared. Throwaway WordPress with the live home page's saved markup: six bands, the map band is full width (1300 and 390 px), the heading is gone, the switches sit inside the map (237 by 37px at the top center on desktop, along the bottom on the phone), the Categories band is gray, no sideways scroll, no script errors. The divider rules injected into the live site in a headless browser (nothing saved): the bar's buttons 2 and 3 have a 1px white left border, and the five pop-up items have 1px white top borders (not the first), at 1300 and 390 px. **Not checked:** the map with real Google Maps under the switches in the live page (the test site has no key; Google's controls are at the corners), after install, Safari, Firefox.
+
 ## Phase 99 — Less White Under the Header Image on About Us, FAQ and Contact Us (theme 1.3.4, done, not yet installed)
 
 Found by checking the live About Us page (2026-11-30), then asked for by the owner ("tighten the gap on those pages").
