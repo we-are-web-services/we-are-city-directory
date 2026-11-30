@@ -42,6 +42,9 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.2.14 =
+* A page with no footer ends with some room above the bottom bar, instead of its last line sitting right against it.
+
 = 1.2.13 =
 * The footer credit line ("Proudly powered by WordPress | Theme: ...") is removed. A site with no footer menu no longer draws a footer at all.
 
