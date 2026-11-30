@@ -1114,8 +1114,7 @@
 	gap: 6px;
 	height: 100%;
 	padding: 14px 10px;
-	border: 1px solid #e2e2e2;
-	border-top: 3px solid var(--cd-category-color, #e2e2e2);
+	border: 1px solid #e2e2e2; /* thin all round, no thicker top edge (David, 2026-11-29) */
 	border-radius: 8px;
 	text-align: center;
 	text-decoration: none;
