@@ -215,6 +215,11 @@ require get_template_directory() . '/inc/bottom-nav.php';
 require get_template_directory() . '/inc/menu-icon-picker.php';
 
 /**
+ * Front page sections as alternating bands (theme 1.3.0).
+ */
+require get_template_directory() . '/inc/home-bands.php';
+
+/**
  * Load Jetpack compatibility file.
  */
 if ( defined( 'JETPACK__VERSION' ) ) {

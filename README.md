@@ -4935,6 +4935,16 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 93 — Less White: Gray Bands, Soft Cards, Filled Buttons; Crisper Listing Pages (theme 1.3.0, done, not yet installed; stacked on Phase 92)
+
+Asked for by the owner on 2026-11-29: too much white; from three previews (A Soft Warm, B Navy Bands, C Texas Sand and Red) the owner chose **A's look for the home page with gray in place of the cream, and B's look for the listing page**.
+
+- **Home page bands** (`inc/home-bands.php`): when the front page is shown, each heading and the blocks after it, up to the next heading, are wrapped in a full-width group; every other group has the gray tint (`#e9ecef`). Spacer blocks inside a band are dropped (the band's padding replaces them). Done at display time through the `the_content` filter on the raw block markup: **the page's saved content is not changed**, so no live page edit is needed. A page that already has its own `cd-band` groups is left alone; `add_filter( 'we_are_city_directory_theme_front_bands', '__return_false' )` turns it off.
+- **Cards** (listing cards, category tiles, the events calendar): white, no border, 14px corners, a soft shadow (stronger on hover). **Buttons** (`.cd-button`, "All Businesses" and the other view-all links): filled in the primary color, pill shaped, red on hover.
+- **Listing pages (B):** info tiles and pills white with a thin border and small corners; Get Directions, the claim and contact buttons red with 4px corners; the claim, contact and report boxes pale blue (`#eaf0f7`).
+- All of it is CSS variables at the end of `style.css` (`--cd-band-tint`, `--cd-accent`, `--cd-mist`, `--cd-card-radius`, shadows); the red is the flag red `#bf0a30`.
+- **Checked:** throwaway WordPress with the live home page's saved block markup (read through the REST API): six bands, alternating tinted and plain, edge to edge at 1300 px, no sideways scroll, no script errors; a listing page and the Businesses archive checked (card border 0, 14px corners, shadow). `functions.php` and `readme.txt` line counts compared. **Not checked:** the live site (its navy primary color, the real Non-Profits block hiding when empty), a phone, the Events and Points of Interest pages, Safari, Firefox.
+
 ## Phase 92 — Category Tiles Get the Listing Cards' Click Outline (plugin 0.66.7, done, not yet installed)
 
 Asked for by the owner on 2026-11-29 (a screenshot of the Categories block on the home page: a clicked tile had a thin dotted outline and a changed border).
