@@ -4,7 +4,7 @@ Theme URI: https://github.com/we-are-web-services/we-are-city-directory
 Author: We Are City Hubs
 Author URI:
 Description: The companion starter theme for the We Are City Directory plugin's multi-city site template. Based on Underscores (_s).
-Version: 1.3.3
+Version: 1.3.4
 Tested up to: 5.4
 Requires PHP: 5.6
 License: GNU General Public License v2 or later
@@ -1782,4 +1782,15 @@ body .cd-category-item .cd-category-description {
 
 body .cd-category-item .cd-category-icon {
 	color: #fff;
+}
+
+/* Pages that start with the featured header image (About Us, FAQ, Contact Us...) (theme 1.3.4): the 24px under
+   the block and the spacer block after it left about 56px of white before the first heading. The spacer is
+   hidden and the block's bottom margin is 0, as on the front page; the heading's own space is all that remains. */
+.entry-content > .alignfull:first-child .cd-featured-listing {
+	margin-bottom: 0;
+}
+
+.entry-content > .alignfull:first-child:has(.cd-featured-listing) + .wp-block-spacer {
+	display: none;
 }

@@ -42,6 +42,9 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.3.4 =
+* Pages that start with the featured header image (About Us, FAQ, Contact Us) lose about 56px of white between the image and their first heading.
+
 = 1.3.3 =
 * The featured block's name sits over the image in the bottom right (with plugin 0.68.0) and the white gap under it is gone: on the front page the first band sits flush under the image.
 
