@@ -4,7 +4,7 @@ Theme URI: https://github.com/we-are-web-services/we-are-city-directory
 Author: We Are City Hubs
 Author URI:
 Description: The companion starter theme for the We Are City Directory plugin's multi-city site template. Based on Underscores (_s).
-Version: 1.3.0
+Version: 1.3.1
 Tested up to: 5.4
 Requires PHP: 5.6
 License: GNU General Public License v2 or later
@@ -1722,4 +1722,64 @@ body .cd-single-listing .cd-report-box {
 	border: 0;
 	border-radius: 6px;
 	background: var(--cd-mist);
+}
+
+/* =====================================================================
+   Theme 1.3.1: the bottom menu is the same blue as the header, with white labels, and the category tiles are
+   the same blue as the buttons (filled, white text, red on hover).
+   ===================================================================== */
+body.cd-bottom-nav-all .cd-app-nav {
+	background: var(--cd-primary-color, #002147);
+	box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.25);
+}
+
+body.cd-bottom-nav-all .cd-app-nav ul li a,
+body.cd-bottom-nav-all .cd-app-nav #primary-menu > li > a {
+	color: #fff;
+}
+
+/* The page you are on, or the pop-up that is open: white, bold, with a red line on top of the button. */
+body.cd-bottom-nav-all .cd-app-nav .current-menu-item > a,
+body.cd-bottom-nav-all .cd-app-nav .current_page_item > a,
+body.cd-bottom-nav-all .cd-app-nav #primary-menu > li.cd-open > a {
+	color: #fff;
+	font-weight: 600;
+	box-shadow: inset 0 3px 0 var(--cd-accent);
+}
+
+/* The pop-up lists are blue as well. */
+body.cd-bottom-nav-all .cd-app-nav li.cd-open > .sub-menu,
+body.cd-bottom-nav-all .cd-app-nav li.cd-open > .children {
+	background: var(--cd-primary-color, #002147);
+}
+
+body.cd-bottom-nav-all .cd-app-nav li.cd-open > .sub-menu a:hover,
+body.cd-bottom-nav-all .cd-app-nav li.cd-open > .sub-menu a:focus-visible {
+	background: rgba(255, 255, 255, 0.14);
+}
+
+body.cd-bottom-nav-all .cd-app-nav .current-menu-item > .sub-menu a,
+body.cd-bottom-nav-all .cd-app-nav li.cd-open > .sub-menu .current-menu-item > a {
+	box-shadow: none;
+}
+
+/* Category tiles: filled with the same blue as the buttons. */
+body .cd-category-item a {
+	background: var(--cd-primary-color, #002147);
+	color: #fff;
+}
+
+body .cd-category-item a:hover,
+body .cd-category-item a:focus {
+	background: var(--cd-accent);
+	color: #fff;
+}
+
+body .cd-category-item .cd-category-count,
+body .cd-category-item .cd-category-description {
+	color: rgba(255, 255, 255, 0.8);
+}
+
+body .cd-category-item .cd-category-icon {
+	color: #fff;
 }
