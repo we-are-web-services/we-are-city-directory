@@ -452,8 +452,83 @@
 		} );
 	}
 
+	/**
+	 * Phone and email tiles on a listing page show only their name; the copy button beside one copies the
+	 * value and shows it in the tile for a few seconds (so it can also just be read). Where the browser
+	 * blocks copying, the value is still shown so it can be selected.
+	 */
+	function copyText( text ) {
+		if ( navigator.clipboard && window.isSecureContext ) {
+			return navigator.clipboard.writeText( text );
+		}
+		return new Promise( function ( resolve, reject ) {
+			var area = document.createElement( 'textarea' );
+			area.value = text;
+			area.setAttribute( 'readonly', '' );
+			area.style.position = 'fixed';
+			area.style.opacity = '0';
+			document.body.appendChild( area );
+			area.select();
+			var ok = false;
+			try {
+				ok = document.execCommand( 'copy' );
+			} catch ( e ) {
+				ok = false;
+			}
+			document.body.removeChild( area );
+			ok ? resolve() : reject( new Error( 'copy failed' ) );
+		} );
+	}
+
+	function showCopied( btn, value, ok ) {
+		var tile = btn.closest( '.cd-info-tile' );
+		var link = tile && tile.querySelector( '.cd-info-value a' );
+		if ( ! link ) {
+			return;
+		}
+		if ( ! link.hasAttribute( 'data-cd-name' ) ) {
+			link.setAttribute( 'data-cd-name', link.textContent );
+		}
+		link.textContent = value;
+		tile.classList.add( 'is-copied' );
+		var live = document.getElementById( 'cd-copy-live' );
+		if ( ! live ) {
+			live = document.createElement( 'div' );
+			live.id = 'cd-copy-live';
+			live.className = 'screen-reader-text';
+			live.setAttribute( 'role', 'status' );
+			document.body.appendChild( live );
+		}
+		live.textContent = ( ok ? favText( 'copied', 'Copied' ) : favText( 'copyFailed', 'Could not copy automatically; it is shown so you can select it' ) ) + ': ' + value;
+		window.clearTimeout( tile._cdCopyTimer );
+		tile._cdCopyTimer = window.setTimeout( function () {
+			link.textContent = link.getAttribute( 'data-cd-name' );
+			tile.classList.remove( 'is-copied' );
+		}, 5000 );
+	}
+
+	function initCopy() {
+		document.addEventListener( 'click', function ( ev ) {
+			var btn = ev.target.closest && ev.target.closest( '[data-cd-copy]' );
+			if ( ! btn ) {
+				return;
+			}
+			ev.preventDefault();
+			var value = btn.getAttribute( 'data-cd-copy' );
+			copyText( value ).then(
+				function () {
+					showCopied( btn, value, true );
+				},
+				function () {
+					showCopied( btn, value, false );
+				}
+			);
+		} );
+	}
+
 	function init() {
 		initFavourites();
+		initCopy();
 		document.querySelectorAll( '[data-cd-listings]' ).forEach( bindLayoutButtons );
 		document.querySelectorAll( '.cd-carousel' ).forEach( bindCarousel );
 		document.querySelectorAll( '[data-cd-recent]' ).forEach( loadRecent );

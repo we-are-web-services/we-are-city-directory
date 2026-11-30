@@ -1869,3 +1869,29 @@ a.cd-card-action {
 .cd-has-hero .cd-listing-header .cd-pills {
 	margin: 0;
 }
+
+/* Phone and email tiles (Phase 87): the name and icon open the dialer or mail app; the copy button beside
+   them copies the value and shows it in the tile for a few seconds. */
+.cd-info-has-copy { padding-right: 8px; }
+.cd-info-copy {
+	position: relative; /* above the tile's stretched link */
+	z-index: 2;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	margin-left: 6px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--cd-primary-color, #185fa5);
+	font-size: 16px;
+	cursor: pointer;
+}
+.cd-info-copy:hover,
+.cd-info-copy:focus-visible { background: rgba(0, 0, 0, 0.07); }
+.cd-info-tile.is-copied { border-color: var(--cd-primary-color, #185fa5); }
+.cd-info-tile.is-copied .cd-info-value { user-select: all; }

@@ -55,11 +55,11 @@ while ( have_posts() ) :
 				<div class="cd-listing-thumbnail"><?php echo $cd_main_image; // phpcs:ignore -- WordPress image markup. ?></div>
 			<?php endif; ?>
 		<?php endif; ?>
-		<?php echo $cd_gallery_html; // phpcs:ignore -- escaped in CD_Listing_Page. ?>
-
 		<div class="cd-listing-layout">
 			<div class="cd-listing-content">
 				<?php the_content(); ?>
+				<?php // The description comes first, then the photos (David, 2026-11-29). ?>
+				<?php echo $cd_gallery_html; // phpcs:ignore -- escaped in CD_Listing_Page. ?>
 			</div>
 
 			<aside class="cd-listing-sidebar">

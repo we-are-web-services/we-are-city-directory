@@ -76,6 +76,8 @@ class CD_Assets {
 				'favRemove'  => __( 'Remove from favourites', 'city-directory' ),
 				'favBlocked' => __( 'Your browser is blocking saved favourites, so they cannot be kept here.', 'city-directory' ),
 				'favCap'     => CD_Favourites::CAP,
+				'copied'     => __( 'Copied', 'city-directory' ),
+				'copyFailed' => __( 'Could not copy automatically; it is shown so you can select it', 'city-directory' ),
 			)
 		);
 
