@@ -63,9 +63,7 @@ while ( have_posts() ) :
 			</div>
 
 			<aside class="cd-listing-sidebar">
-				<?php if ( CD_Events::type_supports_events( $post_type ) && CD_Events::format_event_details( $details ) ) : ?>
-					<p class="cd-event-details"><?php echo esc_html( CD_Events::format_event_details( $details ) ); ?></p>
-				<?php endif; ?>
+				<?php // An event's date and time are the first info tile under the photo (Phase 95). ?>
 
 				<?php if ( $details['lat'] && $details['lng'] && ! CD_DB::is_private_address( $details ) ) : ?>
 					<p class="cd-get-directions"><a class="cd-button" href="<?php echo esc_url( CD_Listing_Card::directions_url( $details['lat'], $details['lng'] ) ); ?>" target="_blank" rel="noopener"><span class="dashicons dashicons-location" aria-hidden="true"></span> <?php esc_html_e( 'Get Directions', 'city-directory' ); ?></a></p>

@@ -45,6 +45,9 @@ $classes  = 'cd-listing-card' . ( $item['featured'] ? ' cd-listing-featured' : '
 		<?php if ( $card['show_rating'] && CD_Reviews::ratings_on( $item['post_type'] ?? '' ) ) : ?>
 			<?php echo CD_Reviews::stars_html( $item['rating_avg'], $item['rating_count'] ); ?>
 		<?php endif; ?>
+		<?php if ( ! empty( $item['event_when'] ) ) : ?>
+			<p class="cd-card-event-when"><?php echo CD_Icons::html( 'fa-regular fa-calendar', 'cd-card-event-icon' ); // phpcs:ignore -- escaped in CD_Icons. ?><span><?php echo esc_html( $item['event_when'] ); ?></span></p>
+		<?php endif; ?>
 		<?php if ( $card['show_hours'] && ! empty( $item['hours_status'] ) ) : ?>
 			<p class="cd-hours-status cd-hours-<?php echo esc_attr( str_replace( '_', '-', $item['hours_status']['state'] ) ); ?>"><?php echo esc_html( $item['hours_status']['label'] ); ?></p>
 		<?php endif; ?>

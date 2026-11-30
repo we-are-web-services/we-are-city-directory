@@ -158,6 +158,54 @@ class CD_Events {
 	}
 
 	/**
+	 * A short "when" line for an event card (Phase 95): "Sat, Dec 5 · 5:00 pm", "Dec 5 – Dec 7", or for a
+	 * recurring event its next date with "· Repeats weekly". Empty for a listing with no event date.
+	 *
+	 * @param array $details A details row (needs event_start; event_end, event_recurrence and
+	 *                       event_recurrence_until are used when present).
+	 */
+	public static function card_when( array $details ) {
+		if ( empty( $details['event_start'] ) ) {
+			return '';
+		}
+		$start_ts   = strtotime( $details['event_start'] );
+		$recurrence = $details['event_recurrence'] ?? 'none';
+		$shown_ts   = $start_ts;
+
+		if ( 'none' !== $recurrence ) {
+			// The next date from today on (the first date, if it hasn't happened yet or none is left).
+			$today = current_time( 'Y-m-d' );
+			$next  = self::occurrences_in_range( $details, $today, gmdate( 'Y-m-d', strtotime( '+14 months', strtotime( $today ) ) ) );
+			if ( $next ) {
+				$shown_ts = strtotime( $next[0] . ' ' . gmdate( 'H:i:s', $start_ts ) );
+			}
+		}
+
+		$has_time = '00:00' !== gmdate( 'H:i', $start_ts );
+		$when     = date_i18n( 'D, M j', $shown_ts );
+		if ( $has_time ) {
+			$when .= ' · ' . date_i18n( get_option( 'time_format' ), $shown_ts );
+		}
+
+		if ( 'none' === $recurrence && ! empty( $details['event_end'] ) ) {
+			$end_ts = strtotime( $details['event_end'] );
+			if ( gmdate( 'Y-m-d', $end_ts ) !== gmdate( 'Y-m-d', $start_ts ) ) {
+				$when = date_i18n( 'M j', $start_ts ) . ' – ' . date_i18n( 'M j', $end_ts );
+			}
+		}
+
+		$labels = array(
+			'daily'   => __( 'Repeats daily', 'city-directory' ),
+			'weekly'  => __( 'Repeats weekly', 'city-directory' ),
+			'monthly' => __( 'Repeats monthly', 'city-directory' ),
+		);
+		if ( 'none' !== $recurrence && ! empty( $labels[ $recurrence ] ) ) {
+			$when .= ' · ' . $labels[ $recurrence ];
+		}
+		return $when;
+	}
+
+	/**
 	 * Expands one event row's occurrences that fall within [$range_start, $range_end]
 	 * (both 'Y-m-d' strings) — used by the calendar to know which day cells to plot an event
 	 * on. A non-recurring multi-day event occupies every day it spans; a recurring event is
