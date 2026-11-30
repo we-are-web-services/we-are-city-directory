@@ -4935,6 +4935,14 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 90 — Footer Credit Line Removed (theme 1.2.13, done, not yet installed)
+
+Asked for by the owner on 2026-11-29 (a screenshot of the footer: "Proudly powered by WordPress | Theme: We Are City Directory Theme by We Are City Hubs.").
+
+- **`footer.php`:** the credit line is removed. The footer element is now drawn only when a footer menu is assigned (Appearance > Menus > Footer); a site with none (We Are Goliad TX unassigned its footer menu on 2026-11-27) has no footer band at all, so the page ends after its content, above the fixed bottom bar (which already has its own spacing).
+- A site that wants the credit back would add it in a child theme or a footer menu item.
+- **Checked:** `php -l`; throwaway WordPress with no footer menu (no footer, no credit) and with a footer menu (footer and menu drawn, no credit); `functions.php` and `readme.txt` line counts compared. **Not checked:** the live site (the bottom bar's spacing there), Safari, Firefox.
+
 ## Phase 89 — Visited Links Keep Their Color (theme 1.2.12, done, not yet installed)
 
 Asked for by the owner on 2026-11-29: the purple of visited links (card titles most of all) was not liked; option 1 of the choices offered was picked: a visited link looks the same as an unvisited one.
