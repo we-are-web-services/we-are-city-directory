@@ -1224,7 +1224,7 @@ class CD_Custom_Fields {
 	 * The one-line fields of a listing, ready to draw as tiles (Phase 82): icon, label and value HTML.
 	 * The same rules as render_values() decide what shows (show on page, show-if, empty values).
 	 *
-	 * @return array<int,array{key:string,type:string,icon:string,label:string,value:string,link:bool}>
+	 * @return array<int,array{key:string,type:string,icon:string,label:string,value:string,link:bool,name_only:bool,copy:string}>
 	 */
 	public static function info_items( array $fields, array $details ) {
 		$by_key = array( 'facebook' => 'fa-brands fa-facebook', 'x' => 'fa-brands fa-x-twitter', 'instagram' => 'fa-brands fa-instagram', 'tiktok' => 'fa-brands fa-tiktok' );
@@ -1242,9 +1242,19 @@ class CD_Custom_Fields {
 			if ( '' === $display ) {
 				continue;
 			}
-			// A link shows just the field's name ("Facebook", "Website"), not its address (David, 2026-11-29).
+			// A link, a phone number and an email show just the field's name ("Facebook", "Phone", "Email"), not
+			// the value (David, 2026-11-29): a tap opens the page, the dialer or the mail app. The phone and
+			// email tiles also get a copy button, so the value can be read and copied (Phase 87).
+			$name_only = in_array( $field['field_type'], array( 'url', 'phone', 'email' ), true );
+			$copy      = '';
 			if ( 'url' === $field['field_type'] ) {
 				$display = sprintf( '<a href="%1$s" target="_blank" rel="noopener">%2$s</a>', esc_url( $raw ), esc_html( $field['label'] ) );
+			} elseif ( 'phone' === $field['field_type'] ) {
+				$display = sprintf( '<a href="tel:%1$s">%2$s</a>', esc_attr( $raw ), esc_html( $field['label'] ) );
+				$copy    = (string) $raw;
+			} elseif ( 'email' === $field['field_type'] ) {
+				$display = sprintf( '<a href="mailto:%1$s">%2$s</a>', esc_attr( $raw ), esc_html( $field['label'] ) );
+				$copy    = (string) $raw;
 			}
 			$icon = (string) self::setting( $field, 'icon' );
 			if ( '' === $icon ) {
@@ -1257,6 +1267,8 @@ class CD_Custom_Fields {
 				'label' => $field['label'],
 				'value' => self::kses_display( $display ),
 				'link'  => false !== strpos( $display, '<a ' ),
+				'name_only' => $name_only,
+				'copy'  => $copy,
 			);
 		}
 		return $items;

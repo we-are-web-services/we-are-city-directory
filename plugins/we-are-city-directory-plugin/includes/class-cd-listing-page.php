@@ -262,15 +262,23 @@ class CD_Listing_Page {
 			$tiles[] = self::tile( 'hours cd-info-state-' . str_replace( '_', '-', $status['state'] ), 'fa-regular fa-clock', __( 'Hours', 'city-directory' ), esc_html( $status['label'] ), false );
 		}
 		foreach ( CD_Custom_Fields::info_items( $custom_fields, $details ) as $item ) {
-			$tiles[] = self::tile( $item['key'] . ' cd-info-type-' . $item['type'], $item['icon'], $item['label'], $item['value'], $item['link'], 'url' === $item['type'] );
+			$tiles[] = self::tile( $item['key'] . ' cd-info-type-' . $item['type'], $item['icon'], $item['label'], $item['value'], $item['link'], $item['name_only'], $item['copy'] );
 		}
 		return $tiles ? '<ul class="cd-listing-info">' . implode( '', $tiles ) . '</ul>' : '';
 	}
 
-	protected static function tile( $class, $icon, $label, $value_html, $has_link, $name_only = false ) {
-		return '<li class="cd-info-tile cd-info-' . esc_attr( $class ) . ( $has_link ? ' cd-info-linked' : '' ) . ( $name_only ? ' cd-info-name-only' : '' ) . '">'
+	protected static function tile( $class, $icon, $label, $value_html, $has_link, $name_only = false, $copy = '' ) {
+		$button = '';
+		if ( '' !== $copy ) {
+			/* translators: 1: what is copied (Phone, Email), 2: the value */
+			$aria   = sprintf( __( 'Copy %1$s: %2$s', 'city-directory' ), $label, $copy );
+			$button = '<button type="button" class="cd-info-copy" data-cd-copy="' . esc_attr( $copy ) . '" aria-label="' . esc_attr( $aria ) . '" title="' . esc_attr__( 'Show and copy', 'city-directory' ) . '">' . CD_Icons::html( 'fa-regular fa-copy' ) . '</button>';
+		}
+		return '<li class="cd-info-tile cd-info-' . esc_attr( $class ) . ( $has_link ? ' cd-info-linked' : '' ) . ( $name_only ? ' cd-info-name-only' : '' ) . ( $button ? ' cd-info-has-copy' : '' ) . '">'
 			. '<span class="cd-info-icon">' . CD_Icons::html( $icon ) . '</span>'
-			. '<span class="cd-info-body">' . ( $name_only ? '' : '<span class="cd-info-label">' . esc_html( $label ) . '</span>' ) . '<span class="cd-info-value">' . $value_html . '</span></span></li>'; // phpcs:ignore -- the value is escaped by its callers.
+			. '<span class="cd-info-body">' . ( $name_only ? '' : '<span class="cd-info-label">' . esc_html( $label ) . '</span>' ) . '<span class="cd-info-value">' . $value_html . '</span></span>'
+			. $button
+			. '</li>'; // phpcs:ignore -- the value is escaped by its callers.
 	}
 
 	/**

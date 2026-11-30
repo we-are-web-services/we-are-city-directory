@@ -4935,6 +4935,16 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 87 — Phone and Email Tiles Show Only Their Name, With a Copy Button; Description Before the Photos (plugin 0.66.5, done, not yet installed)
+
+Asked for by the owner on 2026-11-29 (after checking the listing page on a phone).
+
+- **Phone and email tiles** (like website and social links before them) show the icon and the field's name ("Phone", "Email") and no number or address. Tapping the tile opens the dialer (`tel:`) or the mail app (`mailto:`).
+- **Copy button** beside each phone and email tile (`.cd-info-copy`, `city-directory-listings.js`, `initCopy()`): copies the value and shows it in the tile for 5 seconds, so it can be read or selected too; where the browser blocks copying it still shows the value and says so to screen readers (a live region, "Copied: ..."). It needs the page to be secure (https) for the clipboard; the older copy command is the fallback.
+- **Hours and price range** tiles still show their values (they have nothing to open).
+- **Description first:** on the listing page the description now comes before the photos. The photos (thumbnails or slider) sit under the description in the same column, beside the sidebar.
+- **Checked:** `php -l`, `node --check`; throwaway WordPress with real browser clicks: the tiles read Phone, Website, Email with the right `tel:` and `mailto:` links, the copy button put the number on the clipboard and showed it, it went back to "Phone" after 5 seconds, no JS errors, no sideways scroll at 390 px; the photos followed the description. **Not checked:** the live site, a real phone's copy behavior, Safari, a screen reader.
+
 ## Phase 86 — Listing Name Over the Photo; Badge and Pills on One Row; Tiles Fit Their Text (plugin 0.66.4, done, not yet installed)
 
 Asked for by the owner on 2026-11-29 (a screenshot of Didi's Cookie Jar).
