@@ -13,7 +13,7 @@ while ( have_posts() ) :
 	?>
 	<?php
 	// Phase 82: the listing's photo runs the full width of the page with the favourite button in its
-	// bottom-right corner, then the title, categories as pills and the contact details as tiles. A listing
+	// bottom-right corner and (Phase 86) the title over it; then one row of badges and category pills, and the contact details as tiles. A listing
 	// with no photo at all keeps the favourite button beside its title.
 	$cd_hero = CD_Listing_Page::hero_html( get_post() );
 	?>
@@ -23,7 +23,9 @@ while ( have_posts() ) :
 		<header class="cd-listing-header">
 			<?php $cd_badges = CD_Badges::for_listing( get_the_ID() ); ?>
 			<?php echo CD_Badge_Display::page_html( $cd_badges, 'above_title' ); // phpcs:ignore -- escaped in CD_Badge_Display. ?>
-			<h1><?php the_title(); ?></h1>
+			<?php if ( ! $cd_hero ) : ?>
+				<h1><?php the_title(); ?></h1>
+			<?php endif; ?>
 			<?php if ( ! $cd_hero ) : ?>
 				<?php echo CD_Favourites::button_html( get_the_ID(), get_post_type(), 'cd-favourite-single' ); // phpcs:ignore -- escaped in CD_Favourites. ?>
 			<?php endif; ?>

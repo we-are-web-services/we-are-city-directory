@@ -1768,8 +1768,8 @@ a.cd-card-action {
 
 /* Address, hours status, phone, email, website and the other short fields as tiles */
 .cd-listing-info {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+	display: flex;
+	flex-wrap: wrap;
 	gap: 12px;
 	margin: 22px 0;
 	padding: 0;
@@ -1778,11 +1778,13 @@ a.cd-card-action {
 .cd-info-tile {
 	position: relative;
 	display: flex;
+	flex: 0 1 auto; /* as wide as its text needs, no wider */
 	align-items: center;
 	gap: 12px;
 	min-width: 0;
+	max-width: 100%;
 	margin: 0;
-	padding: 12px 14px;
+	padding: 12px 20px 12px 14px;
 	border: 1px solid #e2e2e2;
 	border-radius: 10px;
 	background: #fff;
@@ -1850,4 +1852,20 @@ a.cd-card-action {
 	flex: none;
 	margin-top: 3px;
 	color: var(--cd-primary-color, #185fa5);
+}
+
+/* Listing page, Phase 86: the name sits over the photo (the featured block's headline style); the Featured
+   badge and the category pills follow on one row, and the pills move up beside the badge when there is one. */
+.cd-listing-hero-title .cd-featured-overlay-inner { max-width: 960px; }
+.cd-has-hero .cd-listing-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+}
+.cd-has-hero .cd-listing-header .cd-listing-badges {
+	margin: 0;
+}
+.cd-has-hero .cd-listing-header .cd-pills {
+	margin: 0;
 }

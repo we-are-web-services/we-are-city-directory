@@ -4935,6 +4935,15 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 86 — Listing Name Over the Photo; Badge and Pills on One Row; Tiles Fit Their Text (plugin 0.66.4, done, not yet installed)
+
+Asked for by the owner on 2026-11-29 (a screenshot of Didi's Cookie Jar).
+
+- **The listing name is the page's h1, drawn over the photo** in the same centered white-on-dark style as the featured block's headline on About Us and Contact Us (the `cd-featured-overlay` classes, so the slide-in and the shadow match). A listing with no photo keeps its h1 in the header.
+- **Under the photo, one row:** the badges (the Featured badge keeps its place) and the category pills side by side, wrapping on a narrow screen. With no badge the pills simply start the row. The rating stars, if on, join the same row.
+- **Tiles are as wide as their text needs** (phone, website, email...): a wrapping row instead of equal columns, so no empty white space to the right of the text. A long email still wraps inside its tile on a narrow screen.
+- **Checked:** `php -l`; throwaway WordPress, desktop 1440 (with a Featured badge and without one) and phone 390, no sideways scroll, one h1 per page. **Not checked:** the live site, a very long listing name over a small photo, a ribbon-style badge position.
+
 ## Phase 85 — No Border on Featured Cards; Card Slider Arrows Outside, Bare Chevrons (plugin 0.66.3, done, not yet installed)
 
 Asked for by the owner on 2026-11-29, after Phase 84 was live and seen in a card slider.

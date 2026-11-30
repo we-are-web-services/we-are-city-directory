@@ -208,8 +208,8 @@ class CD_Listing_Page {
 
 	/**
 	 * The full-width photo at the top of a listing page: the main photo (or the type's default image),
-	 * cropped to the same wide shape as the featured block, with the favourite button in its bottom-right
-	 * corner. Empty when the listing has no photo at all.
+	 * cropped to the same wide shape as the featured block, with the listing's name over it and the favourite
+	 * button in its bottom-right corner. Empty when the listing has no photo at all.
 	 */
 	public static function hero_html( WP_Post $post ) {
 		$attr = array( 'class' => 'cd-listing-hero-img', 'alt' => get_the_title( $post ), 'sizes' => '100vw', 'loading' => 'eager' );
@@ -222,8 +222,12 @@ class CD_Listing_Page {
 		if ( '' === $image ) {
 			return '';
 		}
+		// The listing's name is the page's h1, drawn over the photo in the same centered white-on-dark style as
+		// the featured block's headline on other pages (Phase 86).
+		$title = '<div class="cd-featured-overlay cd-featured-overlay-center cd-listing-hero-title"><div class="cd-featured-overlay-inner"><h1 class="cd-featured-overlay-headline">' . esc_html( get_the_title( $post ) ) . '</h1></div></div>';
 		return '<div class="alignfull cd-listing-hero"><div class="cd-listing-hero-media">'
 			. $image
+			. $title
 			. CD_Favourites::button_html( $post->ID, $post->post_type, 'cd-favourite-hero' )
 			. '</div></div>';
 	}
