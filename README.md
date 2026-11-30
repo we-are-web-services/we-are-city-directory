@@ -4935,6 +4935,15 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 99 — Less White Under the Header Image on About Us, FAQ and Contact Us (theme 1.3.4, done, not yet installed)
+
+Found by checking the live About Us page (2026-11-30), then asked for by the owner ("tighten the gap on those pages").
+
+- **Cause:** a page that starts with the featured header image had the block's own 24px bottom margin plus a 32px spacer block after it: about 56px of white before the first heading (more on a phone).
+- **Fix (theme only, no page content edited):** on a page whose first block is the featured block, the block's bottom margin is 0 and the spacer block right after it is hidden. The heading's own space is what remains.
+- **Result, measured from the image's bottom edge to the first text:** About Us 76 to 20px, FAQ 96 to 40px, Contact Us 75 to 16px on a desktop; 108 to 52, 128 to 72 and 107 to 48px on an iPhone 13 width (the phone keeps a little more from stacked columns).
+- **Checked:** the three live pages' saved block markup (read through the REST API) in a throwaway WordPress with the new theme: gaps as above, spacer hidden, no sideways scroll, no script errors; `functions.php` line count compared. **Not checked:** the live site after install, other pages that start with the header image, Safari, Firefox.
+
 ## Phase 98 — Featured Block: Name Over the Image, Bottom Right; No White Gap Under It (plugin 0.68.0, theme 1.3.3, done, not yet installed)
 
 Asked for by the owner on 2026-11-30: the business name under the featured image should be subtle, over the image in the bottom right, and the white gap it leaves should go, so the first section sits flush under the featured block.
