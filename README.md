@@ -4935,6 +4935,14 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 88 — A Focused Card's Outline Is No Longer Cut Off in a Card Slider (plugin 0.66.6, done, not yet installed)
+
+Seen by the owner on 2026-11-29 on the live home page: clicking a card in the slider showed the bolder border on the left, right and bottom but not the top.
+
+- **Cause:** a clicked card is `:focus-within`, which draws a 2px outline with a 2px offset (4px outside the card). The slider's row scrolls sideways (`overflow-x: auto`), which also clips anything outside it vertically, and it had room only at the bottom (4px).
+- **Fix:** the row has 6px of padding all round, with a matching negative margin so the cards keep their width and position, and `scroll-padding-inline: 6px` so snapping still puts the first card where it was. The outline now shows on all four sides. Other card layouts (grid, list) were not clipped and are unchanged.
+- **Checked:** throwaway WordPress, 4-card slider: a focused first card shows its outline on all four sides; the card's left edge stayed 44px from the slider's edge (as before the change), scroll position 0. **Not checked:** the live site, scrolling to later cards, touch snapping.
+
 ## Phase 87 — Phone and Email Tiles Show Only Their Name, With a Copy Button; Description Before the Photos (plugin 0.66.5, done, not yet installed)
 
 Asked for by the owner on 2026-11-29 (after checking the listing page on a phone).

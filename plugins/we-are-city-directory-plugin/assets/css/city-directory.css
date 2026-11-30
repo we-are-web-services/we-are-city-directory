@@ -414,7 +414,11 @@
 	scroll-snap-type: x mandatory;
 	scroll-behavior: smooth;
 	scrollbar-width: none;
-	padding-bottom: 4px;
+	/* Room for a focused card's 2px outline (offset 2px), which the scrolling row would otherwise clip at the
+	   top and on the first card's left side (Phase 88). The negative margin gives the width back. */
+	padding: 6px;
+	margin: -6px -6px -2px;
+	scroll-padding-inline: 6px;
 }
 .cd-listing-grid.cd-layout-carousel::-webkit-scrollbar {
 	display: none;
