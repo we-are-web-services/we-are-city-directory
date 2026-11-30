@@ -257,6 +257,10 @@ class CD_Listing_Page {
 	 */
 	public static function info_tiles_html( WP_Post $post, array $details, array $custom_fields ) {
 		$tiles = array();
+		// An event's date and time come first (Phase 95), with how it repeats.
+		if ( CD_Events::type_supports_events( $post->post_type ) && CD_Events::format_event_details( $details ) ) {
+			$tiles[] = self::tile( 'when', 'fa-regular fa-calendar', __( 'When', 'city-directory' ), esc_html( CD_Events::format_event_details( $details ) ), false );
+		}
 		$status = CD_Hours::status( $details, $post->post_type );
 		if ( $status ) {
 			$tiles[] = self::tile( 'hours cd-info-state-' . str_replace( '_', '-', $status['state'] ), 'fa-regular fa-clock', __( 'Hours', 'city-directory' ), esc_html( $status['label'] ), false );

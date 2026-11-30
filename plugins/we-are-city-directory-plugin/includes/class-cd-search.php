@@ -174,6 +174,20 @@ class CD_Search {
 			}
 		}
 
+		// The type's own sort options (CD_Sorting) decide the order — including whether badge
+		// holders come first, which used to be a fixed rule here.
+		$keys = CD_Sorting::resolve_keys( $args['post_type'], (string) $args['sort'], $has_location );
+
+		// The "Upcoming" sort lists upcoming events only (Phase 95): an event that has finished, a day
+		// after its last day (for a recurring one, after its last repeat), is left out. Events with no
+		// date stay, last. Every other sort still lists everything, so past events can be found.
+		if ( $keys && 'event_date' === ( $keys[0]['source'] ?? '' ) && CD_Sorting::source_available( 'event_date', $args['post_type'] ) ) {
+			$today   = esc_sql( current_time( 'Y-m-d' ) );
+			$where[] = "( d.event_start IS NULL
+				OR ( d.event_recurrence = 'none' AND DATE(COALESCE(d.event_end, d.event_start)) >= '{$today}' )
+				OR ( d.event_recurrence != 'none' AND ( d.event_recurrence_until IS NULL OR d.event_recurrence_until >= '{$today}' ) ) )";
+		}
+
 		$sql = $select . $from . ' WHERE ' . implode( ' AND ', $where );
 
 		if ( $has_location ) {
@@ -181,9 +195,6 @@ class CD_Search {
 			$sql           .= ' HAVING ' . implode( ' AND ', $having );
 		}
 
-		// The type's own sort options (CD_Sorting) decide the order — including whether badge
-		// holders come first, which used to be a fixed rule here.
-		$keys = CD_Sorting::resolve_keys( $args['post_type'], (string) $args['sort'], $has_location );
 		$sql .= ' ORDER BY ' . CD_Sorting::order_by_sql( $keys, $args['post_type'], $has_location );
 
 		$per_page = max( 1, (int) $args['per_page'] );
@@ -231,6 +242,7 @@ class CD_Search {
 			'post_type'   => $row['post_type'] ?? '',
 			'private_address' => $private,
 			'hours_status' => CD_Hours::status( $row, $row['post_type'] ?? '' ),
+			'event_when'  => isset( $row['event_start'] ) ? CD_Events::card_when( $row ) : '',
 		) + CD_Listing_Card::category_data( (int) $row['ID'], $row['post_type'] ?? '' ) + CD_Listing_Card::field_data( $row['post_type'] ?? '', $row );
 	}
 

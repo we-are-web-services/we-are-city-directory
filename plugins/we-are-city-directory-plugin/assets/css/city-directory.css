@@ -1903,3 +1903,17 @@ a.cd-card-action {
 .cd-info-copy:focus-visible { background: rgba(0, 0, 0, 0.07); }
 .cd-info-tile.is-copied { border-color: var(--cd-primary-color, #185fa5); }
 .cd-info-tile.is-copied .cd-info-value { user-select: all; }
+
+/* Event cards (Phase 95): the date and time sit right under the name. */
+.cd-card-event-when {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 6px 0;
+	font-size: 0.9rem;
+	font-weight: 600;
+	color: var(--cd-primary-color, #185fa5);
+}
+.cd-card-event-icon {
+	flex: none;
+}

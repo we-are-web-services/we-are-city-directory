@@ -4935,6 +4935,15 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 95 — Events: Date on the Cards, Finished Events Hidden From "Upcoming", a "When" Tile (plugin 0.67.0, done, not yet installed)
+
+Found by checking the Events pages with real event listings in a throwaway WordPress (2026-11-29), then asked for by the owner ("fix all three").
+
+- **Date and time on event cards** (`CD_Events::card_when()`, `templates/listing-card.php`): a calendar icon and "Sat, Dec 5 · 5:00 pm" right under the name; a multi-day event reads "Dec 3 – Dec 5"; an all-day event shows just the date; a recurring event shows its **next** date with "· Repeats weekly" (or daily or monthly). A listing with no event date shows nothing. Both card builders (`CD_Listing_Card`, `CD_Search::hydrate_row`) pass `event_when`.
+- **Finished events are left out of the "Upcoming" sort** (`CD_Search::query()`): an event is finished the day after its last day (for a recurring one, after its last repeat date); undated events stay, last. The other sorts (Newest, Name...) still list everything, so past events can be found. The Upcoming sort itself now judges "finished" by day, not by minute (`CD_Sorting::order_by_sql()`), so an all-day event today sorts first instead of last.
+- **A "When" tile on an event's page** (`CD_Listing_Page::info_tiles_html()`): a calendar icon, the label "When" and the full text ("December 12, 2026, 8:00 am – 12:00 pm — Repeats weekly until January 30, 2027") as the first tile under the photo. The plain blue line at the top of the sidebar is gone; the `[cd_listing_event_details]` tag is unchanged.
+- **Checked:** `php -l`; throwaway WordPress with eight events (one-time, weekly with an end date, multi-day, all-day today, undated, an ended weekly class, a past one): the Upcoming list shows six (soonest first, today's all-day event first, the two finished ones hidden, undated last), Newest and Name list all eight; the cards show the right dates at 1300 and 390 px; the event page shows one "When" tile and no old line; no sideways scroll, no script errors. **Not checked:** the live site (there are no events yet), the calendar block's own list, a map-only events display, a very long date line on a phone, Safari, Firefox.
+
 ## Phase 94 — Blue Bottom Menu; Blue Category Tiles (theme 1.3.1, done, not yet installed)
 
 Asked for by the owner on 2026-11-29, after seeing the home page's Categories block in the new style: the bottom menu should be the same blue as the header with the text adjusted to match, and the category tiles should be the same blue as the buttons in the other sections.

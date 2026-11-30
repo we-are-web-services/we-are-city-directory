@@ -38,6 +38,7 @@ class CD_Listing_Card {
 			'post_type'    => $post->post_type,
 			'private_address' => $private,
 			'hours_status' => CD_Hours::status( $details, $post->post_type ),
+			'event_when'   => isset( $details['event_start'] ) ? CD_Events::card_when( $details ) : '',
 		) + self::field_data( $post->post_type, $details ) + self::category_data( $post->ID, $post->post_type );
 	}
 

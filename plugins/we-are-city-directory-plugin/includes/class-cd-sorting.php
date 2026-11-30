@@ -351,9 +351,11 @@ class CD_Sorting {
 					// Finished events last, then by start date. A recurring event sorts by its
 					// first date, not its next one (working out the next occurrence would need
 					// date arithmetic the SQLite layer can't do reliably).
-					$now     = esc_sql( current_time( 'mysql' ) );
+					// By day, not by the minute (Phase 95): an event is not finished until its last day is over,
+					// so an all-day event today still sorts with the upcoming ones.
+					$now     = esc_sql( current_time( 'Y-m-d' ) );
 					$parts[] = "CASE WHEN d.event_start IS NULL THEN 2
-						WHEN d.event_recurrence = 'none' AND COALESCE(d.event_end, d.event_start) < '{$now}' THEN 1
+						WHEN d.event_recurrence = 'none' AND DATE(COALESCE(d.event_end, d.event_start)) < '{$now}' THEN 1
 						WHEN d.event_recurrence != 'none' AND d.event_recurrence_until IS NOT NULL AND d.event_recurrence_until < '" . esc_sql( current_time( 'Y-m-d' ) ) . "' THEN 1
 						ELSE 0 END ASC, d.event_start {$dir}";
 					break;
