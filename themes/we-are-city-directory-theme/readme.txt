@@ -42,6 +42,9 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.2.12 =
+* Links no longer turn purple once visited: a visited link keeps the same color as an unvisited one, card titles included.
+
 = 1.2.11 =
 * A listing page's photo runs edge to edge under the site header, like the front page's featured block; the title, category pills and contact tiles stay at the content width. Needs plugin 0.66.0.
 
