@@ -4935,6 +4935,15 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 85 — No Border on Featured Cards; Card Slider Arrows Outside, Bare Chevrons (plugin 0.66.3, done, not yet installed)
+
+Asked for by the owner on 2026-11-29, after Phase 84 was live and seen in a card slider.
+
+- **Featured cards have no border or outline of their own** any more; the Featured badge is the only sign. (Phase 84's `--cd-featured-color` still colors the badge and the old `.cd-featured-badge` label.)
+- **Card slider arrows** (a Listings block set to Carousel) sit outside the row of cards, in side gutters (44px; 30px on a phone), as a bare chevron in the primary color with no circle. They were round buttons over the cards' edges, with a typed `‹` `›` that sat off-center.
+- **The chevrons are drawn with CSS** (two turned borders) on every slider arrow, so they are centered whatever the font. The listing page's photo slider keeps its round white arrows over the photo, now with the drawn chevron.
+- **Checked:** `php -l` n/a (CSS only); throwaway WordPress, a 4-card carousel at 1300 and 390 px: arrows outside the cards, no circle, card border computes to the ordinary grey, badge still red. **Not checked:** the live site, autoplay or touch swipe, the photo slider's look.
+
 ## Phase 84 — Featured Badge and Featured Card Border Share One Color (plugin 0.66.2, done, not yet installed; stacked on Phase 83)
 
 Asked for by the owner on 2026-11-29: the gold of the Featured badge and of the featured cards' border should be the red of the Texas flag on We Are Goliad TX.
