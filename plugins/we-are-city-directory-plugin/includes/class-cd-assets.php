@@ -41,6 +41,16 @@ class CD_Assets {
 		printf( '<style id="cd-branding-vars">:root{--cd-primary-color:%s;}</style>' . "\n", esc_html( $color ) );
 	}
 
+	/** The Featured badge's background color (a #rrggbb value), or '' when there is none to read. */
+	public static function featured_color() {
+		$id = (int) get_option( CD_Badges::FEATURED_OPTION, 0 );
+		if ( ! $id ) {
+			return '';
+		}
+		$bg = CD_Badge_Display::style( $id )['bg'];
+		return is_string( $bg ) && preg_match( '/^#[0-9a-fA-F]{6}$/', $bg ) ? $bg : '';
+	}
+
 	public static function maybe_enqueue() {
 		if ( ! self::should_load() ) {
 			return;
@@ -48,6 +58,12 @@ class CD_Assets {
 
 		// Dashicons for category and badge icons on cards (Phase 46).
 		wp_enqueue_style( 'cd-city-directory', CD_PLUGIN_URL . 'assets/css/city-directory.css', array( 'dashicons' ), CD_VERSION );
+		// The Featured badge's background color also colors a featured card's border (Phase 84), so one
+		// setting (Listings > Badges > Featured) changes both.
+		$featured_color = self::featured_color();
+		if ( $featured_color ) {
+			wp_add_inline_style( 'cd-city-directory', ':root{--cd-featured-color:' . $featured_color . ';}' );
+		}
 		wp_enqueue_script( 'cd-listings', CD_PLUGIN_URL . 'assets/js/city-directory-listings.js', array(), CD_VERSION, true );
 		wp_localize_script(
 			'cd-listings',
