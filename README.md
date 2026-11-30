@@ -4935,6 +4935,14 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 89 — Visited Links Keep Their Color (theme 1.2.12, done, not yet installed)
+
+Asked for by the owner on 2026-11-29: the purple of visited links (card titles most of all) was not liked; option 1 of the choices offered was picked: a visited link looks the same as an unvisited one.
+
+- **Cause:** the theme's stock `a:visited { color: #800080 }` rule. Because it is more specific than the plugin's `.cd-listing-card-link { color: inherit }`, it turned every visited card title purple.
+- **Fix:** the rule is removed (theme only, no plugin change). A visited link now keeps whatever color it has when unvisited: the primary color for ordinary links, the card's own text color for card titles.
+- **Checked:** throwaway WordPress with the Sweetheart Boutique page opened first, then the slider: its card title shows the same dark grey as the unopened cards. `functions.php` and `readme.txt` line counts compared before committing. **Not checked:** the live site, Safari and Firefox, a site on another theme (a different theme keeps its own visited colors).
+
 ## Phase 88 — A Focused Card's Outline Is No Longer Cut Off in a Card Slider (plugin 0.66.6, done, not yet installed)
 
 Seen by the owner on 2026-11-29 on the live home page: clicking a card in the slider showed the bolder border on the left, right and bottom but not the top.
