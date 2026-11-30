@@ -4935,6 +4935,13 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 101 — Phone Map Switches Clear of Google's Buttons (theme 1.3.6, done, not yet installed)
+
+Found on the live site after Phase 100 was installed (2026-11-30): on a phone the type-switch bar along the bottom of the map covered Google's street view (pegman) button.
+
+- The bar now stops 68px short of the right edge on a phone (`right: 68px`, no max-width), so the street view and camera buttons stay free; the checkboxes wrap to two rows.
+- **Checked:** the rule injected into the live page on an iPhone 13 width (nothing saved): the bar ends at x = 322 of 390 and the street view button (x = 340) and camera button are fully visible; desktop untouched (the bar sits top center, clear of Google's Map/Satellite at x = 10 to 178 and full screen at x = 1250). **Not checked:** after install, Safari, Firefox.
+
 ## Phase 100 — Front Page Map Fills Its Section With the Type Switches Inside It; Bottom Menu Dividers (theme 1.3.5, done, not yet installed; stacked on Phase 99)
 
 Asked for by the owner on 2026-11-30.
