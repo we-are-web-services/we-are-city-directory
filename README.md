@@ -4935,6 +4935,18 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 96 — The Events Calendar Gets a Navy Frame (plugin 0.67.1, theme 1.3.2, done, not yet installed; stacked on Phase 95)
+
+Asked for by the owner on 2026-11-29 (a screenshot of the home page calendar: all white and light gray): more contrast, perhaps with the site's navy for borders.
+
+- **Frame:** the calendar has a 2px border in the primary color (the site's navy) with 12px corners and a soft shadow.
+- **Month bar:** "« Prev  November 2026  Next »" sits in a band of the primary color, in white.
+- **Weekday row:** a pale tint of the primary color, navy uppercase text, a navy rule under it.
+- **Cells:** grid lines are a tint of the primary color (not plain gray); the empty days are a cool pale gray; day numbers are navy; **today** is a tinted cell outlined in navy with its number in a navy round badge; events are navy chips that turn flag red on hover and carry the full name as a tooltip (`title`).
+- **Theme 1.3.2:** the calendar is taken out of the theme's soft-card rule (Phase 93), which had removed its border. A site with another theme gets the same look from the plugin.
+- A stray white strip under the last row (a theme's table margin) is removed.
+- **Checked:** throwaway WordPress with the live home page's markup and the navy primary color: November (with today) and December (with events) at 1300 and 390 px; no sideways scroll, no script errors; `functions.php` line count compared. **Not checked:** the live site, Safari, Firefox; the phone view keeps its small truncated event chips (unchanged).
+
 ## Phase 95 — Events: Date on the Cards, Finished Events Hidden From "Upcoming", a "When" Tile (plugin 0.67.0, done, not yet installed)
 
 Found by checking the Events pages with real event listings in a throwaway WordPress (2026-11-29), then asked for by the owner ("fix all three").

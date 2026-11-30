@@ -42,6 +42,9 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.3.2 =
+* The events calendar keeps its own navy border and month bar (it no longer gets the soft-card look). Needs plugin 0.67.1.
+
 = 1.3.1 =
 * The bottom menu is the same blue as the header, with white labels (its pop-ups too, and a red line marks the current page). Category tiles are filled with the same blue as the buttons, red on hover.
 
