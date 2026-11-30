@@ -4,7 +4,7 @@ Theme URI: https://github.com/we-are-web-services/we-are-city-directory
 Author: We Are City Hubs
 Author URI:
 Description: The companion starter theme for the We Are City Directory plugin's multi-city site template. Based on Underscores (_s).
-Version: 1.3.4
+Version: 1.3.5
 Tested up to: 5.4
 Requires PHP: 5.6
 License: GNU General Public License v2 or later
@@ -1793,4 +1793,74 @@ body .cd-category-item .cd-category-icon {
 
 .entry-content > .alignfull:first-child:has(.cd-featured-listing) + .wp-block-spacer {
 	display: none;
+}
+
+/* =====================================================================
+   Theme 1.3.5: the front page's map fills its section, with the type switches inside the map, and the bottom
+   menu has dividers.
+   ===================================================================== */
+.entry-content > .cd-band-map {
+	padding: 0;
+}
+
+.entry-content > .cd-band-map > * {
+	max-width: none;
+	padding-left: 0;
+	padding-right: 0;
+}
+
+.cd-band-map .cd-map-block {
+	position: relative;
+	margin: 0;
+}
+
+.cd-band-map .cd-map {
+	height: 520px !important; /* the block's own inline height is a smaller default */
+	border-radius: 0;
+}
+
+/* The type switches (Businesses, Non-Profits...) float inside the map, top and centered, clear of the map's own
+   Map/Satellite and full screen buttons; on a phone they sit along the bottom, above the Google attribution. */
+.cd-band-map .cd-map-filters {
+	position: absolute;
+	top: 12px;
+	left: 50%;
+	z-index: 3;
+	max-width: calc(100% - 300px);
+	margin: 0;
+	padding: 8px 16px;
+	transform: translateX(-50%);
+	background: rgba(255, 255, 255, 0.95);
+	border-radius: 999px;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.cd-band-map .cd-map-type-toggle input {
+	accent-color: var(--cd-primary-color, #002147);
+}
+
+@media (max-width: 800px) {
+	.cd-band-map .cd-map {
+		height: 420px !important;
+	}
+
+	.cd-band-map .cd-map-filters {
+		top: auto;
+		bottom: 28px;
+		left: 12px;
+		max-width: calc(100% - 24px);
+		transform: none;
+		border-radius: 14px;
+	}
+}
+
+/* Bottom menu dividers: a 1px white line between the buttons, and between the items of an open pop-up. */
+body.cd-bottom-nav-all .cd-app-nav ul li + li {
+	border-left: 1px solid #fff;
+}
+
+body.cd-bottom-nav-all .cd-app-nav li.cd-open > .sub-menu li + li,
+body.cd-bottom-nav-all .cd-app-nav li.cd-open > .children li + li {
+	border-left: 0;
+	border-top: 1px solid #fff;
 }

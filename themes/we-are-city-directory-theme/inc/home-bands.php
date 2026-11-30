@@ -40,7 +40,16 @@ function we_are_city_directory_theme_band_front_page( $content ) {
 		if ( null === $group ) {
 			return;
 		}
-		$classes = 'cd-band' . ( 0 === $count % 2 ? ' cd-band-tint' : '' );
+		// A band that is only a map (its heading and the map block) becomes the map, edge to edge, with no heading
+		// and no tint, and does not count for the light/gray alternation (theme 1.3.5).
+		$content = array_values( array_filter( $group, static fn( $b ) => 'core/heading' !== $b['blockName'] ) );
+		$is_map  = 1 === count( $content ) && 'city-directory/map' === $content[0]['blockName'] && apply_filters( 'we_are_city_directory_theme_front_map_band', true );
+		if ( $is_map ) {
+			$group   = $content;
+			$classes = 'cd-band cd-band-map';
+		} else {
+			$classes = 'cd-band' . ( 0 === $count % 2 ? ' cd-band-tint' : '' );
+		}
 		$open    = '<div class="wp-block-group alignfull ' . $classes . '">';
 		$inner   = array( $open );
 		foreach ( $group as $i => $block ) {
@@ -57,7 +66,9 @@ function we_are_city_directory_theme_band_front_page( $content ) {
 			'innerHTML'    => $open . '</div>',
 			'innerContent' => $inner,
 		);
-		++$count;
+		if ( ! $is_map ) {
+			++$count;
+		}
 		$group = null;
 	};
 
