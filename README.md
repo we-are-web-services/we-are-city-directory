@@ -4935,6 +4935,14 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 91 — Room Under the Last Thing on a Page When There Is No Footer (theme 1.2.14, done, not yet installed)
+
+Follow-up to Phase 90, offered and accepted by the owner on 2026-11-29: with the footer band gone, the last line of a page (such as "Report this listing") sat flush against the top of the fixed bottom bar.
+
+- A page with no footer element (`body:not(:has(#colophon)) #page`) gets 2rem of padding at the bottom. The body's own padding that keeps the content clear of the bar is unchanged, so the gap is added on top of it. A page that does have a footer menu is unchanged.
+- Browsers without `:has()` simply keep the old spacing.
+- **Checked:** throwaway WordPress with no footer menu: the page's bottom padding is 32px (2rem), no sideways scroll at 390 px; `functions.php`, `footer.php` and `readme.txt` line counts compared. **Not checked:** the live site (with the real bottom bar), Safari, Firefox.
+
 ## Phase 90 — Footer Credit Line Removed (theme 1.2.13, done, not yet installed)
 
 Asked for by the owner on 2026-11-29 (a screenshot of the footer: "Proudly powered by WordPress | Theme: We Are City Directory Theme by We Are City Hubs.").

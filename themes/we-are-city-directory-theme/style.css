@@ -4,7 +4,7 @@ Theme URI: https://github.com/we-are-web-services/we-are-city-directory
 Author: We Are City Hubs
 Author URI:
 Description: The companion starter theme for the We Are City Directory plugin's multi-city site template. Based on Underscores (_s).
-Version: 1.2.13
+Version: 1.2.14
 Tested up to: 5.4
 Requires PHP: 5.6
 License: GNU General Public License v2 or later
@@ -1590,4 +1590,11 @@ body.cd-bottom-nav-all .cd-app-nav #primary-menu > li.cd-open > a .cd-nav-label:
 
 .cd-listing-body {
 	padding-top: 0.5rem;
+}
+
+/* Space under the last thing on a page (theme 1.2.14). With no footer band (1.2.13) the end of a page sat flush
+   against the top of the bottom bar. A page without a footer now ends with 2rem of room (the bar's own height is
+   already kept clear by the body's padding above). */
+body:not(:has(#colophon)) #page {
+	padding-bottom: 2rem;
 }
