@@ -1217,6 +1217,52 @@ class CD_Custom_Fields {
 		}
 	}
 
+	/** Field types that need a whole block of their own rather than a one-line value. */
+	const BLOCK_TYPES = array( 'hours', 'html', 'image', 'video', 'textarea' );
+
+	/**
+	 * The one-line fields of a listing, ready to draw as tiles (Phase 82): icon, label and value HTML.
+	 * The same rules as render_values() decide what shows (show on page, show-if, empty values).
+	 *
+	 * @return array<int,array{key:string,type:string,icon:string,label:string,value:string,link:bool}>
+	 */
+	public static function info_items( array $fields, array $details ) {
+		$by_key = array( 'facebook' => 'fa-brands fa-facebook', 'x' => 'fa-brands fa-x-twitter', 'instagram' => 'fa-brands fa-instagram', 'tiktok' => 'fa-brands fa-tiktok' );
+		$by_type = array( 'phone' => 'fa-solid fa-phone', 'email' => 'fa-solid fa-envelope', 'url' => 'fa-solid fa-globe', 'price_range' => 'fa-solid fa-tag', 'date' => 'fa-regular fa-calendar', 'checkbox' => 'fa-solid fa-check' );
+		$items  = array();
+		foreach ( $fields as $field ) {
+			if ( in_array( $field['field_type'], array_merge( self::BLOCK_TYPES, array( 'claimable', 'fieldset' ) ), true ) ) {
+				continue;
+			}
+			if ( ! self::setting( $field, 'show_page' ) || ! self::condition_met( $field, $details ) ) {
+				continue;
+			}
+			$raw     = $details[ $field['field_key'] ] ?? '';
+			$display = self::display_value( $field, $raw );
+			if ( '' === $display ) {
+				continue;
+			}
+			// A link shows its address without "https://" and a trailing slash.
+			if ( 'url' === $field['field_type'] ) {
+				$text    = preg_replace( '#^https?://(www\.)?#i', '', rtrim( (string) $raw, '/' ) );
+				$display = sprintf( '<a href="%1$s" target="_blank" rel="noopener">%2$s</a>', esc_url( $raw ), esc_html( $text ) );
+			}
+			$icon = (string) self::setting( $field, 'icon' );
+			if ( '' === $icon ) {
+				$icon = $by_key[ $field['field_key'] ] ?? ( $by_type[ $field['field_type'] ] ?? 'fa-solid fa-circle-info' );
+			}
+			$items[] = array(
+				'key'   => $field['field_key'],
+				'type'  => $field['field_type'],
+				'icon'  => $icon,
+				'label' => $field['label'],
+				'value' => self::kses_display( $display ),
+				'link'  => false !== strpos( $display, '<a ' ),
+			);
+		}
+		return $items;
+	}
+
 	/**
 	 * A listing's field values as HTML, in form order — shared by single-listing.php and the
 	 * [cd_listing_fields] tag. A Section Heading prints only if a field after it (before the next
@@ -1225,11 +1271,16 @@ class CD_Custom_Fields {
 	 *
 	 * @param bool $with_labels "Label: value" lines (the tag) vs. bare values (listing sidebar).
 	 */
-	public static function render_values( array $fields, array $details, $with_labels, array $exclude = array(), $skip_hours = false ) {
+	public static function render_values( array $fields, array $details, $with_labels, array $exclude = array(), $skip_hours = false, $kinds = 'all' ) {
 		$html    = '';
 		$pending = '';
 		foreach ( $fields as $field ) {
 			if ( in_array( $field['field_key'], $exclude, true ) || ( $skip_hours && 'hours' === $field['field_type'] ) ) {
+				continue;
+			}
+			// Phase 82: the listing page shows the short fields (phone, email, website...) as tiles under the
+			// photo and keeps the long ones (text areas, video, images) in the sidebar.
+			if ( 'all' !== $kinds && ( 'block' === $kinds ) !== in_array( $field['field_type'], self::BLOCK_TYPES, true ) ) {
 				continue;
 			}
 			if ( 'claimable' === $field['field_type'] ) {
@@ -1250,7 +1301,7 @@ class CD_Custom_Fields {
 			}
 			$html   .= $pending;
 			$pending = '';
-			$block   = in_array( $field['field_type'], array( 'hours', 'html', 'image', 'video', 'textarea' ), true );
+			$block   = in_array( $field['field_type'], self::BLOCK_TYPES, true );
 			$icon    = self::setting( $field, 'icon' ) ? CD_Icons::html( self::setting( $field, 'icon' ), 'cd-field-icon' ) . ' ' : '';
 			$label   = $icon . ( $with_labels ? '<strong>' . esc_html( $field['label'] ) . ':</strong> ' : '' );
 			if ( 'hours' === $field['field_type'] ) {

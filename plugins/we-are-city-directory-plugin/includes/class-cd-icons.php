@@ -90,7 +90,10 @@ class CD_Icons {
 	}
 
 	public static function maybe_enqueue_front() {
-		if ( wp_style_is( 'cd-city-directory', 'enqueued' ) && self::fa_in_use() ) {
+		// A listing page always draws icons (the contact tiles, Phase 82), whatever the site's own fields use.
+		$post_types = wp_list_pluck( CD_Directory_Types::all( true ), 'post_type' );
+		$on_listing = $post_types && is_singular( $post_types );
+		if ( wp_style_is( 'cd-city-directory', 'enqueued' ) && ( $on_listing || self::fa_in_use() ) ) {
 			wp_enqueue_style( self::FA_HANDLE );
 		}
 	}

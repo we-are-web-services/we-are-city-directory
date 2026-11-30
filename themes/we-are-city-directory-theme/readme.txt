@@ -42,6 +42,9 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.2.11 =
+* A listing page's photo runs edge to edge under the site header, like the front page's featured block; the title, category pills and contact tiles stay at the content width. Needs plugin 0.66.0.
+
 = 1.2.10 =
 * Repair release: puts back two theme files that were left empty in 1.2.9 (pages showed an error). Same changes as 1.2.9.
 

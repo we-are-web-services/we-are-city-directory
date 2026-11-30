@@ -1650,3 +1650,146 @@ a.cd-card-action {
 .cd-listings-heading {
 	grid-column: 1 / -1;
 }
+
+/* Listing page header (Phase 82, templates/single-listing.php): the photo runs the full width of the page
+   with the favourite button in its bottom-right corner; the title, category pills and contact tiles follow.
+   The photo breaks out of whatever column the theme gives the page; a theme that already lets the page
+   run edge to edge (this plugin's own companion theme) overrides the width. */
+.cd-listing-hero {
+	position: relative;
+	box-sizing: border-box;
+	width: 100vw;
+	max-width: 100vw;
+	margin: 0 0 24px calc(50% - 50vw);
+}
+.cd-listing-hero-media {
+	position: relative;
+	width: 100%;
+	overflow: hidden;
+	aspect-ratio: 21 / 9;
+	max-height: 560px;
+	background: #e8eaed;
+}
+.cd-listing-hero-img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: center;
+}
+.cd-favourite-hero {
+	position: absolute;
+	right: 16px;
+	bottom: 16px;
+	z-index: 3;
+	width: 46px;
+	height: 46px;
+	margin: 0;
+	font-size: 20px;
+}
+@media (max-width: 600px) {
+	.cd-listing-hero-media { aspect-ratio: 4 / 3; }
+	.cd-favourite-hero { right: 12px; bottom: 12px; }
+}
+
+/* Categories as pills */
+.cd-pills {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 14px 0 0;
+	padding: 0;
+	list-style: none;
+}
+.cd-pills li { margin: 0; }
+.cd-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 14px;
+	border: 1px solid var(--cd-primary-color, #185fa5);
+	border-radius: 999px;
+	background: #fff;
+	color: var(--cd-primary-color, #185fa5);
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.4;
+	text-decoration: none;
+	transition: background-color 0.15s ease, color 0.15s ease;
+}
+@supports (background: color-mix(in srgb, red 10%, white)) {
+	.cd-pill { background: color-mix(in srgb, var(--cd-primary-color, #185fa5) 9%, #fff); }
+}
+.cd-pill:hover,
+.cd-pill:focus-visible {
+	background: var(--cd-primary-color, #185fa5);
+	color: #fff;
+}
+
+/* Address, hours status, phone, email, website and the other short fields as tiles */
+.cd-listing-info {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+	gap: 12px;
+	margin: 22px 0;
+	padding: 0;
+	list-style: none;
+}
+.cd-info-tile {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+	margin: 0;
+	padding: 12px 14px;
+	border: 1px solid #e2e2e2;
+	border-radius: 10px;
+	background: #fff;
+}
+.cd-info-icon {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	background: var(--cd-primary-color, #185fa5);
+	color: #fff;
+	font-size: 16px;
+}
+.cd-info-body {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+.cd-info-label {
+	font-size: 0.72rem;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: #6b6b6b;
+}
+.cd-info-value {
+	font-weight: 600;
+	overflow-wrap: break-word;
+}
+.cd-info-value a {
+	color: inherit;
+	text-decoration: none;
+}
+/* A tile with a link is clickable all over. */
+.cd-info-linked .cd-info-value a::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+}
+.cd-info-linked:hover,
+.cd-info-linked:focus-within {
+	border-color: var(--cd-primary-color, #185fa5);
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+.cd-info-state-open .cd-info-value { color: #1e7e34; }
+.cd-info-state-closed .cd-info-value,
+.cd-info-state-temporarily-closed .cd-info-value { color: #b02a37; }
