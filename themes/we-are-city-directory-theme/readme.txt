@@ -42,6 +42,9 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.3.6 =
+* On a phone the map's type switches no longer cover Google's street view and camera buttons.
+
 = 1.3.5 =
 * The front page's map fills its section edge to edge with no heading, and its type switches (Businesses, Non-Profits...) float inside the map. The bottom menu has 1px white dividers between its buttons and between the items of an open pop-up.
 
