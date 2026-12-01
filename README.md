@@ -4935,6 +4935,15 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 104 — The Search Box Is Always Used for Categories, Tags and Custom Post Types (plugin 0.69.2, done, not yet installed)
+
+Asked for by the owner (2026-12-01): no threshold. Phases 102 and 103 switched a list to the search box only above 8 options; the owner wants it to be the standard.
+
+- **Change** (`src/shared/display-controls.js` rebuilt into `build/blocks/*`, `assets/js/city-directory-shortcode-builder.js`): in the block sidebar and the Shortcode Builder, every list whose source is categories, tags or custom post types is a search box with the picks as tags (Choices.js in the Builder, `FormTokenField` in the sidebar), however few options it has. The 8-option threshold is gone.
+- **Left as checkboxes on purpose:** badges (Claimed, Featured, New) and layouts: small fixed sets that do not grow with the directory.
+- **Still not covered:** the Divi modules (categories, tags and custom post types are plain text boxes for comma-separated slugs; a picker there would be a custom Divi control, not built).
+- **Checked:** in a real WordPress Playground with only 4 categories (under the old threshold): in the Shortcode Builder, Categories and Tags are search boxes and only badges and layouts are checkboxes, and picking Bakery gives `[cd_listings categories="bakery"]`; in the block editor sidebar, Categories and Tags are search boxes and only the badges are checkboxes. **Not checked:** the Builder's pop-up inside the block and classic editors, a phone-sized admin screen.
+
 ## Phase 103 — Shortcode Builder: Long Lists Become a Search Box With Tags (plugin 0.69.1, done, not yet installed)
 
 Asked for by the owner (2026-12-01), as a follow-on to Phase 102: "when the tags list grows it too will need that searchable multi select... change anywhere such a multi select will be needed."
@@ -4948,7 +4957,7 @@ Asked for by the owner (2026-12-01), as a follow-on to Phase 102: "when the tags
 
 Asked for by the owner (2026-12-01): the Categories list in the Listings block's sidebar was a very long column of checkboxes (every category of the type), and should work like the category fields on the Add a listing page.
 
-- **Change** (`src/shared/display-controls.js`, rebuilt into `build/blocks/*`): a multi-choice list with more than 8 options (the categories, tags and custom post types lists) is now a search box ("Type to search") with the picks shown as tags with an x, using WordPress's own `FormTokenField`. Only names from the list can be added. A list of 8 or fewer (badges, layouts) stays as checkboxes. Saved values are unchanged (comma-separated slugs), so blocks already on a page keep their picks. Two terms with the same name get their slug in brackets so they can be told apart.
+- **Change** (`src/shared/display-controls.js`, rebuilt into `build/blocks/*`): a multi-choice list with more than 8 options (the categories, tags and custom post types lists) is now a search box ("Type to search") with the picks shown as tags with an x, using WordPress's own `FormTokenField`. Only names from the list can be added. (Phase 104 removed the 8-option threshold: those lists are always the search box; badges and layouts stay checkboxes.) Saved values are unchanged (comma-separated slugs), so blocks already on a page keep their picks. Two terms with the same name get their slug in brackets so they can be told apart.
 - **Also fixed:** category names showed as `Arts &amp; Culture`; the sidebar now decodes them to text.
 - **Affects:** every block that uses the shared sidebar (Listings, Featured Listing, Map, Categories, Tags, Favourites, Recently Viewed, Search Form), so all eight built files changed.
 - **Checked:** in a real WordPress Playground block editor (plugin loaded from a zip, 15 categories in the Businesses type): the sidebar shows the search box in place of the checkbox column; typing "Art" lists Art Gallery, Artist and Arts & Culture; picking Arts & Culture and Bakery stores `arts-culture,bakery` in the block; text not in the list is refused. **Not checked:** a block saved before this change reopened in the editor, the phone-sized editor, and the Divi modules (they use their own fields and were not touched).
