@@ -4935,6 +4935,15 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 103 — Shortcode Builder: Long Lists Become a Search Box With Tags (plugin 0.69.1, done, not yet installed)
+
+Asked for by the owner (2026-12-01), as a follow-on to Phase 102: "when the tags list grows it too will need that searchable multi select... change anywhere such a multi select will be needed."
+
+- **Already covered by Phase 102:** the block sidebar's Tags list uses the same control as Categories, so it turns into the search box by itself once it passes 8 tags.
+- **Shortcode Builder** (`assets/js/city-directory-shortcode-builder.js`, `includes/class-cd-shortcode-builder.php`, `assets/css/city-directory-admin.css`): a multi-choice list with more than 8 options (the categories, tags and custom post types lists) is now a search box with the picks shown as tags with an x, using Choices.js (the picker of the Add a listing page, its files now also loaded here). Short lists stay as checkboxes. The generated shortcode is the same (`categories="a,b"`). Names are decoded, so `Arts &amp; Culture` reads as text.
+- **Looked at and left alone:** the Add a listing form (it has Main and More categories as searchable pickers already and no tags field); "Show for packages" and badge lists (a handful of items); a custom field's own checkbox options (typed in by the admin); the Google Places import category list (it needs "tick all" and "tick none"); the Divi modules, whose categories, tags and custom post types settings are plain text boxes for comma-separated slugs (a proper picker there would be a custom Divi control; **not built**).
+- **Checked:** in a real WordPress Playground (plugin loaded from a zip, 15 Businesses categories): the Shortcode Builder shows the Categories search box; typing "Art" lists Artist, Art Gallery and Arts & Culture; picking Arts & Culture and Bakery gives `[cd_listings categories="arts-culture,bakery"]`; the drop-down is not cut off by the box; the short lists on the same screen stay as checkboxes. **Not checked:** the Builder's pop-up inside the block editor and the classic editor, a phone-sized admin screen, a type with a long Tags list.
+
 ## Phase 102 — Block Sidebar: Long Lists Become a Search Box With Tags (plugin 0.69.0, done, not yet installed)
 
 Asked for by the owner (2026-12-01): the Categories list in the Listings block's sidebar was a very long column of checkboxes (every category of the type), and should work like the category fields on the Add a listing page.

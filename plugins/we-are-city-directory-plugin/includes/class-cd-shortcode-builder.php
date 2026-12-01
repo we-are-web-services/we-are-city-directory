@@ -63,7 +63,10 @@ class CD_Shortcode_Builder {
 		}
 		self::$enqueued = true;
 		wp_enqueue_style( 'cd-admin', CD_PLUGIN_URL . 'assets/css/city-directory-admin.css', array(), CD_VERSION );
-		wp_enqueue_script( 'cd-shortcode-builder', CD_PLUGIN_URL . 'assets/js/city-directory-shortcode-builder.js', array(), CD_VERSION, true );
+		// The searchable picker (Choices.js) used for long lists, the same files as the Add a listing page.
+		wp_enqueue_style( 'cd-choices', CD_PLUGIN_URL . 'assets/vendor/choices/choices.min.css', array(), '11.2.4' );
+		wp_enqueue_script( 'cd-choices', CD_PLUGIN_URL . 'assets/vendor/choices/choices.min.js', array(), '11.2.4', true );
+		wp_enqueue_script( 'cd-shortcode-builder', CD_PLUGIN_URL . 'assets/js/city-directory-shortcode-builder.js', array( 'cd-choices' ), CD_VERSION, true );
 		wp_localize_script( 'cd-shortcode-builder', 'cdShortcodeBuilder', array(
 			'registry'     => self::registry(),
 			'fieldsByType' => CD_Custom_Fields::fields_by_type(),

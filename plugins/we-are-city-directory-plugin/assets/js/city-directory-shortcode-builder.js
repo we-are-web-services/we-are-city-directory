@@ -45,10 +45,68 @@
 		select.value = current;
 	}
 
+	/** Term names can arrive HTML-encoded ("Arts &amp; Culture"); show them as text. */
+	function decodeLabel( str ) {
+		var box = document.createElement( 'textarea' );
+		box.innerHTML = String( str );
+		return box.value;
+	}
+
+	// A list longer than this becomes a search box with the picks shown as tags (Choices.js, the same
+	// picker as the category fields on the Add a listing page); a short list stays as checkboxes.
+	var TOKEN_LIST_MIN = 8;
+
 	/** A checklist whose picked values live comma-separated in a hidden input (the control). */
 	function fillChecklist( box, hidden, options ) {
 		var picked = hidden.value ? hidden.value.split( ',' ) : [];
+		if ( box.cdChoices ) {
+			box.cdChoices.destroy();
+			box.cdChoices = null;
+		}
 		box.innerHTML = '';
+		// Drop picks that aren't in the new list (e.g. after changing type).
+		picked = picked.filter( function ( v ) {
+			return options.some( function ( o ) {
+				return o.value === v;
+			} );
+		} );
+		hidden.value = picked.join( ',' );
+
+		if ( options.length > TOKEN_LIST_MIN && 'function' === typeof window.Choices ) {
+			var select = el( 'select', { multiple: 'multiple' } );
+			options.forEach( function ( opt ) {
+				var o = el( 'option', { value: opt.value } );
+				if ( picked.indexOf( opt.value ) !== -1 ) {
+					o.selected = true;
+				}
+				o.appendChild( text( decodeLabel( opt.label ) ) );
+				select.appendChild( o );
+			} );
+			box.className += ' cd-sb-checklist-choices';
+			box.appendChild( select );
+			box.cdChoices = new window.Choices( select, {
+				removeItemButton: true,
+				searchEnabled: true,
+				shouldSort: false,
+				allowHTML: false,
+				itemSelectText: '',
+				placeholder: true,
+				placeholderValue: 'Type to search',
+				searchPlaceholderValue: 'Type to search',
+				noResultsText: 'No match found',
+				noChoicesText: 'Nothing more to add',
+			} );
+			select.addEventListener( 'change', function () {
+				var values = [];
+				Array.prototype.forEach.call( select.selectedOptions, function ( o ) {
+					values.push( o.value );
+				} );
+				hidden.value = values.join( ',' );
+				hidden.dispatchEvent( new Event( 'change' ) );
+			} );
+			return;
+		}
+
 		options.forEach( function ( opt ) {
 			var label = el( 'label', { class: 'cd-sb-check' } );
 			var input = el( 'input', { type: 'checkbox', value: opt.value } );
@@ -62,18 +120,12 @@
 				hidden.dispatchEvent( new Event( 'change' ) );
 			} );
 			label.appendChild( input );
-			label.appendChild( text( ' ' + opt.label ) );
+			label.appendChild( text( ' ' + decodeLabel( opt.label ) ) );
 			box.appendChild( label );
 		} );
 		if ( ! options.length ) {
 			box.appendChild( text( '—' ) );
 		}
-		// Drop picks that aren't in the new list (e.g. after changing type).
-		hidden.value = picked.filter( function ( v ) {
-			return options.some( function ( o ) {
-				return o.value === v;
-			} );
-		} ).join( ',' );
 	}
 
 	function el( tag, attrs, children ) {
