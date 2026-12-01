@@ -18,38 +18,25 @@ get_header();
 			</header><!-- .page-header -->
 
 			<div class="page-content">
-				<p><?php esc_html_e( 'It looks like nothing was found at this location. Maybe try one of the links below or a search?', 'we-are-city-directory-theme' ); ?></p>
+				<p><?php esc_html_e( 'It looks like nothing was found at this location. Try a search, or go to one of the pages below.', 'we-are-city-directory-theme' ); ?></p>
 
-					<?php
-					get_search_form();
+				<?php get_search_form(); ?>
 
-					the_widget( 'WP_Widget_Recent_Posts' );
-					?>
-
-					<div class="widget widget_categories">
-						<h2 class="widget-title"><?php esc_html_e( 'Most Used Categories', 'we-are-city-directory-theme' ); ?></h2>
-						<ul>
-							<?php
-							wp_list_categories(
-								array(
-									'orderby'    => 'count',
-									'order'      => 'DESC',
-									'show_count' => 1,
-									'title_li'   => '',
-									'number'     => 10,
-								)
-							);
-							?>
-						</ul>
-					</div><!-- .widget -->
-
-					<?php
-					/* translators: %1$s: smiley */
-					$we_are_city_directory_theme_archive_content = '<p>' . sprintf( esc_html__( 'Try looking in the monthly archives. %1$s', 'we-are-city-directory-theme' ), convert_smilies( ':)' ) ) . '</p>';
-					the_widget( 'WP_Widget_Archives', 'dropdown=1', "after_title=</h2>$we_are_city_directory_theme_archive_content" );
-
-					the_widget( 'WP_Widget_Tag_Cloud' );
-					?>
+				<?php
+				// Where to go next: the home page and every directory type that has its own listing page.
+				$we_are_city_directory_theme_links = array( home_url( '/' ) => __( 'Home', 'we-are-city-directory-theme' ) );
+				foreach ( get_post_types( array( 'public' => true, '_builtin' => false ), 'objects' ) as $we_are_city_directory_theme_type ) {
+					$we_are_city_directory_theme_url = $we_are_city_directory_theme_type->has_archive ? get_post_type_archive_link( $we_are_city_directory_theme_type->name ) : '';
+					if ( $we_are_city_directory_theme_url ) {
+						$we_are_city_directory_theme_links[ $we_are_city_directory_theme_url ] = $we_are_city_directory_theme_type->labels->name;
+					}
+				}
+				?>
+				<ul class="cd-404-links">
+					<?php foreach ( $we_are_city_directory_theme_links as $we_are_city_directory_theme_url => $we_are_city_directory_theme_label ) : ?>
+						<li><a href="<?php echo esc_url( $we_are_city_directory_theme_url ); ?>"><?php echo esc_html( $we_are_city_directory_theme_label ); ?></a></li>
+					<?php endforeach; ?>
+				</ul>
 
 			</div><!-- .page-content -->
 		</section><!-- .error-404 -->

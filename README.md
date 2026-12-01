@@ -4935,6 +4935,17 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 105 — One Button and Form Look Everywhere; 404 and Empty Search in the Site's Look (theme 1.3.7, done, not yet installed)
+
+From the owner's read of the public pages of We Are Goliad TX (2026-12-01): no fully rounded (pill) buttons anywhere; the Contact Us and Web Services forms should match the site's navy buttons; the 404 page and an empty search result should look like the rest of the site, not the WordPress default.
+
+- **No pill buttons** (`style.css`): the WordPress button block (`.wp-block-button__link`, `.wp-element-button`), which defaults to fully rounded and is used on About Us and Register, and the "View all" link are now 4px, the same as the site's other buttons. **Left alone:** the round carousel arrows and dots, the map type switches' white rounded bar, and the featured block's name tag: controls and labels, not text buttons.
+- **Ninja Forms** (Contact Us, Web Services): the Submit button is the primary color with white text and 4px corners (it was dark grey and square); the fields are white with a thin grey border and 3px corners (they were light grey and square).
+- **404 and empty search** (`404.php`, `style.css`): the default WordPress extras (Most Used Categories, Archives drop-down, recent posts, tag cloud) are gone. The page now has a short message, the styled search box, and buttons to the home page and every directory type that has a listing page. The empty search result uses the same styled search box.
+- **Pop-up border:** the bottom menu's pop-up (Menu, Listings, Add) has a 1px border in the accent red (`#bf0a30` at 85%). A grey one (white at 35%) was tried and is nearly invisible on the white pages.
+- **Checked:** the new rules injected in the browser only (not saved) on the live Contact Us, Web Services, About Us and Register pages: buttons rgb(0, 33, 71), white text, 4px; fields white, 1px #ccc, 3px. The 404 page and an empty search in a real WordPress Playground with this theme and the plugin: no default widgets, navy 4px Search button, buttons for Home, Businesses and Events. **Not checked:** the 404 page on the live site (it needs the theme installed), a phone-sized 404, the Ninja Forms error and success messages.
+- **Not in this phase:** header images on pages without one (left without on purpose), a block for a single image with the page title over it (open question to the owner), linking Terms of Service and Privacy Policy (needs live menu and setting changes, listed for the owner's go).
+
 ## Phase 104 — The Search Box Is Always Used for Categories, Tags and Custom Post Types (plugin 0.69.2, done, not yet installed)
 
 Asked for by the owner (2026-12-01): no threshold. Phases 102 and 103 switched a list to the search box only above 8 options; the owner wants it to be the standard.
