@@ -4,7 +4,7 @@ Theme URI: https://github.com/we-are-web-services/we-are-city-directory
 Author: We Are City Hubs
 Author URI:
 Description: The companion starter theme for the We Are City Directory plugin's multi-city site template. Based on Underscores (_s).
-Version: 1.3.6
+Version: 1.3.7
 Tested up to: 5.4
 Requires PHP: 5.6
 License: GNU General Public License v2 or later
@@ -1864,4 +1864,113 @@ body.cd-bottom-nav-all .cd-app-nav li.cd-open > .sub-menu li + li,
 body.cd-bottom-nav-all .cd-app-nav li.cd-open > .children li + li {
 	border-left: 0;
 	border-top: 1px solid #fff;
+}
+
+/* ------------------------------------------------------------------ *
+ * One button and form look everywhere (2026-12-01, owner's request)
+ * Buttons are the primary color with white text and 4px corners; no pill (fully rounded) buttons.
+ * Form fields are white with a thin grey border and 3px corners.
+ * ------------------------------------------------------------------ */
+.wp-block-button__link,
+.wp-element-button,
+body .cd-view-all a {
+	border-radius: 4px;
+}
+
+/* Ninja Forms (Contact Us, Web Services) */
+.nf-form-cont .nf-field-element input[type="button"],
+.nf-form-cont .nf-field-element input[type="submit"],
+.nf-form-cont .nf-field-element button {
+	background: var(--cd-primary-color, #002147);
+	color: #fff;
+	border: 0;
+	border-radius: 4px;
+	padding: 10px 26px;
+	height: auto;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.nf-form-cont .nf-field-element input[type="button"]:hover,
+.nf-form-cont .nf-field-element input[type="button"]:focus,
+.nf-form-cont .nf-field-element input[type="submit"]:hover,
+.nf-form-cont .nf-field-element input[type="submit"]:focus,
+.nf-form-cont .nf-field-element button:hover,
+.nf-form-cont .nf-field-element button:focus {
+	background: var(--cd-primary-color, #002147);
+	color: #fff;
+	filter: brightness(1.25);
+}
+
+.nf-form-cont .nf-field-element input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+.nf-form-cont .nf-field-element textarea,
+.nf-form-cont .nf-field-element select {
+	background: #fff;
+	border: 1px solid #ccc;
+	border-radius: 3px;
+	color: #333;
+}
+
+/* Search box (the 404 page, an empty search result) */
+.search-form {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	max-width: 32rem;
+	margin: 1.25rem 0;
+}
+
+.search-form label {
+	flex: 1 1 14rem;
+	margin: 0;
+}
+
+.search-form .search-field {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 10px 12px;
+	background: #fff;
+	border: 1px solid #ccc;
+	border-radius: 3px;
+	color: #333;
+}
+
+.search-form .search-submit {
+	padding: 10px 26px;
+	background: var(--cd-primary-color, #002147);
+	color: #fff;
+	border: 0;
+	border-radius: 4px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.search-form .search-submit:hover,
+.search-form .search-submit:focus {
+	filter: brightness(1.25);
+}
+
+.cd-404-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin: 1.5rem 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cd-404-links a {
+	display: inline-block;
+	padding: 10px 22px;
+	background: var(--cd-primary-color, #002147);
+	color: #fff;
+	border-radius: 4px;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.cd-404-links a:hover,
+.cd-404-links a:focus {
+	filter: brightness(1.25);
+	color: #fff;
 }
