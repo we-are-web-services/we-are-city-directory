@@ -14,6 +14,7 @@ import {
 	ToggleControl,
 	CheckboxControl,
 	BaseControl,
+	FormTokenField,
 } from '@wordpress/components';
 
 const data = ( window.cdBlocksData && window.cdBlocksData.listingDisplay ) || {
@@ -40,6 +41,17 @@ function valuesWithDefaults( fields, attributes ) {
 function effectivePostType( values, attributes ) {
 	return values.post_type || attributes.postType || data.sources.defaultPostType || '';
 }
+
+/** Term names arrive HTML-encoded ("Arts &amp; Culture"); show them as text. */
+function decodeLabel( text ) {
+	const box = document.createElement( 'textarea' );
+	box.innerHTML = String( text );
+	return box.value;
+}
+
+// A list longer than this becomes a search box with picks shown as tags, like the category
+// fields on the Add a listing page; a short list stays as checkboxes.
+const TOKEN_LIST_MIN = 8;
 
 function optionsFor( field, postType ) {
 	if ( field.options ) {
@@ -181,8 +193,43 @@ function Control( { field, value, postType, onChange } ) {
 				/>
 			);
 		case 'multicheck': {
-			const options = optionsFor( field, postType ).filter( ( o ) => o.value !== '' );
+			const options = optionsFor( field, postType )
+				.filter( ( o ) => o.value !== '' )
+				.map( ( o ) => ( { value: o.value, label: decodeLabel( o.label ) } ) );
 			const picked = String( value || '' ).split( ',' ).filter( Boolean );
+			if ( options.length > TOKEN_LIST_MIN ) {
+				// Two terms can share a name (for example "Other"); the picker needs unique names.
+				const seen = {};
+				options.forEach( ( o ) => {
+					seen[ o.label ] = ( seen[ o.label ] || 0 ) + 1;
+				} );
+				const named = options.map( ( o ) => ( {
+					value: o.value,
+					name: seen[ o.label ] > 1 ? o.label + ' (' + o.value + ')' : o.label,
+				} ) );
+				const nameFor = {};
+				const valueFor = {};
+				named.forEach( ( o ) => {
+					nameFor[ o.value ] = o.name;
+					valueFor[ o.name ] = o.value;
+				} );
+				const tokens = picked.filter( ( v ) => nameFor[ v ] ).map( ( v ) => nameFor[ v ] );
+				return (
+					<FormTokenField
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
+						label={ field.label }
+						value={ tokens }
+						suggestions={ named.map( ( o ) => o.name ) }
+						onChange={ ( next ) => onChange( next.map( ( n ) => valueFor[ typeof n === 'string' ? n : n.value ] ).filter( Boolean ).join( ',' ) ) }
+						__experimentalValidateInput={ ( input ) => !! valueFor[ input ] }
+						__experimentalExpandOnFocus
+						__experimentalShowHowTo={ false }
+						placeholder="Type to search"
+						tokenizeOnBlur
+					/>
+				);
+			}
 			return (
 				<BaseControl __nextHasNoMarginBottom label={ field.label } help={ help }>
 					{ options.length === 0 && <p className="description">—</p> }
