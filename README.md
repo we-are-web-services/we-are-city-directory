@@ -4935,7 +4935,7 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
-## Phase 102 — Block Sidebar: Long Lists Become a Search Box With Tags (plugin source only; version not bumped, not yet installed)
+## Phase 102 — Block Sidebar: Long Lists Become a Search Box With Tags (plugin 0.69.0, done, not yet installed)
 
 Asked for by the owner (2026-12-01): the Categories list in the Listings block's sidebar was a very long column of checkboxes (every category of the type), and should work like the category fields on the Add a listing page.
 
@@ -4943,7 +4943,7 @@ Asked for by the owner (2026-12-01): the Categories list in the Listings block's
 - **Also fixed:** category names showed as `Arts &amp; Culture`; the sidebar now decodes them to text.
 - **Affects:** every block that uses the shared sidebar (Listings, Featured Listing, Map, Categories, Tags, Favourites, Recently Viewed, Search Form), so all eight built files changed.
 - **Checked:** in a real WordPress Playground block editor (plugin loaded from a zip, 15 categories in the Businesses type): the sidebar shows the search box in place of the checkbox column; typing "Art" lists Art Gallery, Artist and Arts & Culture; picking Arts & Culture and Bakery stores `arts-culture,bakery` in the block; text not in the list is refused. **Not checked:** a block saved before this change reopened in the editor, the phone-sized editor, and the Divi modules (they use their own fields and were not touched).
-- **To reach a site:** bump `CD_VERSION`, sync the plugin mirror, install on the site (see the publishing steps at the top of `CLAUDE.md`).
+- **To reach a site:** version 0.69.0 (no database change, `CD_DB_VERSION` unchanged); sync the plugin mirror, then update the plugin on the site.
 
 ## Phase 101 — Phone Map Switches Clear of Google's Buttons (theme 1.3.6, done, not yet installed)
 
