@@ -97,6 +97,11 @@
 	max-height: 160px;
 	overflow-y: auto;
 }
+/* A long list is a search box with tags (Choices.js); its drop-down must not be cut off by the checklist box. */
+.cd-sb-checklist.cd-sb-checklist-choices {
+	max-height: none;
+	overflow: visible;
+}
 .cd-sb-field .description {
 	margin: 4px 0 0;
 }
