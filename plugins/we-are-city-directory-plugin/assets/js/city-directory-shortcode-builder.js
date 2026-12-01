@@ -52,12 +52,17 @@
 		return box.value;
 	}
 
-	// A list longer than this becomes a search box with the picks shown as tags (Choices.js, the same
-	// picker as the category fields on the Add a listing page); a short list stays as checkboxes.
-	var TOKEN_LIST_MIN = 8;
+	// Lists of categories, tags and custom post types are always a search box with the picks shown as
+	// tags (Choices.js, the same picker as the category fields on the Add a listing page), however
+	// short they are today. Small fixed sets (badges, layouts) stay as checkboxes.
+	var SEARCH_SOURCES = [ 'categories', 'categories_all', 'categories_typed', 'tags', 'post_types' ];
+
+	function usesSearchBox( field ) {
+		return SEARCH_SOURCES.indexOf( field.source ) !== -1;
+	}
 
 	/** A checklist whose picked values live comma-separated in a hidden input (the control). */
-	function fillChecklist( box, hidden, options ) {
+	function fillChecklist( box, hidden, options, searchBox ) {
 		var picked = hidden.value ? hidden.value.split( ',' ) : [];
 		if ( box.cdChoices ) {
 			box.cdChoices.destroy();
@@ -72,7 +77,7 @@
 		} );
 		hidden.value = picked.join( ',' );
 
-		if ( options.length > TOKEN_LIST_MIN && 'function' === typeof window.Choices ) {
+		if ( searchBox && 'function' === typeof window.Choices ) {
 			var select = el( 'select', { multiple: 'multiple' } );
 			options.forEach( function ( opt ) {
 				var o = el( 'option', { value: opt.value } );
@@ -153,7 +158,7 @@
 			control = el( 'input', { type: 'hidden', 'data-key': field.key } );
 			var box = el( 'div', { class: 'cd-sb-checklist' } );
 			control.cdChecklist = box;
-			fillChecklist( box, control, field.options || sourceOptions( field.source, '' ) );
+			fillChecklist( box, control, field.options || sourceOptions( field.source, '' ), usesSearchBox( field ) );
 			wrap.appendChild( box );
 		} else if ( 'toggle' === field.type ) {
 			control = el( 'select', { 'data-key': field.key } );
@@ -341,7 +346,7 @@
 							return;
 						}
 						if ( c.el.cdChecklist ) {
-							fillChecklist( c.el.cdChecklist, c.el, sourceOptions( c.field.source, type ) );
+							fillChecklist( c.el.cdChecklist, c.el, sourceOptions( c.field.source, type ), usesSearchBox( c.field ) );
 						} else {
 							fillSelect( c.el, sourceOptions( c.field.source, type ) );
 						}

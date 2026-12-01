@@ -49,9 +49,10 @@ function decodeLabel( text ) {
 	return box.value;
 }
 
-// A list longer than this becomes a search box with picks shown as tags, like the category
-// fields on the Add a listing page; a short list stays as checkboxes.
-const TOKEN_LIST_MIN = 8;
+// Lists of categories, tags and custom post types are always a search box with the picks shown as
+// tags, like the category fields on the Add a listing page, however short they are today. Small
+// fixed sets (badges, layouts) stay as checkboxes.
+const SEARCH_SOURCES = [ 'categories', 'categories_all', 'categories_typed', 'tags', 'post_types' ];
 
 function optionsFor( field, postType ) {
 	if ( field.options ) {
@@ -197,7 +198,7 @@ function Control( { field, value, postType, onChange } ) {
 				.filter( ( o ) => o.value !== '' )
 				.map( ( o ) => ( { value: o.value, label: decodeLabel( o.label ) } ) );
 			const picked = String( value || '' ).split( ',' ).filter( Boolean );
-			if ( options.length > TOKEN_LIST_MIN ) {
+			if ( SEARCH_SOURCES.indexOf( field.source ) !== -1 ) {
 				// Two terms can share a name (for example "Other"); the picker needs unique names.
 				const seen = {};
 				options.forEach( ( o ) => {
