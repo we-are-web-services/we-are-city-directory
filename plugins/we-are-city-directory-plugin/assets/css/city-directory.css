@@ -1637,6 +1637,8 @@ a.cd-card-action {
 	.cd-featured-image .cd-featured-img { transition: none; }
 	.cd-featured-image:hover .cd-featured-img { transform: none; }
 }
+/* The Page Header Image block's picture is not a link: no zoom on hover. */
+.cd-page-header .cd-featured-image:hover .cd-featured-img { transform: none; }
 .cd-featured-image:focus-visible {
 	outline: 3px solid var(--cd-primary-color, #185fa5);
 	outline-offset: 2px;

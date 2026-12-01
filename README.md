@@ -4935,6 +4935,16 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 106 — Page Header Image Block (plugin 0.70.0, done, not yet installed)
+
+Asked for by the owner (2026-12-01), option 2 of two offered: a block for any image they choose as a page header, with the page title over it like the About Us, FAQ and Contact Us pages, **not tied to a listing** (the Featured Listing block only ever shows a listing's own photo).
+
+- **Block "CD: Page Header Image"** (`city-directory/page-header`, `src/blocks/page-header/`): choose any image from the Media Library; the headline over it is the page's own title unless a Headline is typed; optional line of text, button (label and link, both needed) and text position (left, center, right); image shape (wide banner 21:9 by default, panorama 2:1, 16:9, 3:2, 4:3). New blocks default to full width.
+- **Same look as the Featured Listing header:** the markup and classes are that block's (`cd-featured-listing`, `cd-featured-media`, `cd-featured-overlay`...), so the dark gradient, the text slide-in and the theme's rules for a header image at the top of a page (flush under the site header, no white gap, the page's own title heading hidden) apply with no theme change. The picture is not a link, so it does not zoom on hover. The image's alt text comes from the Media Library.
+- **No image chosen:** nothing shows on the page; in the editor a "Choose an image" panel shows instead.
+- **Checked:** in a real WordPress Playground (plugin and theme loaded; an image in the Media Library): on a page the block shows the full-width 21:9 image, the page's title as the headline ("Header Test"), the line of text, the button, and the image's alt text; a block with no image shows nothing; in the block editor the preview shows the same with the page title (the page ID is passed to the preview) and the sidebar has Replace the image, Remove, Shape, Headline, Line of text, Button label, Button link and Text position. **Not checked:** on wearegoliadtx.com itself, the picker's upload flow for a brand-new image, a phone-sized view, the Divi builder (no Divi module for this block).
+- **Not added on any page yet:** the pages that have no header image today (Web Services, Terms and Conditions, Search, Log In...) are left as they are until the owner picks images.
+
 ## Phase 104 — The Search Box Is Always Used for Categories, Tags and Custom Post Types (plugin 0.69.2, done, not yet installed)
 
 Asked for by the owner (2026-12-01): no threshold. Phases 102 and 103 switched a list to the search box only above 8 options; the owner wants it to be the standard.

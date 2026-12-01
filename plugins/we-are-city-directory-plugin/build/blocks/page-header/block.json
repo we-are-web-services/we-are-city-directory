@@ -1,0 +1,53 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "city-directory/page-header",
+  "title": "CD: Page Header Image",
+  "category": "widgets",
+  "icon": "format-image",
+  "description": "Any image you choose as a page header, with the page title (or your own headline), a line of text and a button over it. It looks like the Featured Listing header, but it is not tied to a listing.",
+  "attributes": {
+    "align": {
+      "type": "string",
+      "default": "full"
+    },
+    "imageId": {
+      "type": "number",
+      "default": 0
+    },
+    "headline": {
+      "type": "string",
+      "default": ""
+    },
+    "text": {
+      "type": "string",
+      "default": ""
+    },
+    "buttonLabel": {
+      "type": "string",
+      "default": ""
+    },
+    "buttonUrl": {
+      "type": "string",
+      "default": ""
+    },
+    "textPosition": {
+      "type": "string",
+      "default": "center"
+    },
+    "imageRatio": {
+      "type": "string",
+      "default": "21-9"
+    }
+  },
+  "supports": {
+    "html": false,
+    "align": [
+      "wide",
+      "full"
+    ]
+  },
+  "textdomain": "city-directory",
+  "editorScript": "file:./index.js",
+  "render": "file:./render.php"
+}
