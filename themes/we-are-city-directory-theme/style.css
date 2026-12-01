@@ -1974,3 +1974,11 @@ body .cd-view-all a {
 	filter: brightness(1.25);
 	color: #fff;
 }
+
+/* The bottom menu's pop-up gets a thin red border (the site's accent red, 85%), so it stands out from the page behind it. */
+body.cd-bottom-nav-all .cd-app-nav li.cd-open > .sub-menu,
+body.cd-bottom-nav-all .cd-app-nav li.cd-open > .children,
+body.cd-bottom-nav-phones .cd-app-nav li.cd-open > .sub-menu,
+body.cd-bottom-nav-phones .cd-app-nav li.cd-open > .children {
+	border: 1px solid rgba(191, 10, 48, 0.85);
+}
