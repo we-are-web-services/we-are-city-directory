@@ -99,7 +99,8 @@ class CD_Assets {
 		// cd-map defines window.cdInitMap, which the Maps bundle below calls once it finishes
 		// loading — it must execute first, so it's declared as cd-google-maps's dependency
 		// rather than the other way around (loading order here is what makes the callback safe).
-		wp_enqueue_script( 'cd-map', CD_PLUGIN_URL . 'assets/js/city-directory-map.js', array( 'cd-marker-clusterer' ), CD_VERSION, true );
+		wp_enqueue_script( 'cd-pins', CD_PLUGIN_URL . 'assets/js/city-directory-pins.js', array(), CD_VERSION, true );
+		wp_enqueue_script( 'cd-map', CD_PLUGIN_URL . 'assets/js/city-directory-map.js', array( 'cd-marker-clusterer', 'cd-pins' ), CD_VERSION, true );
 		wp_localize_script( 'cd-map', 'cdSettings', self::map_settings() );
 
 		self::enqueue_google_maps_script();
@@ -166,7 +167,7 @@ class CD_Assets {
 			'defaultMarker'      => esc_url_raw( (string) CD_Admin_Settings::get( 'cd_default_marker_icon' ) ),
 			'defaultCenter'      => CD_Locations::map_center(),
 			'mapStyles'          => CD_Map_Styles::current(),
-		);
+		) + CD_Map_Pins::script_settings();
 	}
 
 	/**
@@ -181,7 +182,8 @@ class CD_Assets {
 		wp_enqueue_script( 'cd-choices', CD_PLUGIN_URL . 'assets/vendor/choices/choices.min.js', array(), '11.2.4', true );
 		wp_enqueue_style( 'cd-listing-form', CD_PLUGIN_URL . 'assets/css/city-directory-listing-form.css', array( 'cd-choices' ), CD_VERSION );
 		if ( $admin ) {
-			wp_enqueue_script( 'cd-map', CD_PLUGIN_URL . 'assets/js/city-directory-map.js', array(), CD_VERSION, true );
+			wp_enqueue_script( 'cd-pins', CD_PLUGIN_URL . 'assets/js/city-directory-pins.js', array(), CD_VERSION, true );
+			wp_enqueue_script( 'cd-map', CD_PLUGIN_URL . 'assets/js/city-directory-map.js', array( 'cd-pins' ), CD_VERSION, true );
 			wp_localize_script( 'cd-map', 'cdSettings', self::map_settings() );
 			self::enqueue_google_maps_script();
 		}

@@ -263,10 +263,16 @@ class CD_Widgets {
 		if ( $category['image'] ) {
 			return array( 'image' => $category['image'] );
 		}
+		// The icon goes along too (Phase 110): with the icon pin style the pin is drawn from the type's color,
+		// or this category's own color, and this icon.
+		$look = array();
 		if ( $category['color'] ) {
-			return array( 'color' => $category['color'] );
+			$look['color'] = $category['color'];
 		}
-		return null;
+		if ( ! empty( $category['icon'] ) ) {
+			$look['icon'] = $category['icon'];
+		}
+		return $look ? $look : null;
 	}
 
 	/* ------------------------------------------------------------------ *

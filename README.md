@@ -4935,6 +4935,17 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 110 — Map Pins by Category: Colored Pin, Black Icon (plugin 0.72.0, done, not yet installed)
+
+Asked for by the owner (2026-12-02): bring over the custom pins each category had in GeoDirectory, and make "new category, new pin with an icon" a process that is repeated whenever a category is added to any type. The pin shapes and colors are the owner's four SVG files (blue businesses `#002868`, green events `#006837`, orange non-profits `#ff6700`, red points of interest); the icon is a solid black glyph in the white circle (the style of the owner's "Icons-Map-Markers" pictures).
+
+- **Setting** (`cd_pin_style`): "classic" (default, so no site changes unless it chooses) or "icon". With "icon", every map pin is drawn as the owner's teardrop in the type's color with the category's icon.
+- **Where the icon comes from:** the category's existing Icon field (stored as `fa-solid fa-NAME`). A category with no icon of its own uses its type's default icon (Business `store`, Event `calendar-days`, Non-Profit `hand-holding-heart`, Point of Interest `landmark`), so a new category never gets a broken or missing pin. A category Image still wins over everything, and a category Color replaces the type color for that category.
+- **Where it is set:** Listings > Map Pins (`includes/class-cd-map-pins.php`, `templates/admin/map-pins.php`): the style, each type's color and default icon, and every category with its pin drawn and a count of categories with no icon of their own. Colors and default icons are stored in `cd_type_pins`.
+- **In bulk (the repeatable process):** admin-only routes `GET /city-directory/v1/pins/categories?post_type=`, `POST /city-directory/v1/pins/category-icons` (`post_type`, `items: [{slug, icon}]`; an empty icon clears it; unknown icons or categories are skipped and reported) and `GET /city-directory/v1/pins/icons?q=` (search icon names). Process notes live in the waws-hub repo, `docs/map-pins.md`.
+- **How the pin is drawn:** `assets/js/city-directory-pins.js` builds the pin as an SVG data URL in the browser; `CD_Map_Pins::svg()` draws the same pin for the admin page. The bundled Font Awesome Solid 7.3.1 SVG files (CC BY 4.0, `assets/vendor/fontawesome-solid-svg`, licence included) supply the icon shapes; only the icons in use are sent to the page (`cdSettings.pinGlyphs`).
+- **Checked:** in a real WordPress Playground: the page's settings carry the style, the four type colors and icons, and only the glyphs in use; markers carry the category's icon or color as expected; the three REST routes set two icons, skipped an unknown icon and an unknown category, and reported the right per-category result; the Map Pins screen renders with its type and category tables. Syntax checks on all PHP and JavaScript. **Not checked:** the pins on a real Google map (no Maps key in the dev environment; to be checked on wearegoliadtx.com after install), the pins on a phone, the Event, Non-Profit and Point of Interest types (no categories yet).
+
 ## Phase 109 — Sky Blue Accent Lines (theme 1.3.9, done, not yet installed)
 
 Asked for by the owner (2026-12-02): accents on the borders between sections and on the map's filter bar. Brass gold, Texas red, sky blue and sage green were tried at 4px on the live home page (browser only, nothing saved); the owner then asked to see sky blue at 1px and chose it.

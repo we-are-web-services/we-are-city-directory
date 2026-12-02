@@ -51,6 +51,10 @@
 		if (look && look.image) {
 			return { url: look.image, scaledSize: new google.maps.Size(32, 32), anchor: new google.maps.Point(16, 16) };
 		}
+		var pin = iconPin(item, look);
+		if (pin) {
+			return pin;
+		}
 		if (look && look.color) {
 			return {
 				path: 'M12 0C7.03 0 3 4.03 3 9c0 6.75 9 15 9 15s9-8.25 9-15c0-4.97-4.03-9-9-9zm0 12.5A3.5 3.5 0 1 1 12 5.5a3.5 3.5 0 0 1 0 7z',
@@ -72,7 +76,35 @@
 		if (category.image) {
 			return { image: category.image };
 		}
-		return category.color ? { color: category.color } : null;
+		var look = {};
+		if (category.color) {
+			look.color = category.color;
+		}
+		if (category.icon) {
+			look.icon = category.icon;
+		}
+		return look.color || look.icon ? look : null;
+	}
+
+	/**
+	 * Settings > Map Pins (Phase 110), with the icon pin style: the owner's teardrop in the type's color (or the
+	 * category's own color) with the category's solid icon in the white circle; a category with no icon of its own
+	 * uses its type's default icon. Returns nothing (so the older looks apply) when the style is off or a piece is missing.
+	 */
+	function iconPin(item, look) {
+		var s = window.cdSettings;
+		if (!s || s.pinStyle !== 'icon' || !window.cdPins || !s.pinTypes) {
+			return null;
+		}
+		var type = s.pinTypes[item.post_type] || null;
+		var color = (look && look.color) || (type && type.color);
+		var glyphs = s.pinGlyphs || {};
+		var name = cdPins.nameFromClass(look && look.icon);
+		var glyph = (name && glyphs[name]) || (type && glyphs[type.icon]) || null;
+		if (!color || !glyph) {
+			return null;
+		}
+		return { url: cdPins.url(color, glyph), scaledSize: new google.maps.Size(38, 56), anchor: new google.maps.Point(19, 56) };
 	}
 
 	/** The marker pop-up, built as DOM nodes so a listing's title can never inject markup. */
