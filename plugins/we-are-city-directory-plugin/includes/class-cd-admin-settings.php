@@ -489,6 +489,22 @@ class CD_Admin_Settings {
 				'placeholder' => 'en',
 				'help'        => __( "A language code such as en or es for the map's labels. Blank follows each visitor's browser.", 'city-directory' ),
 			),
+			'cd_map_style'           => array(
+				'section' => 'cd_main',
+				'label'   => __( 'Map Look', 'city-directory' ),
+				'type'    => 'select',
+				'options' => CD_Map_Styles::choices(),
+				'default' => 'default',
+				'help'    => __( "The colors of the Google map on every page. Every look except Google's default also hides Google's own business icons, so your listings' pins stand out.", 'city-directory' ),
+			),
+			'cd_map_style_custom'    => array(
+				'section'     => 'cd_main',
+				'label'       => __( 'Custom Map Style', 'city-directory' ),
+				'type'        => 'textarea',
+				'default'     => '',
+				'placeholder' => '[ { "featureType": "water", "stylers": [ { "color": "#7f9ac0" } ] } ]',
+				'help'        => __( 'Used when Map Look is Custom. Paste a style in Google\'s JSON format (for example from Google\'s Map Styling Wizard). If it is not valid, the map uses Google\'s default.', 'city-directory' ),
+			),
 			'cd_map_lazy_load'       => array(
 				'section' => 'cd_main',
 				'label'   => __( 'Load Maps When Scrolled Into View', 'city-directory' ),

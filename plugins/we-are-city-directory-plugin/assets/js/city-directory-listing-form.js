@@ -340,13 +340,18 @@
 		var hasPin = !isNaN(lat) && !isNaN(lng);
 		var center = hasPin ? { lat: lat, lng: lng } : { lat: 39.5, lng: -98.35 };
 
-		var map = new google.maps.Map(mapEl, {
+		var formMapOptions = {
 			center: center,
 			zoom: hasPin ? 16 : 4,
 			mapTypeControl: true,
 			streetViewControl: false,
 			gestureHandling: 'cooperative'
-		});
+		};
+		// Settings > Map Look (Phase 108): the same style as the site's other maps.
+		if (window.cdSettings && Array.isArray(cdSettings.mapStyles) && cdSettings.mapStyles.length) {
+			formMapOptions.styles = cdSettings.mapStyles;
+		}
+		var map = new google.maps.Map(mapEl, formMapOptions);
 		var marker = new google.maps.Marker({ map: map, position: center, draggable: true, visible: hasPin });
 		var geocoder = google.maps.Geocoder ? new google.maps.Geocoder() : null;
 

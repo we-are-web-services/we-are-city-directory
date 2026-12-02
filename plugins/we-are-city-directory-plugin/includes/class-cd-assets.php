@@ -165,6 +165,7 @@ class CD_Assets {
 			'lazyMaps'           => (bool) CD_Admin_Settings::get( 'cd_map_lazy_load' ),
 			'defaultMarker'      => esc_url_raw( (string) CD_Admin_Settings::get( 'cd_default_marker_icon' ) ),
 			'defaultCenter'      => CD_Locations::map_center(),
+			'mapStyles'          => CD_Map_Styles::current(),
 		);
 	}
 
