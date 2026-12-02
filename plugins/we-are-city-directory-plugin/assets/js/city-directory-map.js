@@ -127,12 +127,17 @@
 				? { lat: parseFloat(home.lat), lng: parseFloat(home.lng) }
 				: { lat: 39.8283, lng: -98.5795 }; // continental US fallback
 
-		var map = new google.maps.Map(mapEl, {
+		var mapOptions = {
 			center: center,
 			zoom: options.zoom || (listings.length > 1 ? 11 : listings.length === 1 ? 14 : home ? 12 : 4),
 			scrollwheel: options.scrollwheel !== false,
 			gestureHandling: options.scrollwheel === false ? 'cooperative' : 'auto',
-		});
+		};
+		// Settings > Map Look (Phase 108): Google's JSON style, when one is chosen.
+		if (window.cdSettings && Array.isArray(cdSettings.mapStyles) && cdSettings.mapStyles.length) {
+			mapOptions.styles = cdSettings.mapStyles;
+		}
+		var map = new google.maps.Map(mapEl, mapOptions);
 
 		var infoWindow = new google.maps.InfoWindow();
 		var entries = listings.map(function (item) {

@@ -4935,6 +4935,16 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 108 — Map Look: a Choice of Google Map Styles (plugin 0.71.0, done, not yet installed)
+
+Asked for by the owner (2026-12-02): can the Google map have a custom design? Four options were rendered on the live site's map and the owner chose option 2, Navy. Built as a setting so any city site can pick a look.
+
+- **Setting** (Listings > Settings > "Map Look", `cd_map_style`): Google's default (the default, so no site changes unless it chooses), Light and Quiet, Navy (the site's colors), Midnight (dark), Heritage Paper (warm), or Custom, with a "Custom Map Style" box (`cd_map_style_custom`) for a style pasted in Google's JSON format (for example from Google's Map Styling Wizard). A Custom style that is not valid JSON falls back to Google's default.
+- **How it works** (`includes/class-cd-map-styles.php`, `class-cd-assets.php`, `city-directory-map.js`, `city-directory-listing-form.js`): the maps use classic pins and no Map ID, so Google's standard `styles` option applies. The chosen style list goes to the page as `cdSettings.mapStyles`; the site maps and the pin-picker map in the listing form use it. The clustering, filters, Satellite button and pins are unchanged.
+- **All looks except Google's default hide Google's own business icons** (the orange restaurant and shop icons), so the directory's pins are the only ones; Google's labels for streets, parks and places stay.
+- **Not changed:** Google's own newer way of styling (a Map ID with styles made in the Google Cloud console) is not used and would need setup in the owner's Google account and a switch to newer pins.
+- **Checked:** the four looks rendered on the live wearegoliadtx.com map in the browser (nothing saved) and compared; in a real WordPress Playground: the setting shows its six choices and the Custom box, saves, and the page's `cdSettings.mapStyles` has 13 rules for Navy and none for Google's default. Syntax checks on the PHP and JavaScript. **Not checked:** the new setting driving the real Google map (the dev environment has no Maps key; to be checked on wearegoliadtx.com after install), the listing form's pin-picker map, a Custom style pasted from the Styling Wizard.
+
 ## Phase 107 — No Red Border on the Bottom Menu Pop-up (theme 1.3.8, done, not yet installed)
 
 Asked for by the owner (2026-12-01), a few hours after Phase 105 added it: remove the red border around the bottom menu's pop-up (Menu, Listings, Add). The pop-up is back to no border; the rule is gone from `style.css`. Nothing else in 1.3.7 changes.
