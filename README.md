@@ -4935,6 +4935,14 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 109 — Sky Blue Accent Lines (theme 1.3.9, done, not yet installed)
+
+Asked for by the owner (2026-12-02): accents on the borders between sections and on the map's filter bar. Brass gold, Texas red, sky blue and sage green were tried at 4px on the live home page (browser only, nothing saved); the owner then asked to see sky blue at 1px and chose it.
+
+- **`style.css`:** one variable, `--cd-line-accent: #4a90c8`. A 1px line along the top of each front page band (`.cd-band`), a 1px line along the bottom of the map band (`.cd-band-map`), and a 1px border on the map's white rounded filter bar (`.cd-map-filters`, so it follows the curve).
+- **Checked:** the same rules injected in the browser (not saved) on the live home page: the lines show between the sections and on the filter bar; the red pins, the other map buttons and the bottom menu are unchanged. **Not checked:** on a phone, on the About Us, FAQ and Contact Us pages (they have no bands), or after install.
+- **Not added (offered, not chosen):** a short bar under the section headings, the active bottom-menu tab line, a line on the listing cards, link hover color.
+
 ## Phase 108 — Map Look: a Choice of Google Map Styles (plugin 0.71.0, done, not yet installed)
 
 Asked for by the owner (2026-12-02): can the Google map have a custom design? Four options were rendered on the live site's map and the owner chose option 2, Navy. Built as a setting so any city site can pick a look.
