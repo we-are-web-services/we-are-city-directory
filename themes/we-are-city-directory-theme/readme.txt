@@ -42,9 +42,11 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.3.8 =
+* The thin red border on the bottom menu's pop-up (added in 1.3.7) is removed.
+
 = 1.3.7 =
 * One button look everywhere: no fully rounded (pill) buttons; the Contact Us and Web Services forms use the same primary-color buttons and white fields as the rest of the site; the 404 page and an empty search result use the site's own look (search box, buttons, links to the home page and each directory) instead of the WordPress default.
-* The bottom menu's pop-up has a thin red border.
 
 = 1.3.6 =
 * On a phone the map's type switches no longer cover Google's street view and camera buttons.
