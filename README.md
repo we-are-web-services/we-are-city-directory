@@ -4935,6 +4935,15 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 111 — Map Pins: Icon Browser and Inline Editing (plugin 0.73.0, done, not yet installed)
+
+Asked for by the owner (2026-12-02), so the icon library can be reviewed at any time and categories' icons changed without opening each category.
+
+- **Icon browser** (Listings > Map Pins): a search box over all 2,001 bundled Font Awesome Solid icons, drawn from their own SVG files (no webfont needed), showing the first 120 matches and narrowing as you type. Search matches the icon name and Font Awesome's own search words (for example "tooth", "cake"). It stays in view while you scroll the category tables.
+- **Inline editing:** every category row has an icon box with a live pin preview. Click a box, then click an icon in the browser (or type a name); changed rows turn yellow; Save (at the end of any table) stores the changes. An emptied box goes back to the type's default icon; a name that is not one of the bundled icons is left as it was and a notice says how many.
+- **Code:** `CD_Map_Pins::set_category_icon()` (shared with the bulk REST route), `all_icon_names()`, `assets/js/city-directory-map-pins-admin.js`; the Save handler also takes `cat_icon[post_type][term_id]`.
+- **Checked:** in a real WordPress Playground: the browser lists 120 of 2,001; "tooth" finds `tooth` and `teeth-open`; clicking a category box then an icon fills it, marks the row changed and redraws the pin; Save stored scissors for Barber Shop and left a made-up name unsaved with the warning; no script errors. **Not checked:** the browser on the live site with its 227 categories, a phone-sized admin screen, searching words that only Font Awesome's list knows when its list fails to load (the names alone still work).
+
 ## Phase 110 — Map Pins by Category: Colored Pin, Black Icon (plugin 0.72.0, done, not yet installed)
 
 Asked for by the owner (2026-12-02): bring over the custom pins each category had in GeoDirectory, and make "new category, new pin with an icon" a process that is repeated whenever a category is added to any type. The pin shapes and colors are the owner's four SVG files (blue businesses `#002868`, green events `#006837`, orange non-profits `#ff6700`, red points of interest); the icon is a solid black glyph in the white circle (the style of the owner's "Icons-Map-Markers" pictures).

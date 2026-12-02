@@ -113,6 +113,34 @@ class CD_Map_Pins {
 		return $out;
 	}
 
+	/**
+	 * Give a category an icon (a Font Awesome Solid name), or clear it with a blank name. Returns false
+	 * for a name that is not one of the bundled icons. Callers flush the glyph cache afterwards.
+	 */
+	public static function set_category_icon( $term_id, $icon ) {
+		$icon = trim( (string) $icon );
+		if ( '' === $icon ) {
+			delete_term_meta( $term_id, CD_Category_Meta::ICON );
+			return true;
+		}
+		$name = self::valid_name( $icon );
+		if ( ! $name || ! self::glyph( $name ) ) {
+			return false;
+		}
+		update_term_meta( $term_id, CD_Category_Meta::ICON, 'fa-solid fa-' . $name );
+		return true;
+	}
+
+	/** Every bundled icon name, sorted (the icon browser lists these). */
+	public static function all_icon_names() {
+		$names = array();
+		foreach ( (array) glob( self::dir() . '*.svg' ) as $file ) {
+			$names[] = basename( $file, '.svg' );
+		}
+		sort( $names );
+		return $names;
+	}
+
 	/** Icon names containing $q (blank: none), for finding an icon to use. */
 	public static function search_icons( $q, $limit = 60 ) {
 		$q = strtolower( trim( (string) $q ) );
@@ -306,15 +334,11 @@ class CD_Map_Pins {
 				$skipped[] = array( 'slug' => $slug, 'reason' => 'no such category' );
 				continue;
 			}
-			$name = self::valid_name( (string) ( $item['icon'] ?? '' ) );
-			if ( '' === trim( (string) ( $item['icon'] ?? '' ) ) ) {
-				delete_term_meta( $term->term_id, CD_Category_Meta::ICON );
-				$updated++;
-			} elseif ( $name && self::glyph( $name ) ) {
-				update_term_meta( $term->term_id, CD_Category_Meta::ICON, 'fa-solid fa-' . $name );
+			$icon = (string) ( $item['icon'] ?? '' );
+			if ( self::set_category_icon( $term->term_id, $icon ) ) {
 				$updated++;
 			} else {
-				$skipped[] = array( 'slug' => $slug, 'reason' => 'no such icon: ' . (string) ( $item['icon'] ?? '' ) );
+				$skipped[] = array( 'slug' => $slug, 'reason' => 'no such icon: ' . $icon );
 			}
 		}
 		self::flush_cache();
@@ -349,10 +373,27 @@ class CD_Map_Pins {
 				'icon'  => self::valid_name( (string) wp_unslash( $_POST['pin_icon'][ $key ] ?? '' ) ),
 			);
 		}
+		$bad = 0;
+		foreach ( (array) ( $_POST['cat_icon'] ?? array() ) as $post_type => $rows ) {
+			if ( ! CD_Directory_Types::is_registered( sanitize_key( $post_type ) ) || ! is_array( $rows ) ) {
+				continue;
+			}
+			foreach ( $rows as $term_id => $icon ) {
+				$term_id = (int) $term_id;
+				$icon    = (string) wp_unslash( $icon );
+				$now     = self::name_from_class( CD_Category_Meta::icon( $term_id ) );
+				if ( self::valid_name( $icon ) === $now ) { // unchanged (both blank counts too)
+					continue;
+				}
+				if ( ! self::set_category_icon( $term_id, $icon ) ) {
+					$bad++;
+				}
+			}
+		}
 		update_option( self::OPTION, $saved );
 		update_option( self::STYLE, 'icon' === ( $_POST['pin_style'] ?? '' ) ? 'icon' : 'classic' );
 		self::flush_cache();
-		wp_safe_redirect( add_query_arg( array( 'page' => self::MENU_SLUG, 'saved' => 1 ), admin_url( 'admin.php' ) ) );
+		wp_safe_redirect( add_query_arg( array( 'page' => self::MENU_SLUG, 'saved' => 1, 'bad_icons' => $bad ), admin_url( 'admin.php' ) ) );
 		exit;
 	}
 
@@ -360,6 +401,17 @@ class CD_Map_Pins {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Not authorized.', 'city-directory' ), '', array( 'response' => 403 ) );
 		}
+		wp_enqueue_script( 'cd-pins', CD_PLUGIN_URL . 'assets/js/city-directory-pins.js', array(), CD_VERSION, true );
+		wp_enqueue_script( 'cd-map-pins-admin', CD_PLUGIN_URL . 'assets/js/city-directory-map-pins-admin.js', array( 'cd-pins' ), CD_VERSION, true );
+		wp_localize_script(
+			'cd-map-pins-admin',
+			'cdMapPinsAdmin',
+			array(
+				'icons'    => self::all_icon_names(),
+				'svgBase'  => CD_PLUGIN_URL . 'assets/vendor/fontawesome-solid-svg/',
+				'termsUrl' => CD_PLUGIN_URL . 'assets/vendor/font-awesome/icons.json?ver=' . CD_Icons::FA_VERSION,
+			)
+		);
 		include CD_PLUGIN_DIR . 'templates/admin/map-pins.php';
 	}
 }
