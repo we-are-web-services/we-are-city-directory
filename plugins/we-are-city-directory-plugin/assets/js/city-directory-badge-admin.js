@@ -28,7 +28,7 @@ jQuery( function ( $ ) {
 			text = nameField.val();
 		}
 		var raw = val( 'icon' ).trim();
-		var icon = /^dashicons-[a-z0-9-]+$/.test( raw ) || /^fa-(solid|regular|brands) fa-[a-z0-9-]+$/.test( raw ) ? raw : '';
+		var icon = /^dashicons-[a-z0-9-]+$/.test( raw ) || /^fa-(solid|regular|brands) fa-[a-z0-9-]+$/.test( raw ) || /^fi:[a-z0-9-]+\/[a-z0-9-]+$/.test( raw ) ? raw : '';
 		var show = val( 'show' );
 		var pos = val( 'card_position' );
 		var classes = [ 'cd-badge', 'cd-badge-' + val( 'shape' ), 'cd-badge-size-' + val( 'size' ), 'cd-badge-pos-' + pos ];
@@ -41,7 +41,12 @@ jQuery( function ( $ ) {
 		// Dashicons or Font Awesome (Phase 55): the slot holds whichever the chosen icon is.
 		var $slot = $badge.find( '.cd-badge-icon-slot' ).empty();
 		if ( icon ) {
-			$slot.append( /^dashicons-/.test( icon ) ? $( '<span class="dashicons"></span>' ).addClass( icon ) : $( '<i class="cd-fa"></i>' ).addClass( icon ) );
+			if ( /^fi:/.test( icon ) ) {
+				var flatUrl = ( ( window.cdIconPicker && window.cdIconPicker.flatBase ) || '' ) + icon.slice( 3 ) + '.svg';
+				$slot.append( $( '<span class="cd-flat"></span>' ).css( { '-webkit-mask-image': 'url(' + flatUrl + ')', 'mask-image': 'url(' + flatUrl + ')' } ) );
+			} else {
+				$slot.append( /^dashicons-/.test( icon ) ? $( '<span class="dashicons"></span>' ).addClass( icon ) : $( '<i class="cd-fa"></i>' ).addClass( icon ) );
+			}
 		}
 		$slot.toggle( !! icon && show !== 'text' );
 		$badge.find( '.cd-badge-text' ).text( text ).toggle( show !== 'icon' || ! icon );

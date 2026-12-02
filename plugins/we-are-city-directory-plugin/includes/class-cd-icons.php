@@ -9,6 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * is stored as a class string and drawn through html():
  *   "dashicons-store"          → <span class="dashicons dashicons-store">
  *   "fa-solid fa-mug-hot"      → <i class="fa-solid fa-mug-hot">  (also fa-regular, fa-brands)
+ *   "fi:pack/icon"           → one of the owner's Flaticon icons (CD_Flaticon, Phase 112), drawn as a one-color mask
  * A directory type's own icon stays Dashicons-only: WordPress's admin menu can't show anything else.
  *
  * Font Awesome is registered under the handle "cd-font-awesome", the same handle the companion
@@ -43,6 +44,10 @@ class CD_Icons {
 		return (bool) preg_match( self::DASHICON_RE, (string) $icon );
 	}
 
+	public static function is_flaticon( $icon ) {
+		return (bool) preg_match( CD_Flaticon::ICON_RE, (string) $icon );
+	}
+
 	public static function is_fa( $icon ) {
 		return (bool) preg_match( self::FA_RE, (string) $icon );
 	}
@@ -50,7 +55,7 @@ class CD_Icons {
 	/** The icon if it's a valid Dashicon or Font Awesome class string, otherwise ''. */
 	public static function sanitize( $icon ) {
 		$icon = trim( preg_replace( '/\s+/', ' ', (string) $icon ) );
-		return self::is_dashicon( $icon ) || self::is_fa( $icon ) ? $icon : '';
+		return self::is_dashicon( $icon ) || self::is_fa( $icon ) || self::is_flaticon( $icon ) ? $icon : '';
 	}
 
 	/** The icon's markup (decorative, hidden from screen readers), or '' for an invalid one. */
@@ -59,6 +64,13 @@ class CD_Icons {
 		$extra = $extra_class ? ' ' . $extra_class : '';
 		if ( self::is_dashicon( $icon ) ) {
 			return '<span class="dashicons ' . esc_attr( $icon . $extra ) . '" aria-hidden="true"></span>';
+		}
+		if ( self::is_flaticon( $icon ) ) {
+			if ( ! CD_Flaticon::exists( $icon ) ) {
+				return '';
+			}
+			$url = esc_url( CD_Flaticon::url_for( $icon ) );
+			return '<span class="cd-flat' . esc_attr( $extra ) . '" style="-webkit-mask-image:url(' . $url . ');mask-image:url(' . $url . ')" aria-hidden="true"></span>';
 		}
 		if ( self::is_fa( $icon ) ) {
 			wp_enqueue_style( self::FA_HANDLE ); // In case the page-level check below missed it.
@@ -118,12 +130,16 @@ class CD_Icons {
 			array(
 				'dashicons' => CD_Directory_Types::dashicon_names(),
 				'faUrl'     => CD_PLUGIN_URL . 'assets/vendor/font-awesome/icons.json?ver=' . self::FA_VERSION,
+				'flatUrl'   => CD_Flaticon::has_icons() ? CD_Flaticon::index_url() : '',
+				'flatBase'  => CD_Flaticon::url(),
 				'i18n'      => array(
 					'all'        => __( 'All', 'city-directory' ),
 					'dashicons'  => __( 'WordPress', 'city-directory' ),
 					'solid'      => __( 'Solid', 'city-directory' ),
 					'regular'    => __( 'Outline', 'city-directory' ),
 					'brands'     => __( 'Brands', 'city-directory' ),
+					'flaticon'   => __( 'Flaticon', 'city-directory' ),
+					'allPacks'   => __( 'All packs', 'city-directory' ),
 					'more'       => __( 'Showing the first %d. Search to find more.', 'city-directory' ),
 					'none'       => __( 'No icons match that search.', 'city-directory' ),
 					'loading'    => __( 'Loading icons…', 'city-directory' ),

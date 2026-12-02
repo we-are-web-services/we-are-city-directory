@@ -329,6 +329,18 @@
 .cd-icon-preview .cd-fa {
 	font-size: 26px;
 }
+.cd-icon-preview .cd-flat {
+	width: 26px;
+	height: 26px;
+}
+.cd-icon-option .cd-flat {
+	width: 20px;
+	height: 20px;
+}
+.cd-icon-pack {
+	max-width: 100%;
+	margin: 0 0 8px;
+}
 .cd-icon-sets {
 	display: flex;
 	flex-wrap: wrap;
@@ -517,4 +529,19 @@
 .cd-field-more summary {
 	cursor: pointer;
 	font-weight: 600;
+}
+
+/* Flaticon icons (Phase 112): a one-color mask, so the icon takes the text color. */
+.cd-flat {
+	display: inline-block;
+	width: 1em;
+	height: 1em;
+	vertical-align: -0.125em;
+	background-color: currentColor;
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+	-webkit-mask-position: center;
+	mask-position: center;
+	-webkit-mask-size: contain;
+	mask-size: contain;
 }
