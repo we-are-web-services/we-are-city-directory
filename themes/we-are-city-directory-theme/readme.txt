@@ -42,6 +42,9 @@ is the We Are City Directory plugin in this same repo.
 
 == Changelog ==
 
+= 1.3.9 =
+* Sky blue accent lines: a 1px line between the front page's sections and a 1px border on the map's filter bar.
+
 = 1.3.8 =
 * The thin red border on the bottom menu's pop-up (added in 1.3.7) is removed.
 
