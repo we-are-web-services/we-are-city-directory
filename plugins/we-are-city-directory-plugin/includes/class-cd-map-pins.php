@@ -77,26 +77,38 @@ class CD_Map_Pins {
 		return CD_PLUGIN_DIR . 'assets/vendor/fontawesome-solid-svg/';
 	}
 
-	/** A Font Awesome icon name (letters, digits, hyphens), or '' when it is not one. */
+	/** A Font Awesome icon name (letters, digits, hyphens) or a Flaticon one ("fi:pack/icon"), or '' when it is neither. */
 	public static function valid_name( $name ) {
 		$name = strtolower( trim( (string) $name ) );
+		if ( 0 === strpos( $name, 'fi:' ) ) {
+			return preg_match( CD_Flaticon::ICON_RE, $name ) ? $name : '';
+		}
 		return preg_match( '/^[a-z0-9]+(-[a-z0-9]+)*$/', $name ) ? $name : '';
 	}
 
 	/** The icon name from a stored class such as "fa-solid fa-mug-hot", or '' for a Dashicon or anything else. */
 	public static function name_from_class( $class ) {
+		if ( 0 === strpos( trim( (string) $class ), 'fi:' ) ) {
+			return self::valid_name( $class ); // A Flaticon icon is its own name.
+		}
 		if ( preg_match( '/\bfa-(?:solid|regular|brands)\s+fa-([a-z0-9-]+)/', (string) $class, $m ) ) {
 			return self::valid_name( $m[1] );
 		}
 		return '';
 	}
 
-	/** @return array{0:int,1:int,2:string}|null width, height and path of a solid icon. */
+	/**
+	 * @return array|null width, height and drawing of an icon: a Font Awesome path, or for a Flaticon icon its clean shapes
+	 *                    (markup starting with "<") followed by the viewBox's left and top.
+	 */
 	public static function glyph( $name ) {
 		static $cache = array();
 		$name = self::valid_name( $name );
 		if ( '' === $name ) {
 			return null;
+		}
+		if ( 0 === strpos( $name, 'fi:' ) ) {
+			return CD_Flaticon::glyph( $name );
 		}
 		if ( array_key_exists( $name, $cache ) ) {
 			return $cache[ $name ];
@@ -127,7 +139,7 @@ class CD_Map_Pins {
 		if ( ! $name || ! self::glyph( $name ) ) {
 			return false;
 		}
-		update_term_meta( $term_id, CD_Category_Meta::ICON, 'fa-solid fa-' . $name );
+		update_term_meta( $term_id, CD_Category_Meta::ICON, 0 === strpos( $name, 'fi:' ) ? $name : 'fa-solid fa-' . $name );
 		return true;
 	}
 
@@ -223,16 +235,20 @@ class CD_Map_Pins {
 
 	public static function svg( $color, array $glyph ) {
 		list( $w, $h, $d ) = $glyph;
-		$box = 19.5;
-		$k   = $box / max( $w, $h );
-		$tx  = 25 - $w * $k / 2;
-		$ty  = 24.85 - $h * $k / 2;
-		$c   = esc_attr( $color );
+		$box   = 19.5;
+		$k     = $box / max( $w, $h );
+		$tx    = 25 - $w * $k / 2;
+		$ty    = 24.85 - $h * $k / 2;
+		$c     = esc_attr( $color );
+		$shape = '<path fill="#000" transform="translate(' . round( $tx, 2 ) . ' ' . round( $ty, 2 ) . ') scale(' . round( $k, 5 ) . ')" d="' . esc_attr( $d ) . '"/>';
+		if ( 0 === strpos( $d, '<' ) ) { // A Flaticon icon: its clean shapes, moved so the viewBox's corner is the origin.
+			$shape = '<g fill="#000" transform="translate(' . round( $tx, 2 ) . ' ' . round( $ty, 2 ) . ') scale(' . round( $k, 5 ) . ') translate(' . round( -(float) ( $glyph[3] ?? 0 ), 4 ) . ' ' . round( -(float) ( $glyph[4] ?? 0 ), 4 ) . ')">' . $d . '</g>';
+		}
 		return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 73" width="38" height="56">'
 			. '<path fill="' . $c . '" fill-opacity="0.74" d="M9.83,24.82A15.12,15.12,0,0,1,25,9.75V0A24.92,24.92,0,0,0,0,24.83c0,.32,0,.68.05,1.07A21.27,21.27,0,0,0,2.88,35L25,73V39.88A15.11,15.11,0,0,1,9.83,24.82Z"/>'
 			. '<path fill="' . $c . '" d="M25,0V9.75h0a15.07,15.07,0,1,1,0,30.13h0V73L47.12,35A21.27,21.27,0,0,0,50,25.9c0-.39,0-.75,0-1.07A24.92,24.92,0,0,0,25,0Z"/>'
 			. '<circle fill="#fff" cx="25" cy="24.85" r="15.49"/>'
-			. '<path fill="#000" transform="translate(' . round( $tx, 2 ) . ' ' . round( $ty, 2 ) . ') scale(' . round( $k, 5 ) . ')" d="' . esc_attr( $d ) . '"/></svg>';
+			. $shape . '</svg>';
 	}
 
 	/** What a category's pin uses: the category color else the type's; the category icon else the type's. */
@@ -410,6 +426,8 @@ class CD_Map_Pins {
 				'icons'    => self::all_icon_names(),
 				'svgBase'  => CD_PLUGIN_URL . 'assets/vendor/fontawesome-solid-svg/',
 				'termsUrl' => CD_PLUGIN_URL . 'assets/vendor/font-awesome/icons.json?ver=' . CD_Icons::FA_VERSION,
+				'flatUrl'  => CD_Flaticon::has_icons() ? CD_Flaticon::index_url() : '',
+				'flatBase' => CD_Flaticon::url(),
 			)
 		);
 		include CD_PLUGIN_DIR . 'templates/admin/map-pins.php';

@@ -2,7 +2,7 @@
 /**
  * Icon picker (Phase 55): a live preview of whatever is in the icon text field, plus a
  * searchable grid of Dashicons and Font Awesome Free, with set filters (All, WordPress, Solid,
- * Outline, Brands). The grid is built the first time a picker opens, from lists CD_Icons supplies
+ * Outline, Brands, and Flaticon once packs are uploaded, Phase 112, with a pack filter). The grid is built the first time a picker opens, from lists CD_Icons supplies
  * (Dashicons inline, Font Awesome's ~2,000 icons fetched once as JSON and shared by every picker
  * on the page), so a screen with many pickers stays quick.
  *
@@ -15,14 +15,45 @@
 
 	var DASH = /^dashicons-[a-z0-9-]+$/;
 	var FA = /^fa-(solid|regular|brands) fa-[a-z0-9-]+$/;
+	var FI = /^fi:[a-z0-9-]+\/[a-z0-9-]+$/;
 	var LIMIT = 300;
 	var data = window.cdIconPicker || { dashicons: [], faUrl: '', i18n: {} };
 	var t = function (key, fallback) {
 		return (data.i18n && data.i18n[key]) || fallback;
 	};
 	var faPromise = null;
+	var flatPromise = null;
+	var packList = [];
 
 	/** Every icon as { cls, name, terms, set }, loading Font Awesome's list on first use. */
+	function loadFlat() {
+		if (!data.flatUrl || !window.fetch) {
+			return Promise.resolve({ icons: [], packs: [] });
+		}
+		if (!flatPromise) {
+			flatPromise = fetch(data.flatUrl, { credentials: 'same-origin' })
+				.then(function (r) {
+					return r.ok ? r.json() : { icons: [], packs: [] };
+				})
+				.then(function (idx) {
+					var titles = {};
+					(idx.packs || []).forEach(function (p) {
+						titles[p.id] = p.title;
+					});
+					return {
+						packs: idx.packs || [],
+						icons: (idx.icons || []).map(function (row) {
+							return { cls: 'fi:' + row[0] + '/' + row[1], name: row[2], terms: (titles[row[0]] || '').toLowerCase(), set: 'flaticon', pack: row[0] };
+						})
+					};
+				})
+				.catch(function () {
+					return { icons: [], packs: [] };
+				});
+		}
+		return flatPromise;
+	}
+
 	function loadIcons(withFa) {
 		var dash = (data.dashicons || []).map(function (cls) {
 			return { cls: cls, name: cls.slice(10).replace(/-/g, ' '), terms: '', set: 'dashicons' };
@@ -30,6 +61,7 @@
 		if (!withFa || !data.faUrl || !window.fetch) {
 			return Promise.resolve(dash);
 		}
+		var flat = loadFlat();
 		if (!faPromise) {
 			faPromise = fetch(data.faUrl, { credentials: 'same-origin' })
 				.then(function (r) {
@@ -52,8 +84,9 @@
 					return [];
 				});
 		}
-		return faPromise.then(function (fa) {
-			return fa.concat(dash);
+		return Promise.all([faPromise, flat]).then(function (both) {
+			packList = both[1].packs;
+			return both[0].concat(dash, both[1].icons);
 		});
 	}
 
@@ -63,6 +96,12 @@
 		if (DASH.test(cls)) {
 			el = document.createElement('span');
 			el.className = 'dashicons ' + cls;
+		} else if (FI.test(cls)) {
+			el = document.createElement('span');
+			el.className = 'cd-flat';
+			var u = 'url(' + (data.flatBase || '') + cls.slice(3) + '.svg)';
+			el.style.webkitMaskImage = u;
+			el.style.maskImage = u;
 		} else {
 			el = document.createElement('i');
 			el.className = 'cd-fa ' + cls;
@@ -87,9 +126,11 @@
 		}
 		var icons = null;
 		var activeSet = 'all';
+		var activePack = '';
+		var packSelect = null;
 
 		function valid(value) {
-			return DASH.test(value) || (!onlyDash && FA.test(value));
+			return DASH.test(value) || (!onlyDash && (FA.test(value) || FI.test(value)));
 		}
 
 		function setPreview(value) {
@@ -114,6 +155,9 @@
 				if (activeSet !== 'all' && icon.set !== activeSet) {
 					return false;
 				}
+				if (activeSet === 'flaticon' && activePack && icon.pack !== activePack) {
+					return false;
+				}
 				var hay = icon.name + ' ' + icon.terms;
 				return terms.every(function (term) {
 					return hay.indexOf(term) !== -1;
@@ -133,7 +177,7 @@
 				b.setAttribute('role', 'option');
 				b.setAttribute('aria-selected', icon.cls === current ? 'true' : 'false');
 				b.setAttribute('data-icon', icon.cls);
-				b.title = icon.name + (icon.set === 'dashicons' ? '' : ' (' + t(icon.set, icon.set) + ')');
+				b.title = icon.name + (icon.set === 'dashicons' ? '' : ' (' + (icon.set === 'flaticon' ? icon.terms : t(icon.set, icon.set)) + ')');
 				b.setAttribute('aria-label', b.title);
 				b.appendChild(iconEl(icon.cls));
 				frag.appendChild(b);
@@ -150,7 +194,11 @@
 			if (!setsWrap || onlyDash) {
 				return;
 			}
-			[['all', t('all', 'All')], ['dashicons', t('dashicons', 'WordPress')], ['solid', t('solid', 'Solid')], ['regular', t('regular', 'Outline')], ['brands', t('brands', 'Brands')]].forEach(function (set) {
+			var sets = [['all', t('all', 'All')], ['dashicons', t('dashicons', 'WordPress')], ['solid', t('solid', 'Solid')], ['regular', t('regular', 'Outline')], ['brands', t('brands', 'Brands')]];
+			if (data.flatUrl) {
+				sets.push(['flaticon', t('flaticon', 'Flaticon')]);
+			}
+			sets.forEach(function (set) {
 				var b = document.createElement('button');
 				b.type = 'button';
 				b.className = 'button button-small cd-icon-set' + (set[0] === activeSet ? ' is-active' : '');
@@ -165,6 +213,7 @@
 					return;
 				}
 				activeSet = b.getAttribute('data-set');
+				showPacks();
 				Array.prototype.forEach.call(setsWrap.children, function (x) {
 					var on = x === b;
 					x.classList.toggle('is-active', on);
@@ -172,6 +221,37 @@
 				});
 				render();
 			});
+		}
+
+		// The pack filter, shown only on the Flaticon set (packs are known once the icons have loaded).
+		function showPacks() {
+			if (!setsWrap || activeSet !== 'flaticon' || !packList.length) {
+				if (packSelect) {
+					packSelect.hidden = true;
+				}
+				activePack = '';
+				return;
+			}
+			if (!packSelect) {
+				packSelect = document.createElement('select');
+				packSelect.className = 'cd-icon-pack';
+				var all = document.createElement('option');
+				all.value = '';
+				all.textContent = t('allPacks', 'All packs');
+				packSelect.appendChild(all);
+				packList.forEach(function (p) {
+					var o = document.createElement('option');
+					o.value = p.id;
+					o.textContent = p.title + ' (' + p.count + ')';
+					packSelect.appendChild(o);
+				});
+				packSelect.addEventListener('change', function () {
+					activePack = packSelect.value;
+					render();
+				});
+				setsWrap.parentNode.insertBefore(packSelect, setsWrap.nextSibling);
+			}
+			packSelect.hidden = false;
 		}
 
 		function openPanel(open) {

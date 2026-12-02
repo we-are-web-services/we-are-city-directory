@@ -2009,3 +2009,18 @@ a.cd-card-action {
 @media (max-width: 600px) {
 	.cd-featured-pos-over .cd-featured-title { right: 10px; bottom: 10px; max-width: calc(100% - 20px); font-size: 0.9rem; }
 }
+
+/* Flaticon icons (Phase 112): a one-color mask, so the icon takes the text color. */
+.cd-flat {
+	display: inline-block;
+	width: 1em;
+	height: 1em;
+	vertical-align: -0.125em;
+	background-color: currentColor;
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+	-webkit-mask-position: center;
+	mask-position: center;
+	-webkit-mask-size: contain;
+	mask-size: contain;
+}

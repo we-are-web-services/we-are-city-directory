@@ -75,6 +75,13 @@ $cd_style = CD_Map_Pins::style();
 		</style>
 		<div class="cd-pin-browser">
 			<strong><?php esc_html_e( 'Icon browser', 'city-directory' ); ?></strong>
+			<?php if ( CD_Flaticon::has_icons() ) : ?>
+				<select id="cd-pin-browser-source">
+					<option value="fa"><?php esc_html_e( 'Font Awesome', 'city-directory' ); ?></option>
+					<option value="flaticon"><?php esc_html_e( 'Flaticon', 'city-directory' ); ?></option>
+				</select>
+				<select id="cd-pin-browser-pack" hidden><option value=""><?php esc_html_e( 'All packs', 'city-directory' ); ?></option></select>
+			<?php endif; ?>
 			<input type="search" id="cd-pin-browser-search" class="regular-text" placeholder="<?php esc_attr_e( 'Search icons: cake, tooth, truck…', 'city-directory' ); ?>" />
 			<span id="cd-pin-browser-note" class="description"></span>
 			<div id="cd-pin-browser-grid" class="cd-pin-browser-grid"></div>
@@ -103,7 +110,7 @@ $cd_style = CD_Map_Pins::style();
 				?>
 			</h2>
 			<table class="widefat striped" style="max-width:760px">
-				<thead><tr><th style="width:60px"><?php esc_html_e( 'Pin', 'city-directory' ); ?></th><th><?php esc_html_e( 'Category', 'city-directory' ); ?></th><th><?php esc_html_e( 'Icon (Font Awesome name)', 'city-directory' ); ?></th><th><?php esc_html_e( 'Listings', 'city-directory' ); ?></th></tr></thead>
+				<thead><tr><th style="width:60px"><?php esc_html_e( 'Pin', 'city-directory' ); ?></th><th><?php esc_html_e( 'Category', 'city-directory' ); ?></th><th><?php esc_html_e( 'Icon (name)', 'city-directory' ); ?></th><th><?php esc_html_e( 'Listings', 'city-directory' ); ?></th></tr></thead>
 				<tbody>
 				<?php
 				foreach ( $cd_terms as $cd_term ) :
@@ -130,4 +137,57 @@ $cd_style = CD_Map_Pins::style();
 			<?php submit_button( __( 'Save', 'city-directory' ) ); ?>
 		<?php endforeach; ?>
 	</form>
+
+	<?php // Flaticon packs (Phase 112): kept on the site, never in the plugin's files. ?>
+	<hr />
+	<h2 id="cd-flaticon"><?php esc_html_e( 'Flaticon icons', 'city-directory' ); ?></h2>
+	<?php if ( isset( $_GET['fi_added'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification ?>
+		<div class="notice notice-success is-dismissible"><p><?php
+		/* translators: 1: icons added, 2: icons skipped */
+		echo esc_html( sprintf( __( '%1$d icons added. %2$d were skipped (icons that need colors or outlines to look right, or files that are not plain SVGs).', 'city-directory' ), (int) $_GET['fi_added'], (int) ( $_GET['fi_skipped'] ?? 0 ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		?></p></div>
+	<?php endif; ?>
+	<?php if ( isset( $_GET['fi_deleted'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification ?>
+		<div class="notice notice-success is-dismissible"><p><?php
+		/* translators: %d: icons removed */
+		echo esc_html( sprintf( __( 'Pack removed (%d icons). Categories that used its icons use their type\'s default icon again.', 'city-directory' ), (int) $_GET['fi_deleted'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		?></p></div>
+	<?php endif; ?>
+	<p class="description" style="max-width:760px">
+		<?php esc_html_e( 'Upload Flaticon packs here and they appear as a "Flaticon" set (with a pack filter) in every category\'s icon picker, for every type. Drop in the zip files exactly as Flaticon gives them (only each zip\'s svg folder is used), or loose .svg files. The files are stored on this site only. Leading numbers are removed from the names (030-trailer becomes trailer), and icons are rebuilt as clean, one-color shapes, so one that needs colors or outlines to look right is skipped. Only upload packs your Flaticon license covers for this use.', 'city-directory' ); ?>
+	</p>
+	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data">
+		<input type="hidden" name="action" value="cd_flaticon_import" />
+		<?php wp_nonce_field( 'cd_flaticon_import' ); ?>
+		<p>
+			<input type="file" name="cd_icons[]" accept=".zip,.svg" multiple />
+		</p>
+		<p>
+			<label for="cd_pack"><?php esc_html_e( 'Pack name (only for loose .svg files)', 'city-directory' ); ?></label>
+			<input type="text" id="cd_pack" name="cd_pack" class="regular-text" placeholder="my-flaticons" />
+		</p>
+		<?php submit_button( __( 'Upload icons', 'city-directory' ), 'secondary', 'submit', false ); ?>
+	</form>
+	<?php $cd_packs = CD_Flaticon::packs(); ?>
+	<?php if ( $cd_packs ) : ?>
+		<table class="widefat striped" style="max-width:760px;margin-top:16px">
+			<thead><tr><th><?php esc_html_e( 'Pack', 'city-directory' ); ?></th><th><?php esc_html_e( 'Icons', 'city-directory' ); ?></th><th></th></tr></thead>
+			<tbody>
+			<?php foreach ( $cd_packs as $cd_pack ) : ?>
+				<tr>
+					<td><?php echo esc_html( $cd_pack['title'] ); ?> <span class="description">(<?php echo esc_html( $cd_pack['id'] ); ?>)</span></td>
+					<td><?php echo (int) $cd_pack['count']; ?></td>
+					<td>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( __( 'Remove this pack? Categories using its icons go back to their type\'s default icon.', 'city-directory' ) ); ?>');">
+							<input type="hidden" name="action" value="cd_flaticon_delete" />
+							<input type="hidden" name="cd_pack" value="<?php echo esc_attr( $cd_pack['id'] ); ?>" />
+							<?php wp_nonce_field( 'cd_flaticon_delete' ); ?>
+							<button type="submit" class="button-link-delete"><?php esc_html_e( 'Remove', 'city-directory' ); ?></button>
+						</form>
+					</td>
+				</tr>
+			<?php endforeach; ?>
+			</tbody>
+		</table>
+	<?php endif; ?>
 </div>
