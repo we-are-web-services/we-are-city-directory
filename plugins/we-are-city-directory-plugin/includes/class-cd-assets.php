@@ -137,7 +137,7 @@ class CD_Assets {
 		// (CD_Contact). Only loaded when reCAPTCHA is actually configured, matching this
 		// plugin's no-op-until-configured convention for Maps/Stripe/Facebook above.
 		$needs_recaptcha = self::has_shortcode( 'cd_submit_listing' ) || self::has_shortcode( 'cd_login' )
-			|| ( ( CD_Contact::enabled() || CD_Reports::enabled() ) && is_singular( wp_list_pluck( CD_Directory_Types::all( true ), 'post_type' ) ) );
+			|| is_singular( wp_list_pluck( CD_Directory_Types::all( true ), 'post_type' ) ); // listing pages: contact, report and claim forms
 		if ( CD_Recaptcha::is_configured() && $needs_recaptcha ) {
 			wp_enqueue_script(
 				'cd-recaptcha-api',

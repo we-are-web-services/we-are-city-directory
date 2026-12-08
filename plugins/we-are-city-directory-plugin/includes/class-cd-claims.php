@@ -283,11 +283,30 @@ class CD_Claims {
 			wp_die( esc_html( sprintf( __( 'This %s is no longer available to claim.', 'city-directory' ), CD_Directory_Types::singular_name( $listing_id, true ) ) ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
 
+		// Bot checks (Phase 75): the trap field and timing token, then reCAPTCHA when the site has
+		// keys, then a per-visitor hourly limit. A bot that filled the trap is told it worked.
+		$guard = CD_Form_Guard::check();
+		if ( is_wp_error( $guard ) ) {
+			if ( 'cd_guard_trap' === $guard->get_error_code() ) {
+				wp_safe_redirect( add_query_arg( 'cd_claim_submitted', '1', get_permalink( $listing_id ) ) );
+				exit;
+			}
+			wp_die( esc_html( $guard->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
+		}
+		$recaptcha = CD_Recaptcha::verify_request( 'claim' );
+		if ( is_wp_error( $recaptcha ) ) {
+			wp_die( esc_html( $recaptcha->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
+		}
+		if ( CD_Form_Guard::over_limit() ) {
+			wp_die( esc_html( CD_Form_Guard::limit_message() ), '', array( 'response' => 429, 'back_link' => true ) );
+		}
+
 		if ( ! is_user_logged_in() ) {
 			$user_id = self::register_claimant_account();
 			if ( is_wp_error( $user_id ) ) {
 				wp_die( esc_html( $user_id->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
 			}
+			CD_Form_Guard::record();
 			wp_set_current_user( $user_id );
 			wp_set_auth_cookie( $user_id );
 		}
