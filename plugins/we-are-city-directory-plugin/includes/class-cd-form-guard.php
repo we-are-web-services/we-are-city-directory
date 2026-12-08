@@ -5,7 +5,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Bot protection for the forms that create accounts and claims (the claim form and the
- * registration form), which work without any reCAPTCHA keys. Added Phase 75 after
+ * registration form) and, since 0.75.1, the contact and report forms, which work without any
+ * reCAPTCHA keys. Added Phase 75 after
  * wearegoliadtx.com was hit by about 40 fake accounts and 26 fake claims in four days.
  *
  * Two checks, both server side (a bot that posts straight to the form never runs our JS):
