@@ -290,14 +290,10 @@ class CD_Claims {
 			wp_die( esc_html( sprintf( __( 'This %s is no longer available to claim.', 'city-directory' ), CD_Directory_Types::singular_name( $listing_id, true ) ) ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
 
-		// Bot checks (Phase 75): the trap field and timing token, then reCAPTCHA when the site has
-		// keys, then a per-visitor hourly limit. A bot that filled the trap is told it worked.
+		// Bot checks (Phase 113): the timing token, then reCAPTCHA when the site has keys, then a
+		// per-visitor hourly limit.
 		$guard = CD_Form_Guard::check();
 		if ( is_wp_error( $guard ) ) {
-			if ( 'cd_guard_trap' === $guard->get_error_code() ) {
-				wp_safe_redirect( add_query_arg( 'cd_claim_submitted', '1', get_permalink( $listing_id ) ) );
-				exit;
-			}
 			wp_die( esc_html( $guard->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
 		$recaptcha = CD_Recaptcha::verify_request( 'claim' );

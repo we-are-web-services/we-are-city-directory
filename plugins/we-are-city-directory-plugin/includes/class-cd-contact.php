@@ -15,8 +15,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * listing with claiming turned off *is* the admin's own, so its messages go to the admin.
  *
  * Plain wp_mail() with a Reply-To of the visitor, so the owner just hits Reply; the site's mail
- * plugin (Postmark) delivers it. Guarded by the site's reCAPTCHA (when configured), a honeypot
- * field, and a per-IP hourly limit.
+ * plugin (Postmark) delivers it. Guarded by the site's reCAPTCHA (when configured)
+ * and a per-IP hourly limit.
  */
 class CD_Contact {
 
@@ -80,13 +80,6 @@ class CD_Contact {
 			wp_die( esc_html( sprintf( __( 'This %s can\'t be contacted through the site.', 'city-directory' ), $post ? CD_Directory_Types::singular_name( $post, true ) : strtolower( __( 'Listing', 'city-directory' ) ) ) ), '', array( 'response' => 404, 'back_link' => true ) );
 		}
 		$back = get_permalink( $post );
-
-		// Honeypot: a field hidden from people, so only a bot fills it in. Pretend it worked so the
-		// bot learns nothing, but send nothing.
-		if ( '' !== trim( (string) ( $_POST['cd_contact_website'] ?? '' ) ) ) {
-			wp_safe_redirect( add_query_arg( 'cd_contact_sent', '1', $back ) . '#cd-contact' );
-			exit;
-		}
 
 		$recaptcha = CD_Recaptcha::verify_request( 'contact' );
 		if ( is_wp_error( $recaptcha ) ) {

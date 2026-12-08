@@ -327,6 +327,11 @@ class CD_Assets {
 		if ( has_shortcode( $post->post_content, $tag ) ) {
 			return true;
 		}
+		// A page built with the Submit Listing block (as on wearegoliadtx.com) has no shortcode in its
+		// content, so it never got this form's scripts or reCAPTCHA (found 2026-12-08, Phase 115).
+		if ( 'cd_submit_listing' === $tag && has_block( 'city-directory/submit-listing', $post ) ) {
+			return true;
+		}
 		$divi_tag = self::DIVI_TAG_MAP[ $tag ] ?? null;
 		return $divi_tag && has_shortcode( $post->post_content, $divi_tag );
 	}

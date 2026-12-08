@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Reports screen for the admin with resolve/dismiss/delete, and an email to the admin for each
  * new report. A cheap way to let visitors keep listings accurate.
  *
- * Same protections as the contact form (CD_Contact): nonce, honeypot, reCAPTCHA when configured,
+ * Same protections as the contact form (CD_Contact): nonce, reCAPTCHA when configured,
  * and a per-visitor hourly limit. One open report per reporter per listing.
  */
 class CD_Reports {
@@ -79,11 +79,6 @@ class CD_Reports {
 		}
 		$back = get_permalink( $post );
 
-		// Honeypot: pretend it worked so a bot learns nothing.
-		if ( '' !== trim( (string) ( $_POST['cd_report_website'] ?? '' ) ) ) {
-			wp_safe_redirect( add_query_arg( 'cd_reported', '1', $back ) . '#cd-report' );
-			exit;
-		}
 		$recaptcha = CD_Recaptcha::verify_request( 'report' );
 		if ( is_wp_error( $recaptcha ) ) {
 			wp_die( esc_html( $recaptcha->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );

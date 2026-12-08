@@ -811,7 +811,7 @@ class CD_Admin_Settings {
 			<p class="description">%s</p>',
 			checked( 1, (int) get_option( 'cd_contact_enabled', 1 ), false ),
 			esc_html__( 'Show a "Contact" form on claimed listings', 'city-directory' ),
-			esc_html__( 'Visitors can message the business from its listing page; it\'s emailed to the listing owner\'s account email, which is never shown on the page. Not shown on listings that are still claimable (they show the Claim box instead). Protected by reCAPTCHA when configured, a hidden spam trap, and a limit of 5 messages per visitor per hour.', 'city-directory' )
+			esc_html__( 'Visitors can message the business from its listing page; it\'s emailed to the listing owner\'s account email, which is never shown on the page. Not shown on listings that are still claimable (they show the Claim box instead). Protected by reCAPTCHA when configured, and a limit of 5 messages per visitor per hour.', 'city-directory' )
 		);
 	}
 

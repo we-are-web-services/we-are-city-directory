@@ -37,11 +37,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<input type="email" id="cd_report_email" name="cd_report_email" required autocomplete="email" />
 				<?php endif; ?>
 
-				<div class="cd-contact-hp" aria-hidden="true">
-					<label for="cd_report_website"><?php esc_html_e( 'Leave this empty', 'city-directory' ); ?></label>
-					<input type="text" id="cd_report_website" name="cd_report_website" tabindex="-1" autocomplete="off" />
-				</div>
-
 				<?php echo CD_Recaptcha::form_markup( 'report' ); // phpcs:ignore -- already escaped internally. ?>
 
 				<button type="submit"><?php esc_html_e( 'Send Report', 'city-directory' ); ?></button>
