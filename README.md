@@ -4937,6 +4937,10 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 115 — Scripts and reCAPTCHA Load on Pages Built With the Submit Listing Block (plugin 0.74.3, done)
+
+Found 2026-12-08 right after reCAPTCHA keys were saved on wearegoliadtx.com: the Add Listing, Add Event Listing, Add Non-Profit and Add Post pages hold the block `city-directory/submit-listing`, not the `[cd_submit_listing]` shortcode. `CD_Assets::has_shortcode()` only looked for the shortcode (and its Divi module), so those pages never loaded the reCAPTCHA script (the registration form's token stayed empty and would have been refused) or the submission form's own scripts. `has_shortcode( 'cd_submit_listing' )` now also returns true when the post holds the block. Other tags are unchanged. **Checked:** `php -l`; the live pages' markup and content read. **Not checked:** a real registration on the fixed pages.
+
 ## Phase 114 — Deleting a User Also Deletes Their Claims (plugin 0.74.2, done)
 
 Needed for the bot cleanup on wearegoliadtx.com (2026-12-08): the Claims list has no delete button, so deleting the fake accounts would have left their claim rows behind. `CD_Claims::delete_claims_of_user()` now runs on WordPress's `delete_user` and removes that user's rows from the claims table. Nothing else changes. **Checked:** `php -l` only; not run in a real WordPress before use.
