@@ -21,7 +21,7 @@ class CD_Geocoding {
 
 		$api_key = self::api_key();
 		if ( '' === $api_key ) {
-			return new WP_Error( 'cd_geocode_no_key', __( 'Google Maps API key is not configured (Settings → City Directory).', 'city-directory' ) );
+			return new WP_Error( 'cd_geocode_no_key', __( 'Google Maps API key is not configured (Settings → We Are City Hub).', 'city-directory' ) );
 		}
 
 		$url = add_query_arg(

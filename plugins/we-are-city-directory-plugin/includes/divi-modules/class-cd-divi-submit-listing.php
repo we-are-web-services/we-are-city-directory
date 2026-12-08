@@ -15,7 +15,7 @@ class CD_Divi_Submit_Listing extends ET_Builder_Module {
 	public $vb_support = 'on';
 
 	public function init() {
-		$this->name = esc_html__( 'City Directory: Submit Listing', 'city-directory' );
+		$this->name = esc_html__( 'We Are City Hub: Submit Listing', 'city-directory' );
 	}
 
 	public function get_fields() {

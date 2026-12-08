@@ -136,7 +136,7 @@ class CD_Reviews {
 		$post_type = get_post_type( $commentdata['comment_post_ID'] );
 		if ( ! self::reviews_on( $post_type ) ) {
 			wp_die(
-				esc_html__( 'Reviews are currently disabled for this directory.', 'city-directory' ),
+				esc_html__( 'Reviews are currently disabled for this hub.', 'city-directory' ),
 				esc_html__( 'Review Error', 'city-directory' ),
 				array( 'back_link' => true, 'response' => 403 )
 			);

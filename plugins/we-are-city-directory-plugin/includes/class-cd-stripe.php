@@ -43,7 +43,7 @@ class CD_Stripe {
 	 */
 	public static function request( $method, $path, array $params = array(), $idempotency_key = '' ) {
 		if ( ! self::is_configured() ) {
-			return new WP_Error( 'cd_stripe_not_configured', __( 'Stripe is not configured (Settings → City Directory).', 'city-directory' ) );
+			return new WP_Error( 'cd_stripe_not_configured', __( 'Stripe is not configured (Settings → We Are City Hub).', 'city-directory' ) );
 		}
 
 		$args = array(

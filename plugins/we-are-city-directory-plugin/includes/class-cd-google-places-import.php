@@ -174,7 +174,7 @@ class CD_Google_Places_Import {
 			return new WP_Error( 'cd_invalid_type', __( 'Unknown custom post type.', 'city-directory' ), array( 'status' => 400 ) );
 		}
 		if ( '' === CD_Geocoding::api_key() ) {
-			return new WP_Error( 'cd_no_api_key', __( 'Add a Google Maps API key in Settings → City Directory first (needs Places API (New) enabled).', 'city-directory' ), array( 'status' => 400 ) );
+			return new WP_Error( 'cd_no_api_key', __( 'Add a Google Maps API key in Settings → We Are City Hub first (needs Places API (New) enabled).', 'city-directory' ), array( 'status' => 400 ) );
 		}
 
 		@set_time_limit( 300 ); // phpcs:ignore -- long-running: several sequential Google API calls to build one preview batch.

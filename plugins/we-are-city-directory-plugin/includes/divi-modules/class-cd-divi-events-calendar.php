@@ -13,7 +13,7 @@ class CD_Divi_Events_Calendar extends ET_Builder_Module {
 	public $vb_support = 'on';
 
 	public function init() {
-		$this->name = esc_html__( 'City Directory: Events Calendar', 'city-directory' );
+		$this->name = esc_html__( 'We Are City Hub: Events Calendar', 'city-directory' );
 	}
 
 	public function get_fields() {

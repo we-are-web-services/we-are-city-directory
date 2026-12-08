@@ -293,7 +293,7 @@ class CD_Site_Setup {
 	 */
 	public static function apply( array $data, array $sections ) {
 		if ( self::FORMAT !== ( $data['format'] ?? '' ) ) {
-			return new WP_Error( 'cd_setup_format', __( "That file isn't a City Directory settings export.", 'city-directory' ) );
+			return new WP_Error( 'cd_setup_format', __( "That file isn't a We Are City Hub settings export.", 'city-directory' ) );
 		}
 		$result = array( 'settings' => 0, 'badges' => 0, 'terms' => 0, 'skipped_types' => array() );
 

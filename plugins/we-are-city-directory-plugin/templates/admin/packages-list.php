@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	<?php if ( ! CD_Stripe::is_configured() ) : ?>
 		<div class="notice notice-warning">
-			<p><?php esc_html_e( 'No Stripe secret key configured yet — you can still create the free package, but paid packages need a Stripe key first (Settings → City Directory).', 'city-directory' ); ?></p>
+			<p><?php esc_html_e( 'No Stripe secret key configured yet — you can still create the free package, but paid packages need a Stripe key first (Settings → We Are City Hub).', 'city-directory' ); ?></p>
 		</div>
 	<?php endif; ?>
 

@@ -13,7 +13,7 @@ class CD_Divi_Login extends ET_Builder_Module {
 	public $vb_support = 'on';
 
 	public function init() {
-		$this->name = esc_html__( 'City Directory: Login Form', 'city-directory' );
+		$this->name = esc_html__( 'We Are City Hub: Login Form', 'city-directory' );
 	}
 
 	public function get_fields() {

@@ -203,7 +203,7 @@ class CD_Notifications {
 		$title = self::listing_title( $post );
 		$body  = sprintf(
 			/* translators: 1: listing title, 2: free package name */
-			__( 'The paid plan for "%1$s" has ended, so it is now on the free %2$s plan. It stays listed in the directory; paid extras such as badges and featured placement are no longer shown.', 'city-directory' ),
+			__( 'The paid plan for "%1$s" has ended, so it is now on the free %2$s plan. It stays listed in the hub; paid extras such as badges and featured placement are no longer shown.', 'city-directory' ),
 			$title,
 			$free_package['name']
 		) . "\n\n" . sprintf(
@@ -299,7 +299,7 @@ class CD_Notifications {
 					/* translators: 1: type name, 2: listing title */
 					sprintf( __( '%1$s now live: %2$s', 'city-directory' ), CD_Directory_Types::singular_name( $post ), self::listing_title( $post ) ),
 					/* translators: %s: type name, lowercase */
-					sprintf( __( 'A %s was just published on your directory (no review was required).', 'city-directory' ), CD_Directory_Types::singular_name( $post, true ) ) . "\n\n" . implode( "\n", $lines )
+					sprintf( __( 'A %s was just published on your hub (no review was required).', 'city-directory' ), CD_Directory_Types::singular_name( $post, true ) ) . "\n\n" . implode( "\n", $lines )
 						. "\n\n" . __( 'View it:', 'city-directory' ) . "\n" . get_permalink( $post )
 						. "\n\n" . __( 'Edit it:', 'city-directory' ) . "\n" . self::edit_listing_url( $post->ID ),
 			'listing_live', self::listing_tags( $post, array( 'details' => implode( "\n", $lines ) ) )
@@ -319,7 +319,7 @@ class CD_Notifications {
 				/* translators: 1: type name, lowercase, 2: listing title */
 				sprintf( __( 'Your %1$s is live: %2$s', 'city-directory' ), CD_Directory_Types::singular_name( $post, true ), self::listing_title( $post ) ),
 				/* translators: 1: type name, lowercase, 2: listing title */
-				sprintf( __( 'Good news — your %1$s "%2$s" has been approved and is now live on the directory.', 'city-directory' ), CD_Directory_Types::singular_name( $post, true ), self::listing_title( $post ) )
+				sprintf( __( 'Good news — your %1$s "%2$s" has been approved and is now live on the hub.', 'city-directory' ), CD_Directory_Types::singular_name( $post, true ), self::listing_title( $post ) )
 					. "\n\n" . __( 'View it:', 'city-directory' ) . "\n" . get_permalink( $post ),
 			'listing_approved', self::listing_tags( $post )
 		);

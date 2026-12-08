@@ -14,7 +14,7 @@ class CD_Divi_Categories extends ET_Builder_Module {
 	public $vb_support = 'on';
 
 	public function init() {
-		$this->name = esc_html__( 'City Directory: Categories', 'city-directory' );
+		$this->name = esc_html__( 'We Are City Hub: Categories', 'city-directory' );
 	}
 
 	public function get_fields() {

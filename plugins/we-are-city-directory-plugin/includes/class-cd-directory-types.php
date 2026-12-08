@@ -370,8 +370,8 @@ class CD_Directory_Types {
 
 	public static function add_menu() {
 		add_menu_page(
-			__( 'City Directory', 'city-directory' ),
-			__( 'City Directory', 'city-directory' ),
+			__( 'We Are City Hub', 'city-directory' ),
+			__( 'We Are City Hub', 'city-directory' ),
 			'manage_options',
 			self::MENU_SLUG,
 			array( __CLASS__, 'render_list_page' ),

@@ -1,10 +1,10 @@
 /*!
-Theme Name: We Are City Directory Theme
+Theme Name: We Are City Hub Theme
 Theme URI: https://github.com/we-are-web-services/we-are-city-directory
-Author: We Are City Hubs
+Author: We Are Web Services
 Author URI:
-Description: The companion starter theme for the We Are City Directory plugin's multi-city site template. Based on Underscores (_s).
-Version: 1.3.9
+Description: The companion starter theme for the We Are City Hub plugin's multi-city site template. Based on Underscores (_s).
+Version: 1.3.10
 Tested up to: 5.4
 Requires PHP: 5.6
 License: GNU General Public License v2 or later
@@ -533,7 +533,7 @@ table {
 /* Links
 --------------------------------------------- */
 a {
-	/* --cd-primary-color is set by Customizer > City Directory Branding (inc/branding.php) —
+	/* --cd-primary-color is set by Customizer > We Are City Hub Branding (inc/branding.php) —
 	   a city that never sets one keeps this exact stock Underscores blue unchanged. Only the
 	   base link color is tied to it, not :hover below — that stays a plain theme default
 	   rather than trying to derive a whole hover/visited palette from one brand color. */
@@ -975,7 +975,7 @@ textarea {
    City Directory Theme — bottom, app-style navigation (inc/bottom-nav.php)
    The primary menu (#site-navigation, .cd-app-nav) becomes a tab bar fixed to the bottom of the
    screen: on every screen size (body.cd-bottom-nav-all, the default) or on phones only
-   (body.cd-bottom-nav-phones, how theme 1.0.x behaved). Customizer → City Directory Branding →
+   (body.cd-bottom-nav-phones, how theme 1.0.x behaved). Customizer → We Are City Hub Branding →
    Bottom Menu. The page always keeps the bar's real height free at the bottom, so nothing is
    hidden behind it, including anchor jumps and keyboard focus (scroll-padding). An item with
    sub-items opens them in a pop-up above the bar, centered on the screen.
@@ -1369,7 +1369,7 @@ body.cd-bottom-nav-all .cd-app-nav li.cd-open > .sub-menu a .cd-nav-label::after
 }
 
 
-/* Header on a color band (Customizer > City Directory Branding > Header; inc/branding.php).
+/* Header on a color band (Customizer > We Are City Hub Branding > Header; inc/branding.php).
    The band is the Primary / Brand Color; the logo is centered. With a logo set, the site name and
    tagline stay for screen readers only, since a city logo usually already says them. */
 body.cd-header-band .site-header {

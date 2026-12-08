@@ -1,6 +1,6 @@
 <?php
 /**
- * City Directory Branding — a Customizer > "City Directory Branding" section with one setting,
+ * We Are City Hub Branding — a Customizer > "We Are City Hub Branding" section with one setting,
  * a Primary/Brand Color, output as the CSS custom property --cd-primary-color that this theme's
  * own style.css (link color) and the companion City Directory plugin's city-directory.css
  * (buttons, active states, borders) both read via var(--cd-primary-color, <their own historical
@@ -29,7 +29,7 @@ function we_are_city_directory_theme_branding_customize_register( $wp_customize 
 	$wp_customize->add_section(
 		'we_are_city_directory_theme_branding',
 		array(
-			'title'    => __( 'City Directory Branding', 'we-are-city-directory-theme' ),
+			'title'    => __( 'We Are City Hub Branding', 'we-are-city-directory-theme' ),
 			'priority' => 30,
 		)
 	);
@@ -53,7 +53,7 @@ function we_are_city_directory_theme_branding_customize_register( $wp_customize 
 			'cd_primary_color',
 			array(
 				'label'       => __( 'Primary / Brand Color', 'we-are-city-directory-theme' ),
-				'description' => __( "Recolors this site's links plus the City Directory plugin's buttons and highlights together. Leave unset to keep the current default colors.", 'we-are-city-directory-theme' ),
+				'description' => __( "Recolors this site's links plus the We Are City Hub plugin's buttons and highlights together. Leave unset to keep the current default colors.", 'we-are-city-directory-theme' ),
 				'section'     => 'we_are_city_directory_theme_branding',
 			)
 		)

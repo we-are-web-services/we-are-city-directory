@@ -14,7 +14,7 @@ class CD_Divi_Search_Form extends ET_Builder_Module {
 	public $vb_support = 'on';
 
 	public function init() {
-		$this->name = esc_html__( 'City Directory: Search Form', 'city-directory' );
+		$this->name = esc_html__( 'We Are City Hub: Search Form', 'city-directory' );
 	}
 
 	public function get_fields() {

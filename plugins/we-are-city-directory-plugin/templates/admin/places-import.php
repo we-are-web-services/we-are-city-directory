@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				printf(
 					/* translators: %s: link to Settings page */
 					wp_kses_post( __( 'Add a Google Maps API key in %s first — it needs Places API (New) and Geocoding API enabled.', 'city-directory' ) ),
-					'<a href="' . esc_url( admin_url( 'admin.php?page=' . CD_Admin_Settings::PAGE_SLUG ) ) . '">' . esc_html__( 'Settings → City Directory', 'city-directory' ) . '</a>'
+					'<a href="' . esc_url( admin_url( 'admin.php?page=' . CD_Admin_Settings::PAGE_SLUG ) ) . '">' . esc_html__( 'Settings → We Are City Hub', 'city-directory' ) . '</a>'
 				);
 				?>
 			</p>

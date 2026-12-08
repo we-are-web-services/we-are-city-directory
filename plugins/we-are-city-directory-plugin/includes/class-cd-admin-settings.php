@@ -122,7 +122,7 @@ class CD_Admin_Settings {
 	public static function add_menu() {
 		add_submenu_page(
 			CD_Directory_Types::MENU_SLUG,
-			__( 'City Directory Settings', 'city-directory' ),
+			__( 'We Are City Hub Settings', 'city-directory' ),
 			__( 'Settings', 'city-directory' ),
 			'manage_options',
 			self::PAGE_SLUG,
@@ -461,7 +461,7 @@ class CD_Admin_Settings {
 	public static function section_location() {
 		printf(
 			'<p class="description">%s</p>',
-			esc_html__( 'Every listing submission must have an address in one of these cities — a single-city directory, per the product scope. Leave Primary City/State blank to accept any address (e.g. during initial setup).', 'city-directory' )
+			esc_html__( 'Every listing submission must have an address in one of these cities — a single-city hub, per the product scope. Leave Primary City/State blank to accept any address (e.g. during initial setup).', 'city-directory' )
 		);
 	}
 
@@ -655,7 +655,7 @@ class CD_Admin_Settings {
 			esc_attr__( 'Search for a city to add…', 'city-directory' ),
 			esc_attr__( "Berclair, TX\nFannin, TX", 'city-directory' ),
 			esc_textarea( get_option( 'cd_additional_cities', '' ) ),
-			esc_html__( 'One "City, State" per line — small outlying towns considered part of this directory\'s community. Not neighborhoods within the primary city; those aren\'t supported. With a Google Maps API key configured, search for a city above instead of typing lines by hand.', 'city-directory' )
+			esc_html__( 'One "City, State" per line — small outlying towns considered part of this hub\'s community. Not neighborhoods within the primary city; those aren\'t supported. With a Google Maps API key configured, search for a city above instead of typing lines by hand.', 'city-directory' )
 		);
 	}
 
@@ -864,7 +864,7 @@ class CD_Admin_Settings {
 			'<input type="text" class="cd-color-picker" name="cd_primary_color" value="%s" />
 			<p class="description">%s</p>',
 			esc_attr( CD_Assets::primary_color() ),
-			esc_html__( 'Recolors the directory\'s buttons, active tabs and highlights, with any theme. With the We Are City Directory theme it also recolors the site\'s links, and it\'s the same setting as that theme\'s Customizer → City Directory Branding color, so changing it in either place changes both. Clear it to go back to the default blue.', 'city-directory' )
+			esc_html__( 'Recolors the hub\'s buttons, active tabs and highlights, with any theme. With the We Are City Hub theme it also recolors the site\'s links, and it\'s the same setting as that theme\'s Customizer → We Are City Hub Branding color, so changing it in either place changes both. Clear it to go back to the default blue.', 'city-directory' )
 		);
 	}
 
@@ -1067,7 +1067,7 @@ class CD_Admin_Settings {
 		$cleared = self::clear_saved_logins();
 		?>
 		<div class="wrap">
-			<h1><?php esc_html_e( 'City Directory Settings', 'city-directory' ); ?></h1>
+			<h1><?php esc_html_e( 'We Are City Hub Settings', 'city-directory' ); ?></h1>
 			<?php
 			// This page isn't under WordPress's own Settings menu, which is the only place core
 			// prints settings errors/"Settings saved" on its own.
