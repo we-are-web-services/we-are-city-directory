@@ -30,6 +30,7 @@ class CD_Claims {
 		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ) );
 		add_action( 'admin_post_cd_approve_claim', array( __CLASS__, 'handle_approve' ) );
 		add_action( 'admin_post_cd_reject_claim', array( __CLASS__, 'handle_reject' ) );
+		add_action( 'admin_post_cd_claims_bulk_delete', array( __CLASS__, 'handle_bulk_delete' ) );
 		add_action( 'template_redirect', array( __CLASS__, 'handle_front_end_requests' ) );
 		// The "can be claimed" checkbox is a row in the admin "{Type} Information" box
 		// (templates/listing-form-fields.php calls render_claimable_metabox()); saved here.
@@ -382,6 +383,36 @@ class CD_Claims {
 		}
 
 		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE_SLUG . '&approved=1' ) );
+		exit;
+	}
+
+	/**
+	 * Bulk delete from the Claims screen (0.75.1): the ticked claims, or every claim that was not
+	 * approved ("Delete All Unapproved Claims": awaiting confirmation, awaiting review, rejected).
+	 * Approved claims stay unless ticked by hand, so the record of who got a listing is not wiped
+	 * by the one-click button. Deleting a claim record does not change who owns a listing.
+	 */
+	public static function handle_bulk_delete() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Not authorized.', 'city-directory' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'cd_claims_bulk_delete' );
+		global $wpdb;
+		$table = self::table_name();
+
+		if ( isset( $_POST['cd_delete_unapproved'] ) ) {
+			$count = (int) $wpdb->query( "DELETE FROM {$table} WHERE status IN ('pending_confirmation','pending','rejected')" ); // phpcs:ignore -- table name is built from the prefix.
+		} else {
+			$ids = array_values( array_filter( array_map( 'absint', (array) ( $_POST['claim_ids'] ?? array() ) ) ) );
+			if ( ! $ids ) {
+				wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE_SLUG . '&cd_none=1' ) );
+				exit;
+			}
+			$in    = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+			$count = (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE id IN ({$in})", $ids ) ); // phpcs:ignore -- placeholders built above.
+		}
+
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE_SLUG . '&cd_bulk=' . $count ) );
 		exit;
 	}
 
