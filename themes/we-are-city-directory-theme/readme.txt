@@ -8,13 +8,13 @@ Requires PHP: 5.6
 License: GNU General Public License v2 or later
 License URI: LICENSE
 
-The companion starter theme for the We Are City Directory plugin.
+The companion starter theme for the We Are City Hub plugin.
 
 == Description ==
 
-A minimal, unstyled starter theme built specifically to pair with the We Are City Directory
+A minimal, unstyled starter theme built specifically to pair with the We Are City Hub
 plugin (`plugins/city-directory` in this same repo) — the site template used to stand up a new
-single-city listing directory. It's based on Underscores (_s), Automattic's well-known
+single-city hub. It's based on Underscores (_s), Automattic's well-known
 starting-point theme: full WordPress template hierarchy (header/footer/page/single/archive/
 search/404), a mobile navigation toggle, and no design opinions baked in, so the actual look of
 each city's site is built on top of this rather than fighting against a pre-styled theme.
@@ -37,10 +37,13 @@ uploading a zip — see the root README.md's "Multi-city deployment model" secti
 = Does this theme support any plugins? =
 
 Inherited from Underscores: support for WooCommerce and for Infinite Scroll in Jetpack (neither
-is required or expected to be active for a city directory site). Its actual intended companion
-is the We Are City Directory plugin in this same repo.
+is required or expected to be active for a city hub site). Its actual intended companion
+is the We Are City Hub plugin in this same repo.
 
 == Changelog ==
+
+= 1.3.10 and 1.3.11 =
+* The theme is now called We Are City Hub Theme (1.3.10), and the Customizer panel "We Are City Hub Branding". 1.3.11 brings this readme and the translation template in line. Nothing about how the site looks or works changes; the folder and text-domain names are the same.
 
 = 1.3.9 =
 * Sky blue accent lines: a 1px line between the front page's sections and a 1px border on the map's filter bar.
@@ -114,14 +117,14 @@ is the We Are City Directory plugin in this same repo.
 * Page width: on a wide screen the content sits in a centered column (1200 px) with side gutters instead of running to the browser's edges. "Full width" blocks such as the front page's featured slide still go edge to edge.
 
 = 1.2.1 =
-* Customizer > City Directory Branding > "Search strip on the front page": show or hide the search form the front page shows under the header. On by default.
+* Customizer > We Are City Hub Branding > "Search strip on the front page": show or hide the search form the front page shows under the header. On by default.
 * The front page's own title is no longer drawn (still there for screen readers).
 
 = 1.2.0 =
-* Customizer > City Directory Branding > "Header on a color band": the header on a band of the Primary / Brand Color with a centered logo and white text. Off by default.
+* Customizer > We Are City Hub Branding > "Header on a color band": the header on a band of the Primary / Brand Color with a centered logo and white text. Off by default.
 
 = 1.0 =
-* Forked from Underscores (_s) and rebranded for the We Are City Directory project.
+* Forked from Underscores (_s) and rebranded for the We Are City Hub project.
 
 == Credits ==
 

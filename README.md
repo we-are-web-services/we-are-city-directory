@@ -4937,6 +4937,10 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 117 — Theme Readme and Translation Template Say We Are City Hub (theme 1.3.11, done, not yet installed)
+
+Follow-up to Phase 116 (David, 2026-12-08): the theme's `readme.txt` (the text on the theme's WordPress details screen) and `languages/we-are-city-directory-theme.pot` (theme name and description) still said "We Are City Directory". Updated, with a changelog entry; the older changelog lines keep their old wording as history, and so does the line about "Directory archive pages". No theme code changes. **Checked:** file contents only; not in a real WordPress.
+
 ## Phase 116 — The Product Is Called "We Are City Hub", Not "City Directory" (plugin 0.75.0, theme 1.3.10, done, not yet installed)
 
 Asked for by the owner (2026-12-08): the project is moving away from being a directory, so what people read now says **We Are City Hub**.

@@ -2,7 +2,7 @@
 # This file is distributed under the GNU General Public License v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: We Are City Directory Theme 1.0.0\n"
+"Project-Id-Version: We Are City Hub Theme 1.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/we-are-web-services/we-are-city-directory\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -15,7 +15,7 @@ msgstr ""
 "X-Domain: we-are-city-directory-theme\n"
 
 #. Theme Name of the theme
-msgid "We Are City Directory Theme"
+msgid "We Are City Hub Theme"
 msgstr ""
 
 #. Theme URI of the theme
@@ -23,7 +23,7 @@ msgid "https://github.com/we-are-web-services/we-are-city-directory"
 msgstr ""
 
 #. Description of the theme
-msgid "The companion starter theme for the We Are City Directory plugin's multi-city site template. Based on Underscores (_s)."
+msgid "The companion starter theme for the We Are City Hub plugin's multi-city site template. Based on Underscores (_s)."
 msgstr ""
 
 #. Author of the theme
