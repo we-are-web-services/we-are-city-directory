@@ -29,11 +29,11 @@ class CD_Privacy {
 
 	public static function register_exporters( $exporters ) {
 		$exporters['city-directory-listings'] = array(
-			'exporter_friendly_name' => __( 'City Directory listings', 'city-directory' ),
+			'exporter_friendly_name' => __( 'We Are City Hub listings', 'city-directory' ),
 			'callback'               => array( __CLASS__, 'export_listings' ),
 		);
 		$exporters['city-directory-claims-reports'] = array(
-			'exporter_friendly_name' => __( 'City Directory claims and reports', 'city-directory' ),
+			'exporter_friendly_name' => __( 'We Are City Hub claims and reports', 'city-directory' ),
 			'callback'               => array( __CLASS__, 'export_claims_reports' ),
 		);
 		return $exporters;
@@ -41,7 +41,7 @@ class CD_Privacy {
 
 	public static function register_erasers( $erasers ) {
 		$erasers['city-directory'] = array(
-			'eraser_friendly_name' => __( 'City Directory', 'city-directory' ),
+			'eraser_friendly_name' => __( 'We Are City Hub', 'city-directory' ),
 			'callback'             => array( __CLASS__, 'erase' ),
 		);
 		return $erasers;
@@ -86,7 +86,7 @@ class CD_Privacy {
 			}
 			$items[] = array(
 				'group_id'    => 'city-directory-listings',
-				'group_label' => __( 'Directory listings', 'city-directory' ),
+				'group_label' => __( 'Hub listings', 'city-directory' ),
 				'item_id'     => 'cd-listing-' . $post->ID,
 				'data'        => $data,
 			);
@@ -110,7 +110,7 @@ class CD_Privacy {
 		foreach ( $claims as $claim ) {
 			$items[] = array(
 				'group_id'    => 'city-directory-claims',
-				'group_label' => __( 'Directory claims', 'city-directory' ),
+				'group_label' => __( 'Hub claims', 'city-directory' ),
 				'item_id'     => 'cd-claim-' . $claim['id'],
 				'data'        => array(
 					array( 'name' => __( 'Listing', 'city-directory' ), 'value' => get_the_title( (int) $claim['listing_id'] ) ),
@@ -166,7 +166,7 @@ class CD_Privacy {
 			if ( $count ) {
 				$retained   = true;
 				/* translators: %d: number of listings */
-				$messages[] = sprintf( _n( '%d directory listing belongs to this person and was kept: listings are public business records. Reassign or delete it by hand if needed.', '%d directory listings belong to this person and were kept: listings are public business records. Reassign or delete them by hand if needed.', $count, 'city-directory' ), $count );
+				$messages[] = sprintf( _n( '%d hub listing belongs to this person and was kept: listings are public business records. Reassign or delete it by hand if needed.', '%d directory listings belong to this person and were kept: listings are public business records. Reassign or delete them by hand if needed.', $count, 'city-directory' ), $count );
 			}
 		}
 
@@ -183,9 +183,9 @@ class CD_Privacy {
 			return;
 		}
 		wp_add_privacy_policy_content(
-			__( 'City Directory', 'city-directory' ),
+			__( 'We Are City Hub', 'city-directory' ),
 			wp_kses_post(
-				'<p>' . __( 'When you add or claim a listing, we keep the details you enter (business name, address, phone, website and other listing fields) and show them publicly on the directory, except an address marked private. Claims keep your name, email, phone and note so we can check you are the owner.', 'city-directory' ) . '</p>'
+				'<p>' . __( 'When you add or claim a listing, we keep the details you enter (business name, address, phone, website and other listing fields) and show them publicly on the hub, except an address marked private. Claims keep your name, email, phone and note so we can check you are the owner.', 'city-directory' ) . '</p>'
 				. '<p>' . __( 'If you report a listing, we keep your report, name and email so we can follow up. Messages sent through a listing\'s contact form are emailed to its owner and not stored on this site.', 'city-directory' ) . '</p>'
 				. '<p>' . __( 'The "Recently viewed" list is stored only in your own browser and never sent to us.', 'city-directory' ) . '</p>'
 			)

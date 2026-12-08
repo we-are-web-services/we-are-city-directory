@@ -94,7 +94,7 @@ class CD_Shortcode_Builder {
 		printf(
 			'<button type="button" class="button cd-shortcode-builder-btn" data-editor-id="%s"><span class="dashicons dashicons-location-alt" style="vertical-align:text-bottom;line-height:1;"></span> %s</button>',
 			esc_attr( $editor_id ),
-			esc_html__( 'City Directory Shortcode', 'city-directory' )
+			esc_html__( 'We Are City Hub Shortcode', 'city-directory' )
 		);
 	}
 
@@ -117,7 +117,7 @@ class CD_Shortcode_Builder {
 			true
 		);
 		wp_localize_script( 'cd-shortcode-builder-editor', 'cdShortcodeBuilderEditor', array(
-			'label' => __( 'City Directory Shortcode', 'city-directory' ),
+			'label' => __( 'We Are City Hub Shortcode', 'city-directory' ),
 		) );
 	}
 
@@ -130,7 +130,7 @@ class CD_Shortcode_Builder {
 			<div class="cd-sb-modal-backdrop"></div>
 			<div class="cd-sb-modal-box" role="dialog" aria-modal="true" aria-labelledby="cd-sb-modal-title">
 				<button type="button" class="cd-sb-modal-close" aria-label="<?php esc_attr_e( 'Close', 'city-directory' ); ?>"><span class="dashicons dashicons-no-alt" aria-hidden="true"></span></button>
-				<h2 id="cd-sb-modal-title"><?php esc_html_e( 'Insert a City Directory Shortcode', 'city-directory' ); ?></h2>
+				<h2 id="cd-sb-modal-title"><?php esc_html_e( 'Insert a We Are City Hub Shortcode', 'city-directory' ); ?></h2>
 				<div class="cd-sb-builder" data-mode="insert"></div>
 			</div>
 		</div>

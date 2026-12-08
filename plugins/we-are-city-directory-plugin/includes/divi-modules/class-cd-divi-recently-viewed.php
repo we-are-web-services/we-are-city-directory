@@ -13,7 +13,7 @@ class CD_Divi_Recently_Viewed extends ET_Builder_Module {
 	public $vb_support = 'on';
 
 	public function init() {
-		$this->name = esc_html__( 'City Directory: Recently Viewed', 'city-directory' );
+		$this->name = esc_html__( 'We Are City Hub: Recently Viewed', 'city-directory' );
 	}
 
 	public function get_fields() {

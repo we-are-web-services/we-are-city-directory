@@ -70,7 +70,7 @@ class CD_Submission_Form {
 				$message = __( 'Thanks! Your listing has been submitted and is awaiting review.', 'city-directory' );
 			} elseif ( 'location' === ( $_GET['cd_error'] ?? '' ) ) {
 				/* translators: %s: semicolon-separated list of accepted cities, e.g. "Goliad, TX; Berclair, TX" */
-				$message = sprintf( __( 'That address isn\'t in a city this directory covers. Accepted: %s.', 'city-directory' ), CD_Locations::allowed_locations_label() );
+				$message = sprintf( __( 'That address isn\'t in a city this hub covers. Accepted: %s.', 'city-directory' ), CD_Locations::allowed_locations_label() );
 			} else {
 				$message = __( 'There was a problem submitting your listing. Please check the form — a package selection is required.', 'city-directory' );
 			}

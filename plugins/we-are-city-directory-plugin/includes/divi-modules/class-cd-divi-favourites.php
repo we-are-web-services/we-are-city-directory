@@ -13,7 +13,7 @@ class CD_Divi_Favourites extends ET_Builder_Module {
 	public $vb_support = 'on';
 
 	public function init() {
-		$this->name = esc_html__( 'City Directory: Favourites', 'city-directory' );
+		$this->name = esc_html__( 'We Are City Hub: Favourites', 'city-directory' );
 	}
 
 	public function get_fields() {

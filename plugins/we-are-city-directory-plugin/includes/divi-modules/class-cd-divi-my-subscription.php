@@ -14,7 +14,7 @@ class CD_Divi_My_Subscription extends ET_Builder_Module {
 	public $vb_support = 'on';
 
 	public function init() {
-		$this->name = esc_html__( 'City Directory: My Subscription', 'city-directory' );
+		$this->name = esc_html__( 'We Are City Hub: My Subscription', 'city-directory' );
 	}
 
 	public function get_fields() {

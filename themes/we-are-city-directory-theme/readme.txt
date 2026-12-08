@@ -1,4 +1,4 @@
-=== We Are City Directory Theme ===
+=== We Are City Hub Theme ===
 
 Contributors: We Are City Hubs
 Tags: custom-background, custom-logo, custom-menu, featured-images, threaded-comments, translation-ready

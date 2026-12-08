@@ -124,7 +124,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<th><?php esc_html_e( 'Facebook', 'city-directory' ); ?></th>
 				<td>
 					<label><input type="checkbox" name="facebook_autopost" value="1" <?php checked( 1, $editing ? (int) $editing['facebook_autopost'] : 1 ); // A new type starts checked. ?> /> <?php esc_html_e( 'Auto-post new listings of this type to Facebook', 'city-directory' ); ?></label>
-					<p class="description"><?php esc_html_e( 'Needs a Facebook Page ID and Page Access Token in Settings → City Directory. A listing only ever posts once, the moment it\'s first published. Listings from the CSV and Google Places imports are never auto-posted.', 'city-directory' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Needs a Facebook Page ID and Page Access Token in Settings → We Are City Hub. A listing only ever posts once, the moment it\'s first published. Listings from the CSV and Google Places imports are never auto-posted.', 'city-directory' ); ?></p>
 				</td>
 			</tr>
 			<?php
