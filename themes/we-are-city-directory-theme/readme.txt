@@ -1,6 +1,6 @@
 === We Are City Hub Theme ===
 
-Contributors: We Are City Hubs
+Contributors: We Are Web Services
 Tags: custom-background, custom-logo, custom-menu, featured-images, threaded-comments, translation-ready
 
 Requires at least: 4.5

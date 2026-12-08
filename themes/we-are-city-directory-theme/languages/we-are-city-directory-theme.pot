@@ -1,4 +1,4 @@
-# Copyright (C) 2026 We Are City Hubs
+# Copyright (C) 2026 We Are Web Services
 # This file is distributed under the GNU General Public License v2 or later.
 msgid ""
 msgstr ""
@@ -27,7 +27,7 @@ msgid "The companion starter theme for the We Are City Directory plugin's multi-
 msgstr ""
 
 #. Author of the theme
-msgid "We Are City Hubs"
+msgid "We Are Web Services"
 msgstr ""
 
 #. Author URI of the theme

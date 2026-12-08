@@ -5,7 +5,7 @@
  * Version: 0.75.0
  * Requires PHP: 8.0
  * Requires at least: 6.4
- * Author: We Are City Hubs
+ * Author: We Are Web Services
  * Text Domain: city-directory
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
