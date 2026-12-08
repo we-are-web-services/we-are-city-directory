@@ -4937,6 +4937,15 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 113 — Bot Guard on the Claim and Registration Forms (plugin 0.74.1, done, not yet installed)
+
+Found on wearegoliadtx.com on 2026-12-08: from 2026-12-05, about 42 fake accounts and 26 fake listing claims (random-letter names and notes, dot-spammed Gmail addresses), speeding up each day. No claim was approved. The claim form had no reCAPTCHA, trap field or limit, and reCAPTCHA is off on a site with no keys, so the registration form was open too.
+
+- **New `CD_Form_Guard`** (`includes/class-cd-form-guard.php`), used by the claim form and the registration form. Works with no keys: (1) a trap field hidden from people (`cd_hp_website`, reusing the `.cd-contact-hp` style); a bot that fills it is told it worked and nothing is saved; (2) a signed timing token printed in the form (`cd_form_token`, signed with the site's salt): a post with no valid token, sent under 4 seconds after the page was built, or older than 2 days is refused, so a bot that posts straight to the form is stopped; (3) at most 3 new accounts or claims per visitor address per hour.
+- **The claim form now also checks reCAPTCHA** (action `claim`) when the site has keys; the script now loads on every listing page.
+- **Not changed:** the contact and report forms (already guarded); a logged-in member's own claim is not counted against the hourly limit; unconfirmed claims and accounts are not removed automatically.
+- **Checked** (no WordPress available this session): `php -l` clean; the guard class run on its own with WordPress stubs: no token, forged token, trap filled, 1 second, 60 seconds, 3 days, the hourly limit and a second address all behaved as written. **Not checked:** the forms in a real WordPress, a real submission, page caches (a cached page keeps its token up to 2 days).
+
 ## Phase 112 — Flaticon Icon Set in Every Icon Picker (plugin 0.74.0, done, not yet installed)
 
 Asked for by the owner (2026-12-02): use the Flaticon packs from the Drive folder `SVG Icons` as category icons, for any type's categories.

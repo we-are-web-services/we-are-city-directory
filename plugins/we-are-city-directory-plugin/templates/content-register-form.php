@@ -29,6 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<form class="cd-claim-form cd-claim-register-form" method="post">
 		<?php wp_nonce_field( CD_Submission_Form::REGISTER_NONCE_ACTION, CD_Submission_Form::REGISTER_NONCE_FIELD ); ?>
 		<?php echo CD_Recaptcha::form_markup( 'register' ); // phpcs:ignore -- already escaped internally. ?>
+		<?php echo CD_Form_Guard::form_markup(); // phpcs:ignore -- already escaped internally. ?>
 
 		<label for="cd_register_name"><?php esc_html_e( 'Your Name', 'city-directory' ); ?></label>
 		<input type="text" id="cd_register_name" name="cd_register_name" required />

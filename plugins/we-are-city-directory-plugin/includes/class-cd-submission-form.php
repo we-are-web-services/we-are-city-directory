@@ -94,9 +94,22 @@ class CD_Submission_Form {
 			wp_die( esc_html__( 'Security check failed. Please go back and try again.', 'city-directory' ), '', array( 'response' => 400 ) );
 		}
 
+		// Bot checks (Phase 75); a bot that filled the trap is sent back as if it had worked.
+		$guard = CD_Form_Guard::check();
+		if ( is_wp_error( $guard ) ) {
+			if ( 'cd_guard_trap' === $guard->get_error_code() ) {
+				wp_safe_redirect( add_query_arg( 'cd_registered', '1', wp_get_referer() ?: home_url( '/' ) ) );
+				exit;
+			}
+			wp_die( esc_html( $guard->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
+		}
+
 		$recaptcha = CD_Recaptcha::verify_request( 'register' );
 		if ( is_wp_error( $recaptcha ) ) {
 			wp_die( esc_html( $recaptcha->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
+		}
+		if ( CD_Form_Guard::over_limit() ) {
+			wp_die( esc_html( CD_Form_Guard::limit_message() ), '', array( 'response' => 429, 'back_link' => true ) );
 		}
 
 		$user_id = CD_Email_Verification::register_account(
@@ -109,6 +122,7 @@ class CD_Submission_Form {
 			wp_die( esc_html( $user_id->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
 
+		CD_Form_Guard::record();
 		wp_set_current_user( $user_id );
 		wp_set_auth_cookie( $user_id );
 
