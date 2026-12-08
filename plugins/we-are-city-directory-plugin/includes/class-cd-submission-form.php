@@ -94,13 +94,10 @@ class CD_Submission_Form {
 			wp_die( esc_html__( 'Security check failed. Please go back and try again.', 'city-directory' ), '', array( 'response' => 400 ) );
 		}
 
-		// Bot checks (Phase 75); a bot that filled the trap is sent back as if it had worked.
+		// Bot checks (Phase 113): the timing token, then reCAPTCHA when the site has keys, then a
+		// per-visitor hourly limit.
 		$guard = CD_Form_Guard::check();
 		if ( is_wp_error( $guard ) ) {
-			if ( 'cd_guard_trap' === $guard->get_error_code() ) {
-				wp_safe_redirect( add_query_arg( 'cd_registered', '1', wp_get_referer() ?: home_url( '/' ) ) );
-				exit;
-			}
 			wp_die( esc_html( $guard->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
 
