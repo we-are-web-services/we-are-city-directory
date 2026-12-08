@@ -33,9 +33,31 @@ $action_url = static function ( $id, $do ) {
 		echo implode( ' | ', $links ); // phpcs:ignore -- escaped above.
 		?>
 	</ul>
+	<?php if ( isset( $_GET['cd_bulk'] ) ) : ?>
+		<?php /* translators: %d: number of reports changed or deleted */ ?>
+		<div class="notice notice-success is-dismissible"><p><?php echo esc_html( sprintf( _n( '%d report changed.', '%d reports changed.', (int) $_GET['cd_bulk'], 'city-directory' ), (int) $_GET['cd_bulk'] ) ); ?></p></div>
+	<?php elseif ( isset( $_GET['cd_none'] ) ) : ?>
+		<div class="notice notice-warning is-dismissible"><p><?php esc_html_e( 'Tick at least one report first.', 'city-directory' ); ?></p></div>
+	<?php endif; ?>
+	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+		<input type="hidden" name="action" value="cd_report_bulk" />
+		<input type="hidden" name="status" value="<?php echo esc_attr( $status ); ?>" />
+		<?php wp_nonce_field( 'cd_report_bulk' ); ?>
+		<p>
+			<select name="bulk_action">
+				<option value=""><?php esc_html_e( 'Bulk Actions', 'city-directory' ); ?></option>
+				<option value="resolved"><?php esc_html_e( 'Mark Resolved', 'city-directory' ); ?></option>
+				<option value="dismissed"><?php esc_html_e( 'Dismiss', 'city-directory' ); ?></option>
+				<option value="new"><?php esc_html_e( 'Reopen', 'city-directory' ); ?></option>
+				<option value="delete"><?php esc_html_e( 'Delete', 'city-directory' ); ?></option>
+			</select>
+			<button type="submit" class="button" onclick="var f=this.form; if(!f.bulk_action.value){alert('<?php echo esc_js( __( 'Choose a bulk action first.', 'city-directory' ) ); ?>');return false;} if(f.bulk_action.value==='delete'){return confirm('<?php echo esc_js( __( 'Delete the ticked reports?', 'city-directory' ) ); ?>');}"><?php esc_html_e( 'Apply to Ticked', 'city-directory' ); ?></button>
+			<button type="submit" name="cd_delete_view" value="1" class="button button-link-delete" onclick="return confirm('<?php echo esc_js( 'all' === $status ? __( 'Delete EVERY report, in every tab? This cannot be undone.', 'city-directory' ) : sprintf( /* translators: %s: tab name */ __( 'Delete EVERY report in the "%s" tab, including any not shown on this screen? This cannot be undone.', 'city-directory' ), $tabs[ $status ] ) ); ?>');"><?php echo esc_html( 'all' === $status ? __( 'Delete All Reports', 'city-directory' ) : __( 'Delete All In This Tab', 'city-directory' ) ); ?></button>
+		</p>
 	<table class="widefat striped">
 		<thead>
 			<tr>
+				<td class="manage-column column-cb check-column"><input type="checkbox" onclick="document.querySelectorAll('.cd-report-cb').forEach(function(c){c.checked=this.checked;}.bind(this));" aria-label="<?php esc_attr_e( 'Select all reports', 'city-directory' ); ?>" /></td>
 				<th><?php esc_html_e( 'Listing', 'city-directory' ); ?></th>
 				<th><?php esc_html_e( 'Reason', 'city-directory' ); ?></th>
 				<th><?php esc_html_e( 'Details', 'city-directory' ); ?></th>
@@ -47,11 +69,12 @@ $action_url = static function ( $id, $do ) {
 		</thead>
 		<tbody>
 			<?php if ( ! $reports ) : ?>
-				<tr><td colspan="7"><?php esc_html_e( 'No reports here.', 'city-directory' ); ?></td></tr>
+				<tr><td colspan="8"><?php esc_html_e( 'No reports here.', 'city-directory' ); ?></td></tr>
 			<?php endif; ?>
 			<?php foreach ( $reports as $report ) : ?>
 				<?php $listing = get_post( $report['listing_id'] ); ?>
 				<tr>
+					<th scope="row" class="check-column"><input type="checkbox" class="cd-report-cb" name="report_ids[]" value="<?php echo esc_attr( $report['id'] ); ?>" /></th>
 					<td>
 						<?php if ( $listing ) : ?>
 							<strong><a href="<?php echo esc_url( get_edit_post_link( $listing ) ); ?>"><?php echo esc_html( $listing->post_title ); ?></a></strong>
@@ -78,4 +101,5 @@ $action_url = static function ( $id, $do ) {
 			<?php endforeach; ?>
 		</tbody>
 	</table>
+	</form>
 </div>

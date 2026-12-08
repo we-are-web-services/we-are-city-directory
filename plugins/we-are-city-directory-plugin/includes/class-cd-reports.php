@@ -40,6 +40,7 @@ class CD_Reports {
 		add_action( 'template_redirect', array( __CLASS__, 'handle_submit' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ), 30 );
 		add_action( 'admin_post_cd_report_action', array( __CLASS__, 'handle_admin_action' ) );
+		add_action( 'admin_post_cd_report_bulk', array( __CLASS__, 'handle_bulk_action' ) );
 		add_action( 'before_delete_post', array( __CLASS__, 'delete_for_listing' ) );
 	}
 
@@ -195,6 +196,50 @@ class CD_Reports {
 			wp_die( esc_html__( 'Unknown action.', 'city-directory' ), '', array( 'response' => 400 ) );
 		}
 		wp_safe_redirect( add_query_arg( array( 'page' => self::PAGE_SLUG, 'updated' => 1 ), admin_url( 'admin.php' ) ) );
+		exit;
+	}
+
+	/**
+	 * Bulk actions from the Reports screen (0.75.1): the ticked reports, or every report in the
+	 * tab being viewed (the "Delete All In This View" button, which also reaches past the 200
+	 * rows the screen shows). Deleting all in the "All" tab empties the table.
+	 */
+	public static function handle_bulk_action() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to change reports.', 'city-directory' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'cd_report_bulk' );
+		global $wpdb;
+		$table  = self::table_name();
+		$status = in_array( $_POST['status'] ?? '', array( 'new', 'resolved', 'dismissed', 'all' ), true ) ? sanitize_key( $_POST['status'] ) : 'new';
+		$count  = 0;
+
+		if ( isset( $_POST['cd_delete_view'] ) ) {
+			$count = 'all' === $status
+				? (int) $wpdb->query( "DELETE FROM {$table}" ) // phpcs:ignore -- table name is built from the prefix.
+				: (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE status = %s", $status ) ); // phpcs:ignore -- same.
+		} else {
+			$do  = sanitize_key( $_POST['bulk_action'] ?? '' );
+			$ids = array_values( array_filter( array_map( 'absint', (array) ( $_POST['report_ids'] ?? array() ) ) ) );
+			if ( ! $ids ) {
+				wp_safe_redirect( add_query_arg( array( 'page' => self::PAGE_SLUG, 'status' => $status, 'cd_none' => 1 ), admin_url( 'admin.php' ) ) );
+				exit;
+			}
+			$in = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+			if ( 'delete' === $do ) {
+				$count = (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE id IN ({$in})", $ids ) ); // phpcs:ignore -- placeholders built above.
+			} elseif ( in_array( $do, array( 'resolved', 'dismissed', 'new' ), true ) ) {
+				if ( 'new' === $do ) {
+					$count = (int) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = 'new', resolved_at = NULL WHERE id IN ({$in})", $ids ) ); // phpcs:ignore -- placeholders built above.
+				} else {
+					$count = (int) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = %s, resolved_at = %s WHERE id IN ({$in})", array_merge( array( $do, current_time( 'mysql' ) ), $ids ) ) ); // phpcs:ignore -- placeholders built above.
+				}
+			} else {
+				wp_die( esc_html__( 'Unknown action.', 'city-directory' ), '', array( 'response' => 400 ) );
+			}
+		}
+
+		wp_safe_redirect( add_query_arg( array( 'page' => self::PAGE_SLUG, 'status' => $status, 'cd_bulk' => $count ), admin_url( 'admin.php' ) ) );
 		exit;
 	}
 
