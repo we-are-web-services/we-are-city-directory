@@ -29,6 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<label for="cd_contact_message"><?php esc_html_e( 'Message', 'city-directory' ); ?></label>
 			<textarea id="cd_contact_message" name="cd_contact_message" rows="5" required maxlength="<?php echo esc_attr( CD_Contact::MESSAGE_MAX ); ?>"></textarea>
 
+			<?php echo CD_Form_Guard::form_markup(); // phpcs:ignore -- already escaped internally. ?>
 			<?php echo CD_Recaptcha::form_markup( 'contact' ); // phpcs:ignore -- already escaped internally. ?>
 
 			<button type="submit"><?php esc_html_e( 'Send Message', 'city-directory' ); ?></button>

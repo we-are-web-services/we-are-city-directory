@@ -81,6 +81,11 @@ class CD_Contact {
 		}
 		$back = get_permalink( $post );
 
+		$guard = CD_Form_Guard::check();
+		if ( is_wp_error( $guard ) ) {
+			wp_die( esc_html( $guard->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
+		}
+
 		$recaptcha = CD_Recaptcha::verify_request( 'contact' );
 		if ( is_wp_error( $recaptcha ) ) {
 			wp_die( esc_html( $recaptcha->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
