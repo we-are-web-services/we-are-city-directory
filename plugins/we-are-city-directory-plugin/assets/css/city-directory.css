@@ -1015,13 +1015,6 @@
 	color: #fff;
 	cursor: pointer;
 }
-.cd-contact-hp {
-	position: absolute;
-	left: -10000px;
-	width: 1px;
-	height: 1px;
-	overflow: hidden;
-}
 .cd-contact-message {
 	padding: 8px 12px;
 	border-radius: 4px;

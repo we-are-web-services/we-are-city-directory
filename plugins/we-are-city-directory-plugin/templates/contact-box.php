@@ -29,12 +29,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<label for="cd_contact_message"><?php esc_html_e( 'Message', 'city-directory' ); ?></label>
 			<textarea id="cd_contact_message" name="cd_contact_message" rows="5" required maxlength="<?php echo esc_attr( CD_Contact::MESSAGE_MAX ); ?>"></textarea>
 
-			<?php // Honeypot: hidden from people and screen readers; only bots fill it in. ?>
-			<div class="cd-contact-hp" aria-hidden="true">
-				<label for="cd_contact_website"><?php esc_html_e( 'Leave this empty', 'city-directory' ); ?></label>
-				<input type="text" id="cd_contact_website" name="cd_contact_website" tabindex="-1" autocomplete="off" />
-			</div>
-
 			<?php echo CD_Recaptcha::form_markup( 'contact' ); // phpcs:ignore -- already escaped internally. ?>
 
 			<button type="submit"><?php esc_html_e( 'Send Message', 'city-directory' ); ?></button>
