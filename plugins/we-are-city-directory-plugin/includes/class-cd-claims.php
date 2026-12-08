@@ -34,6 +34,13 @@ class CD_Claims {
 		// The "can be claimed" checkbox is a row in the admin "{Type} Information" box
 		// (templates/listing-form-fields.php calls render_claimable_metabox()); saved here.
 		add_action( 'save_post', array( __CLASS__, 'save_claimable_metabox' ) );
+		add_action( 'delete_user', array( __CLASS__, 'delete_claims_of_user' ) );
+	}
+
+	/** Deleting a user removes their claims too, so the Claims list never keeps rows for people who no longer exist (Phase 114). */
+	public static function delete_claims_of_user( $user_id ) {
+		global $wpdb;
+		$wpdb->delete( self::table_name(), array( 'user_id' => (int) $user_id ) );
 	}
 
 	/**

@@ -4937,6 +4937,10 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 114 — Deleting a User Also Deletes Their Claims (plugin 0.74.2, done)
+
+Needed for the bot cleanup on wearegoliadtx.com (2026-12-08): the Claims list has no delete button, so deleting the fake accounts would have left their claim rows behind. `CD_Claims::delete_claims_of_user()` now runs on WordPress's `delete_user` and removes that user's rows from the claims table. Nothing else changes. **Checked:** `php -l` only; not run in a real WordPress before use.
+
 ## Phase 113 — Bot Guard on the Claim and Registration Forms (plugin 0.74.1, done, not yet installed)
 
 Found on wearegoliadtx.com on 2026-12-08: from 2026-12-05, about 42 fake accounts and 26 fake listing claims (random-letter names and notes, dot-spammed Gmail addresses), speeding up each day. No claim was approved. The claim form had no reCAPTCHA, trap field or limit, and reCAPTCHA is off on a site with no keys, so the registration form was open too.
