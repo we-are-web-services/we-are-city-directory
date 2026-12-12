@@ -56,8 +56,8 @@ class CD_Submission_Form {
 			: CD_Directory_Types::default_post_type();
 		$type      = CD_Directory_Types::get( $post_type );
 
-		if ( CD_Listing_Updates::POST_TYPE === $post_type && ! current_user_can( 'manage_options' ) ) {
-			return CD_Listing_Updates::render_add_post_notice();
+		if ( CD_Listing_Updates::POST_TYPE === $post_type ) {
+			return current_user_can( 'manage_options' ) ? CD_Listing_Updates::render_add_post_form() : CD_Listing_Updates::render_add_post_notice();
 		}
 
 		$categories    = get_terms( array( 'taxonomy' => CD_Directory_Types::category_tax( $post_type ), 'hide_empty' => false ) );
@@ -173,8 +173,9 @@ class CD_Submission_Form {
 			wp_die( esc_html__( 'Unknown custom post type.', 'city-directory' ), '', array( 'response' => 400 ) );
 		}
 
-		// Posts are made from a listing (Phase 71), not through this form. Administrators still can.
-		if ( CD_Listing_Updates::POST_TYPE === $post_type && ! current_user_can( 'manage_options' ) ) {
+		// Posts are made from a listing (Phase 71) or the Add Post form (Phase 120), never through this
+		// listing form: a post has no package, address or map pin.
+		if ( CD_Listing_Updates::POST_TYPE === $post_type ) {
 			wp_die( esc_html__( 'Posts are added from your own listing page. Open one of your listings and use "Post an update".', 'city-directory' ), '', array( 'response' => 403, 'back_link' => true ) );
 		}
 

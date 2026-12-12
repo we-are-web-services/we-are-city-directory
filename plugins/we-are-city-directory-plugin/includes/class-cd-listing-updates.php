@@ -73,7 +73,9 @@ class CD_Listing_Updates {
 	public static function handle_submit() {
 		$listing_id = (int) ( $_POST['cd_listing_id'] ?? 0 );
 		$listing    = $listing_id ? get_post( $listing_id ) : null;
-		$back       = $listing ? get_permalink( $listing ) : home_url( '/' );
+		// An administrator may post with no listing (site-wide news) from the Add Post page.
+		$site_wide  = ! $listing_id && current_user_can( 'manage_options' );
+		$back       = $listing ? get_permalink( $listing ) : ( $site_wide && wp_get_referer() ? wp_get_referer() : home_url( '/' ) );
 
 		if ( ! is_user_logged_in() ) {
 			wp_safe_redirect( wp_login_url( $back ) );
@@ -88,7 +90,7 @@ class CD_Listing_Updates {
 			wp_safe_redirect( add_query_arg( 'cd_update', 'verify', $back ) . '#cd-updates' );
 			exit;
 		}
-		if ( ! self::can_post_to( $user_id, $listing ) ) {
+		if ( ! $site_wide && ! self::can_post_to( $user_id, $listing ) ) {
 			wp_die( esc_html__( 'You can only post updates on your own published listings.', 'city-directory' ), '', array( 'response' => 403, 'back_link' => true ) );
 		}
 
@@ -102,7 +104,7 @@ class CD_Listing_Updates {
 		}
 
 		$is_admin = user_can( $user_id, 'manage_options' );
-		$package  = CD_Subscriptions::get_package_for_listing( $listing->ID );
+		$package  = $listing ? CD_Subscriptions::get_package_for_listing( $listing->ID ) : null;
 		if ( ! $is_admin && $package && CD_Packages::post_limit_reached( $user_id, $package ) ) {
 			wp_safe_redirect( add_query_arg( 'cd_update', 'limit', $back ) . '#cd-updates' );
 			exit;
@@ -118,7 +120,7 @@ class CD_Listing_Updates {
 				'post_content' => $body,
 				'post_status'  => $status,
 				'post_author'  => $user_id,
-				'post_parent'  => $listing->ID,
+				'post_parent'  => $listing ? $listing->ID : 0,
 			),
 			true
 		);
@@ -196,7 +198,12 @@ class CD_Listing_Updates {
 		return $messages[ $code ] ?? '';
 	}
 
-	protected static function render_form( WP_Post $listing ) {
+	/**
+	 * The posting form. On a listing page $listing is that listing. On the Add Post page (administrators
+	 * only) $listing is null and $listings fills a "Posted from" picker whose first choice is no
+	 * listing, for site-wide news.
+	 */
+	protected static function render_form( $listing, array $listings = array() ) {
 		$cats = get_terms( array( 'taxonomy' => CD_Directory_Types::category_tax( self::POST_TYPE ), 'hide_empty' => false ) );
 		if ( is_wp_error( $cats ) || ! $cats ) {
 			return '';
@@ -205,8 +212,21 @@ class CD_Listing_Updates {
 		?>
 		<form class="cd-update-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::ACTION ); ?>" />
-			<input type="hidden" name="cd_listing_id" value="<?php echo esc_attr( $listing->ID ); ?>" />
 			<?php wp_nonce_field( 'cd_submit_update', 'cd_update_nonce' ); ?>
+			<?php if ( $listing ) : ?>
+				<input type="hidden" name="cd_listing_id" value="<?php echo esc_attr( $listing->ID ); ?>" />
+			<?php else : ?>
+				<p>
+					<label for="cd-update-listing"><?php esc_html_e( 'Posted From', 'city-directory' ); ?></label><br />
+					<select id="cd-update-listing" name="cd_listing_id">
+						<option value="0"><?php esc_html_e( 'None (site-wide post)', 'city-directory' ); ?></option>
+						<?php foreach ( $listings as $item ) : ?>
+							<option value="<?php echo esc_attr( $item->ID ); ?>"><?php echo esc_html( get_the_title( $item ) ); ?></option>
+						<?php endforeach; ?>
+					</select><br />
+					<span class="description"><?php esc_html_e( 'The post shows on that listing\'s page. Leave on None for news that belongs to the whole site.', 'city-directory' ); ?></span>
+				</p>
+			<?php endif; ?>
 			<p>
 				<label for="cd-update-category"><?php esc_html_e( 'Category', 'city-directory' ); ?></label><br />
 				<select id="cd-update-category" name="cd_update_category" required>
@@ -230,6 +250,22 @@ class CD_Listing_Updates {
 		</form>
 		<?php
 		return ob_get_clean();
+	}
+
+	/**
+	 * The Add Post page for an administrator (Phase 120): the same short form as a listing's own
+	 * "Post an update" box (category, title, text), plus a "Posted From" picker. A post is not a
+	 * listing: no package, no address or map pin, and one category only.
+	 */
+	public static function render_add_post_form() {
+		$message = self::message_for( sanitize_key( wp_unslash( $_GET['cd_update'] ?? '' ) ) );
+		$form    = self::render_form( null, self::listings_for_user( get_current_user_id() ) );
+		$out     = '<div class="cd-add-post">';
+		if ( $message ) {
+			$out .= sprintf( '<p class="cd-notice cd-updates-message" role="status">%s</p>', esc_html( $message ) );
+		}
+		$out .= '' !== $form ? $form : '<p>' . esc_html__( 'Add at least one Posts category (Listings > Posts > Categories) before posting.', 'city-directory' ) . '</p>';
+		return $out . '</div>';
 	}
 
 	/** Shown on the Add Post page (to anyone but an administrator) in place of the old form. */
