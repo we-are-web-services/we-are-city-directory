@@ -14,9 +14,6 @@ class CD_Category_Meta {
 	const COLOR = 'cd_color';
 	const IMAGE = 'cd_image_id';
 
-	/** Term meta: only administrators may pick this Posts category (Phase 122). */
-	const ADMIN_ONLY = 'cd_admin_only';
-
 	/** Post meta: the term id of a listing's Main category (Phase 75). */
 	const PRIMARY_META = '_cd_primary_category';
 
@@ -59,17 +56,25 @@ class CD_Category_Meta {
 		);
 	}
 
-	/** True for the Posts type's category screens, the only place "Administrators Only" applies. */
-	protected static function is_posts_taxonomy( $taxonomy ) {
-		return CD_Directory_Types::category_tax( CD_Listing_Updates::POST_TYPE ) === $taxonomy;
+	/**
+	 * True when only administrators may pick this Posts category (Phase 123): the site's own
+	 * "<Site Name> News & Updates" category, found by its address (on We Are Goliad TX,
+	 * we-are-goliad-tx-news-updates). Built from the site name, so every city's own category gets the
+	 * rule with no setting. Filterable.
+	 */
+	public static function admin_only( $term ) {
+		$term = get_term( $term );
+		if ( ! $term || is_wp_error( $term ) ) {
+			return false;
+		}
+		$slugs = apply_filters(
+			'cd_admin_only_post_category_slugs',
+			array( sanitize_title( get_bloginfo( 'name' ) . ' News & Updates' ) )
+		);
+		return in_array( $term->slug, (array) $slugs, true );
 	}
 
-	/** True when only administrators may choose this category on a post. */
-	public static function admin_only( $term_id ) {
-		return (bool) get_term_meta( $term_id, self::ADMIN_ONLY, true );
-	}
-
-	public static function render_add_fields( $taxonomy = '' ) {
+	public static function render_add_fields() {
 		?>
 		<div class="form-field">
 			<label for="cd_icon"><?php esc_html_e( 'Icon', 'city-directory' ); ?></label>
@@ -85,18 +90,10 @@ class CD_Category_Meta {
 			<?php self::image_field( 0 ); ?>
 		</div>
 		<?php
-		if ( self::is_posts_taxonomy( $taxonomy ) ) :
-			?>
-			<div class="form-field">
-				<label for="cd_admin_only"><input type="checkbox" id="cd_admin_only" name="cd_admin_only" value="1" /> <?php esc_html_e( 'Administrators Only', 'city-directory' ); ?></label>
-				<p><?php esc_html_e( 'Only administrators can pick this category on a post. Listing owners will not see it.', 'city-directory' ); ?></p>
-			</div>
-			<?php
-		endif;
 		wp_nonce_field( 'cd_category_meta', 'cd_category_meta_nonce' );
 	}
 
-	public static function render_edit_fields( $term, $taxonomy = '' ) {
+	public static function render_edit_fields( $term ) {
 		?>
 		<tr class="form-field">
 			<th scope="row"><label for="cd_icon"><?php esc_html_e( 'Icon', 'city-directory' ); ?></label></th>
@@ -117,15 +114,6 @@ class CD_Category_Meta {
 				<?php wp_nonce_field( 'cd_category_meta', 'cd_category_meta_nonce' ); ?>
 			</td>
 		</tr>
-		<?php if ( self::is_posts_taxonomy( $taxonomy ?: $term->taxonomy ) ) : ?>
-		<tr class="form-field">
-			<th scope="row"><?php esc_html_e( 'Administrators Only', 'city-directory' ); ?></th>
-			<td>
-				<label for="cd_admin_only"><input type="checkbox" id="cd_admin_only" name="cd_admin_only" value="1" <?php checked( self::admin_only( $term->term_id ) ); ?> /> <?php esc_html_e( 'Only administrators can pick this category on a post', 'city-directory' ); ?></label>
-				<p class="description"><?php esc_html_e( 'Listing owners will not see it in their Create Post form. Posts already in it stay as they are.', 'city-directory' ); ?></p>
-			</td>
-		</tr>
-		<?php endif; ?>
 		<?php
 	}
 
@@ -151,10 +139,6 @@ class CD_Category_Meta {
 		self::put( $term_id, self::ICON, CD_Icons::sanitize( $icon ) );
 		self::put( $term_id, self::COLOR, $color ?: '' );
 		self::put( $term_id, self::IMAGE, $image && wp_attachment_is_image( $image ) ? $image : '' );
-		$term = get_term( $term_id );
-		if ( $term && ! is_wp_error( $term ) && self::is_posts_taxonomy( $term->taxonomy ) ) {
-			self::put( $term_id, self::ADMIN_ONLY, empty( $_POST['cd_admin_only'] ) ? '' : 1 );
-		}
 	}
 
 	protected static function put( $term_id, $key, $value ) {
