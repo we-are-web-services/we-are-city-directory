@@ -44,6 +44,7 @@ $cd_type_lower = CD_Directory_Types::singular_name( $post, true );  // "event"
 				<input type="hidden" name="cd_listing_id" value="<?php echo esc_attr( $post->ID ); ?>" />
 				<?php echo CD_Form_Guard::form_markup(); // phpcs:ignore -- already escaped internally. ?>
 				<?php echo CD_Recaptcha::form_markup( 'claim' ); // phpcs:ignore -- already escaped internally. ?>
+				<?php echo CD_Turnstile::form_markup( 'claim' ); // phpcs:ignore -- already escaped internally. ?>
 
 				<label for="cd_claim_name"><?php esc_html_e( 'Your Name', 'city-directory' ); ?></label>
 				<input type="text" id="cd_claim_name" name="cd_claim_name" value="<?php echo esc_attr( wp_get_current_user()->display_name ); ?>" required />
@@ -78,6 +79,7 @@ $cd_type_lower = CD_Directory_Types::singular_name( $post, true );  // "event"
 				<input type="hidden" name="cd_listing_id" value="<?php echo esc_attr( $post->ID ); ?>" />
 				<?php echo CD_Form_Guard::form_markup(); // phpcs:ignore -- already escaped internally. ?>
 				<?php echo CD_Recaptcha::form_markup( 'claim' ); // phpcs:ignore -- already escaped internally. ?>
+				<?php echo CD_Turnstile::form_markup( 'claim' ); // phpcs:ignore -- already escaped internally. ?>
 
 				<label for="cd_claim_name"><?php esc_html_e( 'Your Name', 'city-directory' ); ?></label>
 				<input type="text" id="cd_claim_name" name="cd_claim_name" required />

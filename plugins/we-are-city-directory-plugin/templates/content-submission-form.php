@@ -17,6 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 <form class="cd-submission-form cd-listing-form" method="post" enctype="multipart/form-data">
 	<?php wp_nonce_field( CD_Submission_Form::NONCE_ACTION, CD_Submission_Form::NONCE_FIELD ); ?>
 	<?php echo CD_Recaptcha::form_markup( 'submit_listing' ); // phpcs:ignore -- already escaped internally. ?>
+	<?php echo CD_Turnstile::form_markup( 'submit_listing' ); // phpcs:ignore -- already escaped internally. ?>
 	<input type="hidden" name="cd_post_type" value="<?php echo esc_attr( $post_type ); ?>" />
 
 	<?php CD_Listing_Form::render_fields( 'submit', $post_type, null, array( 'packages' => $packages ) ); ?>

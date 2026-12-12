@@ -90,6 +90,10 @@ class CD_Contact {
 		if ( is_wp_error( $recaptcha ) ) {
 			wp_die( esc_html( $recaptcha->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
+		$turnstile = CD_Turnstile::verify_request( 'contact' );
+		if ( is_wp_error( $turnstile ) ) {
+			wp_die( esc_html( $turnstile->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
+		}
 
 		$name    = sanitize_text_field( wp_unslash( $_POST['cd_contact_name'] ?? '' ) );
 		$email   = sanitize_email( wp_unslash( $_POST['cd_contact_email'] ?? '' ) );

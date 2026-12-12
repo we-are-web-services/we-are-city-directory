@@ -105,6 +105,10 @@ class CD_Submission_Form {
 		if ( is_wp_error( $recaptcha ) ) {
 			wp_die( esc_html( $recaptcha->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
+		$turnstile = CD_Turnstile::verify_request( 'register' );
+		if ( is_wp_error( $turnstile ) ) {
+			wp_die( esc_html( $turnstile->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
+		}
 		if ( CD_Form_Guard::over_limit() ) {
 			wp_die( esc_html( CD_Form_Guard::limit_message() ), '', array( 'response' => 429, 'back_link' => true ) );
 		}
@@ -138,6 +142,10 @@ class CD_Submission_Form {
 		$recaptcha = CD_Recaptcha::verify_request( 'submit_listing' );
 		if ( is_wp_error( $recaptcha ) ) {
 			wp_die( esc_html( $recaptcha->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
+		}
+		$turnstile = CD_Turnstile::verify_request( 'submit_listing' );
+		if ( is_wp_error( $turnstile ) ) {
+			wp_die( esc_html( $turnstile->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
 
 		// Defensive backstops — render_form() already gates both of these before the form is

@@ -149,6 +149,13 @@ class CD_Assets {
 			wp_enqueue_script( 'cd-recaptcha', CD_PLUGIN_URL . 'assets/js/city-directory-recaptcha.js', array( 'cd-recaptcha-api' ), CD_VERSION, true );
 			wp_localize_script( 'cd-recaptcha', 'cdRecaptcha', array( 'siteKey' => CD_Recaptcha::site_key() ) );
 		}
+
+		// Cloudflare Turnstile (Phase 119): its script finds every .cf-turnstile widget and adds
+		// the response field to the form itself. Same pages as reCAPTCHA, but only when Turnstile
+		// has its own keys, so either check works alone.
+		if ( CD_Turnstile::is_configured() && $needs_recaptcha ) {
+			wp_enqueue_script( 'cd-turnstile-api', CD_Turnstile::SCRIPT_URL, array(), null, true );
+		}
 	}
 
 	/** The cdSettings object city-directory-map.js reads, front end and admin alike. */
