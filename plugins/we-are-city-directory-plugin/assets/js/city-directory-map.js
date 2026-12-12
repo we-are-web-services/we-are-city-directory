@@ -164,6 +164,9 @@
 			zoom: options.zoom || (listings.length > 1 ? 11 : listings.length === 1 ? 14 : home ? 12 : 4),
 			scrollwheel: options.scrollwheel !== false,
 			gestureHandling: options.scrollwheel === false ? 'cooperative' : 'auto',
+			// Google's newer default hides + and - behind a "camera controls" button; show the plain buttons (Phase 124).
+			zoomControl: true,
+			cameraControl: false,
 		};
 		// Settings > Map Look (Phase 108): Google's JSON style, when one is chosen.
 		if (window.cdSettings && Array.isArray(cdSettings.mapStyles) && cdSettings.mapStyles.length) {

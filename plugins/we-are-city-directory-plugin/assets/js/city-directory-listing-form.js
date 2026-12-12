@@ -345,6 +345,8 @@
 			zoom: hasPin ? 16 : 4,
 			mapTypeControl: true,
 			streetViewControl: false,
+			zoomControl: true,
+			cameraControl: false,
 			gestureHandling: 'cooperative'
 		};
 		// Settings > Map Look (Phase 108): the same style as the site's other maps.

@@ -4937,6 +4937,13 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 124 — Plus and Minus Buttons Back on the Maps (plugin 0.77.2, drafted on a branch, not merged, not installed)
+
+David, 2026-12-12: no plus or minus buttons on the maps. Found on wearegoliadtx.com (the Location page): Google's newer default map controls replace the + and - buttons with one round "Map camera controls" button, with the zoom buttons hidden inside it.
+
+- **Changed:** both map scripts now set `zoomControl: true` and `cameraControl: false`: the directory map (`city-directory-map.js`: Location page, Map block, listing pages) and the address-picking map on the listing form (`city-directory-listing-form.js`).
+- **Checked:** on the live Location page, a test map built with those two options in a browser showed the + and - buttons at the bottom right (screenshot looked at); `node --check` on both scripts. **Not checked:** the finished plugin on the site; a phone (phones zoom by pinching, and Google may still hide the buttons there); the listing-form map.
+
 ## Phase 123 — The News & Updates Category Is Administrators Only by Rule, No Checkbox (plugin 0.77.1, drafted on a branch, not merged, not installed)
 
 David, 2026-12-12: hardwire the administrators-only limit to the "We Are Goliad TX News & Updates" category instead of a checkbox on every category.
