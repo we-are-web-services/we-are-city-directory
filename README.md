@@ -4937,6 +4937,14 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 121 — "Create Post" Wording and a Short Description on a Listing Page (plugin 0.76.2, drafted on a branch, not merged, not installed)
+
+David, 2026-12-12: the box on a listing page said "Updates" with no explanation of what it does.
+
+- **Changed:** for someone who can post (the owner, or an administrator) the section heading is **Create Post** with a short paragraph under it (`CD_Listing_Updates::intro_text()`): what it is for, that it shows on the listing's page and in the site's Posts, and, for an owner, that posts are reviewed first and the package may limit how many per week (an administrator is told theirs go live at once, with no limit). The button reads Create Post. Everyone else sees the heading **Posts** over the list, as before. When the form is shown above a list, that list sits under **Recent Posts**. Every message, the note beside the button, the Add Post notice and the error text say "post" instead of "update".
+- **Not changed:** the code, classes and the `#cd-updates` link target keep their names, so existing links and styles still work.
+- **Checked:** `php -l`. **Not checked:** in a browser.
+
 ## Phase 120 — Add Post Is a Short Post Form, Not the Listing Form (plugin 0.76.1, drafted on a branch, not merged, not installed)
 
 Found 2026-12-12 by David on wearegoliadtx.com: the Add Post page (an administrator's view) showed the full listing form: a package to pick, several categories, and the address and map pin fields. A post is not a listing: it belongs to a listing (or to the whole site), has one category, and never gets its own location or map pin. Visitors who are not administrators already saw only a notice that points to their own listings (Phase 71).

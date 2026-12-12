@@ -176,7 +176,7 @@ class CD_Submission_Form {
 		// Posts are made from a listing (Phase 71) or the Add Post form (Phase 120), never through this
 		// listing form: a post has no package, address or map pin.
 		if ( CD_Listing_Updates::POST_TYPE === $post_type ) {
-			wp_die( esc_html__( 'Posts are added from your own listing page. Open one of your listings and use "Post an update".', 'city-directory' ), '', array( 'response' => 403, 'back_link' => true ) );
+			wp_die( esc_html__( 'Posts are added from your own listing page. Open one of your listings and use "Create Post".', 'city-directory' ), '', array( 'response' => 403, 'back_link' => true ) );
 		}
 
 		$title = sanitize_text_field( wp_unslash( $_POST['cd_title'] ?? '' ) );
