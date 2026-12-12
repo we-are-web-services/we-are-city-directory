@@ -4937,6 +4937,19 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 125 — Listing Stats From Google Analytics (0.78.0)
+
+A "Listing Stats" box on a listing page: page views and visitors for the last 7, 30 and 90 days, a 30-day trend line, and where visits came from (Organic Search, Direct and so on). It is shown to the listing's owner when the listing holds the Featured badge, and to administrators on any listing. Owners see counts only.
+
+- **Source:** the Google Analytics 4 Data API, read through a read-only Google service account (Viewer on the city's GA4 property). `CD_Listing_Stats` signs a short-lived token itself (RS256 JWT with `openssl_sign`, no Google library) and makes one `batchRunReports` call per listing, filtered to that listing's exact page path.
+- **Settings:** Listings > Settings > Listing Stats (Google Analytics): the GA4 property ID, and the service account's JSON key. The key field is write-only and is never printed back; only `client_email` and `private_key` are kept, and the saved service account's email is shown so it can be added as Viewer. Each city site saves its own property and key (decision D-04: separate keys per city).
+- **Speed and limits:** answers are cached for 6 hours per listing; when the cache is empty the box fills in through admin-ajax after the page has loaded, so a visitor never waits on Google. After a Google error the site waits 10 minutes before asking again. Administrators see Google's own error text; owners get a plain message.
+- **Who:** `CD_Listing_Stats::can_view()`; owners need `CD_Badges::listing_has_featured_badge()`; the filter `cd_listing_stats_can_view` can widen or narrow that.
+- **Off by default:** with no property ID and key saved nothing is shown and nothing is called.
+- **Files:** `includes/class-cd-listing-stats.php`, `assets/js/city-directory-listing-stats.js`, a short CSS block, a line in `templates/single-listing.php`, and the settings section.
+- **Not yet:** action counts (Call, Website, Directions clicks as GA4 events) are a later step. The Privacy Policy needs one sentence that owners see visit counts for their listing.
+- **Tested:** the sign-in token (signature verified with the matching public key), the report request, parsing of a sample Google answer, caching, who may view, escaping and the error back-off, all outside WordPress with stubs. Not yet tested against real Google or in a browser.
+
 ## Phase 124 — Plus and Minus Buttons Back on the Maps (plugin 0.77.2, drafted on a branch, not merged, not installed)
 
 David, 2026-12-12: no plus or minus buttons on the maps. Found on wearegoliadtx.com (the Location page): Google's newer default map controls replace the + and - buttons with one round "Map camera controls" button, with the zoom buttons hidden inside it.

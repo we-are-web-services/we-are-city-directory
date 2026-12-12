@@ -2017,3 +2017,15 @@ a.cd-card-action {
 	-webkit-mask-size: contain;
 	mask-size: contain;
 }
+
+/* Listing Stats (Phase 125) */
+.cd-listing-stats { margin: 2em 0; padding: 1em 1.25em; border: 1px solid rgba(0, 0, 0, .15); border-radius: 6px; }
+.cd-listing-stats h2 { margin-top: 0; }
+.cd-listing-stats h3 { margin: 1.25em 0 .5em; font-size: 1em; }
+.cd-listing-stats__intro, .cd-listing-stats__note { font-size: .9em; opacity: .8; }
+.cd-listing-stats__table { width: 100%; max-width: 32em; border-collapse: collapse; margin: 1em 0; }
+.cd-listing-stats__table th, .cd-listing-stats__table td { padding: .4em .6em; text-align: left; border-bottom: 1px solid rgba(0, 0, 0, .1); }
+.cd-listing-stats__table td { font-variant-numeric: tabular-nums; }
+.cd-listing-stats__trend { display: block; width: 100%; max-width: 32em; height: 48px; margin: .5em 0 1em; color: var(--cd-primary, #1a73e8); }
+.cd-listing-stats__sources { list-style: none; margin: 0; padding: 0; max-width: 32em; }
+.cd-listing-stats__sources li { display: flex; justify-content: space-between; padding: .25em 0; border-bottom: 1px solid rgba(0, 0, 0, .08); }

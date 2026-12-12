@@ -164,6 +164,8 @@ class CD_Admin_Settings {
 		register_setting( self::OPTION_GROUP, 'cd_recaptcha_secret_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_turnstile_site_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_turnstile_secret_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( self::OPTION_GROUP, CD_Listing_Stats::OPTION_PROPERTY, array( 'sanitize_callback' => array( __CLASS__, 'sanitize_ga_property' ) ) );
+		register_setting( self::OPTION_GROUP, CD_Listing_Stats::OPTION_KEY, array( 'sanitize_callback' => array( 'CD_Listing_Stats', 'sanitize_key' ) ) );
 		register_setting( self::OPTION_GROUP, 'cd_recaptcha_threshold', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_recaptcha_threshold' ), 'default' => 0.5 ) );
 		register_setting( self::OPTION_GROUP, 'cd_use_ai_descriptions', array( 'sanitize_callback' => 'absint', 'default' => 0 ) );
 		register_setting( self::OPTION_GROUP, 'cd_anthropic_api_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
@@ -190,6 +192,7 @@ class CD_Admin_Settings {
 		add_settings_section( 'cd_facebook', __( 'Facebook Auto-Post', 'city-directory' ), array( __CLASS__, 'section_facebook' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_recaptcha', __( 'reCAPTCHA', 'city-directory' ), array( __CLASS__, 'section_recaptcha' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_turnstile', __( 'Cloudflare Turnstile', 'city-directory' ), array( __CLASS__, 'section_turnstile' ), self::PAGE_SLUG );
+		add_settings_section( 'cd_listing_stats', __( 'Listing Stats (Google Analytics)', 'city-directory' ), array( __CLASS__, 'section_listing_stats' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_stripe', __( 'Stripe (Paid Packages)', 'city-directory' ), array( __CLASS__, 'section_stripe' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_ai_descriptions', __( 'AI Business Descriptions (Import from Google Places)', 'city-directory' ), array( __CLASS__, 'section_ai_descriptions' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_updates', __( 'Automatic Updates', 'city-directory' ), array( __CLASS__, 'section_updates' ), self::PAGE_SLUG );
@@ -382,6 +385,20 @@ class CD_Admin_Settings {
 			array( __CLASS__, 'field_turnstile_secret_key' ),
 			self::PAGE_SLUG,
 			'cd_turnstile'
+		);
+		add_settings_field(
+			CD_Listing_Stats::OPTION_PROPERTY,
+			__( 'GA4 Property ID', 'city-directory' ),
+			array( __CLASS__, 'field_ga_property' ),
+			self::PAGE_SLUG,
+			'cd_listing_stats'
+		);
+		add_settings_field(
+			CD_Listing_Stats::OPTION_KEY,
+			__( 'Service Account Key', 'city-directory' ),
+			array( __CLASS__, 'field_ga_key' ),
+			self::PAGE_SLUG,
+			'cd_listing_stats'
 		);
 		add_settings_field(
 			'cd_stripe_mode',
@@ -997,6 +1014,43 @@ class CD_Admin_Settings {
 			'<input type="password" class="regular-text" name="cd_turnstile_secret_key" value="%s" placeholder="%s"' . self::credential_attrs( true ) . ' />',
 			esc_attr( get_option( 'cd_turnstile_secret_key', '' ) ),
 			esc_attr__( 'Paste your secret key (starts with 0x…)', 'city-directory' )
+		);
+	}
+
+	public static function section_listing_stats() {
+		printf(
+			'<p class="description">%s</p>',
+			esc_html__( 'Shows a "Listing Stats" box (page views, visitors, where visits came from) on a listing page to its owner when the listing is Featured, and to administrators on any listing. It reads Google Analytics 4 through a read-only service account. In Google Cloud, turn on the "Google Analytics Data API", create a service account and a JSON key, then in Google Analytics add the service account\'s email as a Viewer on this site\'s property. Paste the property ID and the whole JSON key here. Leave both blank to leave the box off.', 'city-directory' )
+		);
+		if ( CD_Listing_Stats::is_configured() ) {
+			printf(
+				'<p><strong>%s</strong> %s</p>',
+				esc_html__( 'Saved. Service account:', 'city-directory' ),
+				esc_html( CD_Listing_Stats::service_account_email() )
+			);
+		}
+	}
+
+	public static function sanitize_ga_property( $value ) {
+		return preg_replace( '/\D+/', '', (string) $value );
+	}
+
+	public static function field_ga_property() {
+		printf(
+			'<input type="text" class="regular-text" name="%s" value="%s" placeholder="%s"' . self::credential_attrs( false ) . ' />',
+			esc_attr( CD_Listing_Stats::OPTION_PROPERTY ),
+			esc_attr( CD_Listing_Stats::property_id() ),
+			esc_attr__( 'Numbers only, from Admin > Property details', 'city-directory' )
+		);
+	}
+
+	public static function field_ga_key() {
+		$saved = null !== CD_Listing_Stats::credentials();
+		printf(
+			'<textarea class="large-text code" rows="4" name="%s" placeholder="%s"' . self::credential_attrs( true ) . '></textarea><p class="description">%s</p>',
+			esc_attr( CD_Listing_Stats::OPTION_KEY ),
+			esc_attr( $saved ? __( 'A key is saved. Paste a new key here only to replace it.', 'city-directory' ) : __( 'Paste the whole JSON key file', 'city-directory' ) ),
+			esc_html__( 'The key is never shown again after saving.', 'city-directory' )
 		);
 	}
 
