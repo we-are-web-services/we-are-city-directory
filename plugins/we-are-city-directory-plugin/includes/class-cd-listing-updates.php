@@ -91,7 +91,7 @@ class CD_Listing_Updates {
 			exit;
 		}
 		if ( ! $site_wide && ! self::can_post_to( $user_id, $listing ) ) {
-			wp_die( esc_html__( 'You can only post updates on your own published listings.', 'city-directory' ), '', array( 'response' => 403, 'back_link' => true ) );
+			wp_die( esc_html__( 'You can only create posts on your own published listings.', 'city-directory' ), '', array( 'response' => 403, 'back_link' => true ) );
 		}
 
 		$title = sanitize_text_field( wp_unslash( $_POST['cd_update_title'] ?? '' ) );
@@ -165,12 +165,16 @@ class CD_Listing_Updates {
 
 		ob_start();
 		echo '<section class="cd-updates" id="cd-updates">';
-		printf( '<h3 class="cd-updates-heading">%s</h3>', esc_html__( 'Updates', 'city-directory' ) );
+		printf( '<h3 class="cd-updates-heading">%s</h3>', esc_html( $can_post ? __( 'Create Post', 'city-directory' ) : __( 'Posts', 'city-directory' ) ) );
 		if ( $message ) {
 			printf( '<p class="cd-notice cd-updates-message" role="status">%s</p>', esc_html( $message ) );
 		}
 		if ( $can_post ) {
+			printf( '<p class="cd-updates-intro">%s</p>', esc_html( self::intro_text() ) );
 			echo self::render_form( $listing ); // phpcs:ignore -- escaped inside render_form().
+			if ( $updates ) {
+				printf( '<h4 class="cd-updates-subheading">%s</h4>', esc_html__( 'Recent Posts', 'city-directory' ) );
+			}
 		}
 		foreach ( $updates as $update ) {
 			$terms = get_the_terms( $update->ID, CD_Directory_Types::category_tax( self::POST_TYPE ) );
@@ -187,13 +191,22 @@ class CD_Listing_Updates {
 		return ob_get_clean();
 	}
 
+	/** What Create Post does, in plain words, for the listing owner (or administrator) looking at the form. */
+	public static function intro_text() {
+		$text = __( 'Share news with the people who visit your listing: a sale, an event, a new hire, a thank-you. Choose a category, add a title and your message. Your post shows on this listing\'s page and in the site\'s Posts.', 'city-directory' );
+		if ( current_user_can( 'manage_options' ) ) {
+			return $text . ' ' . __( 'Posts you create go live right away, with no weekly limit.', 'city-directory' );
+		}
+		return $text . ' ' . __( 'Posts are reviewed before they appear, and your package may limit how many you can create each week.', 'city-directory' );
+	}
+
 	protected static function message_for( $code ) {
 		$messages = array(
-			'pending' => __( 'Thanks! Your update has been submitted and is awaiting approval.', 'city-directory' ),
-			'live'    => __( 'Your update is published.', 'city-directory' ),
-			'limit'   => __( 'You have reached the number of updates your plan allows per week. Please try again later.', 'city-directory' ),
-			'error'   => __( 'Your update was not saved. Please add a title, some text and a category.', 'city-directory' ),
-			'verify'  => __( 'Please verify your email address before posting an update.', 'city-directory' ),
+			'pending' => __( 'Thanks! Your post has been submitted and is awaiting approval.', 'city-directory' ),
+			'live'    => __( 'Your post is published.', 'city-directory' ),
+			'limit'   => __( 'You have reached the number of posts your plan allows per week. Please try again later.', 'city-directory' ),
+			'error'   => __( 'Your post was not saved. Please add a title, some text and a category.', 'city-directory' ),
+			'verify'  => __( 'Please verify your email address before creating a post.', 'city-directory' ),
 		);
 		return $messages[ $code ] ?? '';
 	}
@@ -243,9 +256,9 @@ class CD_Listing_Updates {
 				<label for="cd-update-body"><?php esc_html_e( 'What would you like to share?', 'city-directory' ); ?></label><br />
 				<textarea id="cd-update-body" name="cd_update_body" rows="4" required></textarea>
 			</p>
-			<p><button type="submit" class="cd-button"><?php esc_html_e( 'Post an update', 'city-directory' ); ?></button>
+			<p><button type="submit" class="cd-button"><?php esc_html_e( 'Create Post', 'city-directory' ); ?></button>
 			<?php if ( ! current_user_can( 'manage_options' ) ) : ?>
-				<span class="cd-update-note"><?php esc_html_e( 'Updates are reviewed before they appear.', 'city-directory' ); ?></span>
+				<span class="cd-update-note"><?php esc_html_e( 'Posts are reviewed before they appear.', 'city-directory' ); ?></span>
 			<?php endif; ?></p>
 		</form>
 		<?php
@@ -254,7 +267,7 @@ class CD_Listing_Updates {
 
 	/**
 	 * The Add Post page for an administrator (Phase 120): the same short form as a listing's own
-	 * "Post an update" box (category, title, text), plus a "Posted From" picker. A post is not a
+	 * "Create Post" box (category, title, text), plus a "Posted From" picker. A post is not a
 	 * listing: no package, no address or map pin, and one category only.
 	 */
 	public static function render_add_post_form() {
@@ -272,7 +285,7 @@ class CD_Listing_Updates {
 	public static function render_add_post_notice() {
 		ob_start();
 		echo '<div class="cd-add-post-notice">';
-		echo '<p>' . esc_html__( 'Updates are posted from your own listing. Open one of your listings and use "Post an update" there.', 'city-directory' ) . '</p>';
+		echo '<p>' . esc_html__( 'Posts are created from your own listing. Open one of your listings and use "Create Post" there.', 'city-directory' ) . '</p>';
 		$listings = self::listings_for_user( get_current_user_id() );
 		if ( $listings ) {
 			echo '<ul>';
@@ -281,7 +294,7 @@ class CD_Listing_Updates {
 			}
 			echo '</ul>';
 		} else {
-			echo '<p>' . esc_html__( 'You do not have a published listing yet. Once one of your listings is published you can post updates from it.', 'city-directory' ) . '</p>';
+			echo '<p>' . esc_html__( 'You do not have a published listing yet. Once one of your listings is published you can create posts from it.', 'city-directory' ) . '</p>';
 		}
 		echo '</div>';
 		return ob_get_clean();
