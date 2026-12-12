@@ -98,7 +98,7 @@ class CD_Listing_Updates {
 		$body  = wp_kses_post( wp_unslash( $_POST['cd_update_body'] ?? '' ) );
 		$cat   = (int) ( $_POST['cd_update_category'] ?? 0 );
 		$tax   = CD_Directory_Types::category_tax( self::POST_TYPE );
-		if ( '' === $title || '' === trim( wp_strip_all_tags( $body ) ) || ! $cat || ! term_exists( $cat, $tax ) ) {
+		if ( '' === $title || '' === trim( wp_strip_all_tags( $body ) ) || ! $cat || ! term_exists( $cat, $tax ) || ! in_array( $cat, wp_list_pluck( self::category_choices(), 'term_id' ), true ) ) {
 			wp_safe_redirect( add_query_arg( 'cd_update', 'error', $back ) . '#cd-updates' );
 			exit;
 		}
@@ -191,6 +191,32 @@ class CD_Listing_Updates {
 		return ob_get_clean();
 	}
 
+	/**
+	 * The categories the current user can pick on a post (Phase 122): never Uncategorized, and the
+	 * ones marked Administrators Only only for an administrator.
+	 *
+	 * @return WP_Term[]
+	 */
+	public static function category_choices() {
+		$terms = get_terms( array( 'taxonomy' => CD_Directory_Types::category_tax( self::POST_TYPE ), 'hide_empty' => false ) );
+		if ( is_wp_error( $terms ) || ! $terms ) {
+			return array();
+		}
+		$is_admin      = current_user_can( 'manage_options' );
+		$choices  = array();
+		foreach ( $terms as $term ) {
+			// Matched by slug or name (not through CD_Listing_Form::uncategorized_term_id(), which would make one).
+			if ( 0 === strpos( $term->slug, 'uncategorized' ) || 'uncategorized' === strtolower( $term->name ) ) {
+				continue;
+			}
+			if ( ! $is_admin && CD_Category_Meta::admin_only( $term->term_id ) ) {
+				continue;
+			}
+			$choices[] = $term;
+		}
+		return $choices;
+	}
+
 	/** What Create Post does, in plain words, for the listing owner (or administrator) looking at the form. */
 	public static function intro_text() {
 		$text = __( 'Share news with the people who visit your listing: a sale, an event, a new hire, a thank-you. Choose a category, add a title and your message. Your post shows on this listing\'s page and in the site\'s Posts.', 'city-directory' );
@@ -217,8 +243,8 @@ class CD_Listing_Updates {
 	 * listing, for site-wide news.
 	 */
 	protected static function render_form( $listing, array $listings = array() ) {
-		$cats = get_terms( array( 'taxonomy' => CD_Directory_Types::category_tax( self::POST_TYPE ), 'hide_empty' => false ) );
-		if ( is_wp_error( $cats ) || ! $cats ) {
+		$cats = self::category_choices();
+		if ( ! $cats ) {
 			return '';
 		}
 		ob_start();
