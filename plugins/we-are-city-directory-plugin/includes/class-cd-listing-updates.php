@@ -209,7 +209,7 @@ class CD_Listing_Updates {
 			if ( 0 === strpos( $term->slug, 'uncategorized' ) || 'uncategorized' === strtolower( $term->name ) ) {
 				continue;
 			}
-			if ( ! $is_admin && CD_Category_Meta::admin_only( $term->term_id ) ) {
+			if ( ! $is_admin && CD_Category_Meta::admin_only( $term ) ) {
 				continue;
 			}
 			$choices[] = $term;

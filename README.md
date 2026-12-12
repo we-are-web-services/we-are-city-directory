@@ -4937,6 +4937,15 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 123 — The News & Updates Category Is Administrators Only by Rule, No Checkbox (plugin 0.77.1, drafted on a branch, not merged, not installed)
+
+David, 2026-12-12: hardwire the administrators-only limit to the "We Are Goliad TX News & Updates" category instead of a checkbox on every category.
+
+- **Changed:** removed the Administrators Only checkbox and its saved setting (Phase 122, plugin 0.77.0; it was never ticked on any category). `CD_Category_Meta::admin_only( $term )` is now true for the category whose address is the site name plus "News & Updates" (`sanitize_title( get_bloginfo( 'name' ) . ' News & Updates' )`; on We Are Goliad TX, `we-are-goliad-tx-news-updates`). Each city's own News & Updates category gets the rule with no setting. The filter `cd_admin_only_post_category_slugs` can change or add addresses.
+- **Unchanged:** owners do not see that category in Create Post, a hand-built request for it is refused, administrators see every category, Uncategorized stays hidden for everyone.
+- **Catch:** renaming the site or editing that category's address stops the rule matching.
+- **Checked:** `php -l`; the address for "We Are Goliad TX News & Updates" worked out by hand to match the live category's address. **Not checked:** in WordPress or a browser.
+
 ## Phase 122 — Administrators-Only Post Categories, No Uncategorized on a Post (plugin 0.77.0, drafted on a branch, not merged, not installed)
 
 David, 2026-12-12: the "We Are Goliad TX News & Updates" category should be for administrators only, a "General Post" category is needed, and Uncategorized should not be a choice on a post.
