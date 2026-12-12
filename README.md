@@ -4937,6 +4937,16 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 122 — Administrators-Only Post Categories, No Uncategorized on a Post (plugin 0.77.0, drafted on a branch, not merged, not installed)
+
+David, 2026-12-12: the "We Are Goliad TX News & Updates" category should be for administrators only, a "General Post" category is needed, and Uncategorized should not be a choice on a post.
+
+- **Added:** a checkbox **Administrators Only** on the Posts categories' add and edit screens (term meta `cd_admin_only`; `CD_Category_Meta::admin_only()`). Only the Posts type's categories show it.
+- **Changed:** `CD_Listing_Updates::category_choices()` feeds the Create Post and Add Post forms and the save check: it leaves out Uncategorized (matched by slug or name, never created) and, for anyone but an administrator, any Administrators Only category. A hand-built request for either is refused ("Your post was not saved...").
+- **Site data, not code (done by hand on each site after installing):** make "We Are Goliad TX News & Updates" Administrators Only and add a "General Post" category. Existing posts keep their categories.
+- **Not changed:** the Uncategorized term itself still exists (WordPress and the listing forms use it as a fallback); a post made in wp-admin can still use it.
+- **Checked:** `php -l`; the filter's logic on sample categories (owner and administrator). **Not checked:** in WordPress or a browser.
+
 ## Phase 121 — "Create Post" Wording and a Short Description on a Listing Page (plugin 0.76.2, drafted on a branch, not merged, not installed)
 
 David, 2026-12-12: the box on a listing page said "Updates" with no explanation of what it does.
