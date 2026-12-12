@@ -4937,6 +4937,16 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 120 — Add Post Is a Short Post Form, Not the Listing Form (plugin 0.76.1, drafted on a branch, not merged, not installed)
+
+Found 2026-12-12 by David on wearegoliadtx.com: the Add Post page (an administrator's view) showed the full listing form: a package to pick, several categories, and the address and map pin fields. A post is not a listing: it belongs to a listing (or to the whole site), has one category, and never gets its own location or map pin. Visitors who are not administrators already saw only a notice that points to their own listings (Phase 71).
+
+- **Changed:** for an administrator, the Add Post page now shows the same short form as a listing's own "Post an update" box (Category as a single choice, Title, text), plus **Posted From**: a list of listings whose first choice is "None (site-wide post)". New `CD_Listing_Updates::render_add_post_form()`; `render_form()` takes no listing when used there. `CD_Listing_Updates::handle_submit()` lets an administrator post with no listing (parent 0); everyone else still needs their own published listing.
+- **Closed off:** `CD_Submission_Form::handle_submission()` now refuses the Posts type for everyone, administrators included, so the old listing form cannot make a post with a package or an address.
+- **How it differs from the form on a listing page:** the same fields and the same handler. On a listing page the listing is fixed (a hidden field), an owner's update waits for approval and counts against the package's posts per week, and only the owner or an administrator sees the form. On Add Post (administrators only) the listing is chosen or left blank, and the post is published at once with no weekly limit.
+- **Not changed:** the wp-admin edit screen for a post still shows the listing "Information" box with address fields (not asked for yet; a post saved there has no pin because its address stays empty); a featured image cannot be added from the front-end post form.
+- **Checked:** `php -l`. **Not checked:** in a real WordPress or a browser; a post made from the page; the wp-admin screen.
+
 ## Phase 119 — Cloudflare Turnstile Next to reCAPTCHA (plugin 0.76.0, drafted on a branch, not merged, not installed)
 
 Found 2026-12-08 to 2026-12-11 on wearegoliadtx.com: a bot kept creating accounts (310 to 322), claims, contact messages and reports. reCAPTCHA v3 scored it 0.9 (human) even at a 0.9 threshold, and the 0.75.1 timing token did not stop it (David, 2026-12-12: draft Turnstile).
