@@ -39,6 +39,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 				<?php echo CD_Form_Guard::form_markup(); // phpcs:ignore -- already escaped internally. ?>
 				<?php echo CD_Recaptcha::form_markup( 'report' ); // phpcs:ignore -- already escaped internally. ?>
+				<?php echo CD_Turnstile::form_markup( 'report' ); // phpcs:ignore -- already escaped internally. ?>
 
 				<button type="submit"><?php esc_html_e( 'Send Report', 'city-directory' ); ?></button>
 			</form>

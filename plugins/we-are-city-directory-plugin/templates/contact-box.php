@@ -31,6 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 			<?php echo CD_Form_Guard::form_markup(); // phpcs:ignore -- already escaped internally. ?>
 			<?php echo CD_Recaptcha::form_markup( 'contact' ); // phpcs:ignore -- already escaped internally. ?>
+			<?php echo CD_Turnstile::form_markup( 'contact' ); // phpcs:ignore -- already escaped internally. ?>
 
 			<button type="submit"><?php esc_html_e( 'Send Message', 'city-directory' ); ?></button>
 			<p class="cd-contact-privacy"><?php esc_html_e( 'Your message goes straight to the business by email. Your email address is only shared with them.', 'city-directory' ); ?></p>

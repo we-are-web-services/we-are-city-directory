@@ -301,6 +301,10 @@ class CD_Claims {
 		if ( is_wp_error( $recaptcha ) ) {
 			wp_die( esc_html( $recaptcha->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
 		}
+		$turnstile = CD_Turnstile::verify_request( 'claim' );
+		if ( is_wp_error( $turnstile ) ) {
+			wp_die( esc_html( $turnstile->get_error_message() ), '', array( 'response' => 400, 'back_link' => true ) );
+		}
 		if ( CD_Form_Guard::over_limit() ) {
 			wp_die( esc_html( CD_Form_Guard::limit_message() ), '', array( 'response' => 429, 'back_link' => true ) );
 		}

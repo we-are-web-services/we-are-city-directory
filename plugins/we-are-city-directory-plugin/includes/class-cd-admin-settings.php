@@ -24,6 +24,8 @@ class CD_Admin_Settings {
 			'cd_facebook_page_access_token'  => __( 'Facebook Page Access Token', 'city-directory' ),
 			'cd_recaptcha_site_key'          => __( 'reCAPTCHA Site Key', 'city-directory' ),
 			'cd_recaptcha_secret_key'        => __( 'reCAPTCHA Secret Key', 'city-directory' ),
+			'cd_turnstile_site_key'          => __( 'Turnstile Site Key', 'city-directory' ),
+			'cd_turnstile_secret_key'        => __( 'Turnstile Secret Key', 'city-directory' ),
 			'cd_anthropic_api_key'           => __( 'Anthropic API Key', 'city-directory' ),
 			'cd_github_access_token'         => __( 'GitHub Access Token', 'city-directory' ),
 			'cd_stripe_secret_key_test'      => __( 'Stripe Secret Key (Test)', 'city-directory' ),
@@ -160,6 +162,8 @@ class CD_Admin_Settings {
 		register_setting( self::OPTION_GROUP, 'cd_facebook_page_access_token', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_recaptcha_site_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_recaptcha_secret_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( self::OPTION_GROUP, 'cd_turnstile_site_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( self::OPTION_GROUP, 'cd_turnstile_secret_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_recaptcha_threshold', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_recaptcha_threshold' ), 'default' => 0.5 ) );
 		register_setting( self::OPTION_GROUP, 'cd_use_ai_descriptions', array( 'sanitize_callback' => 'absint', 'default' => 0 ) );
 		register_setting( self::OPTION_GROUP, 'cd_anthropic_api_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
@@ -185,6 +189,7 @@ class CD_Admin_Settings {
 		add_settings_section( 'cd_notifications', __( 'Email Notifications', 'city-directory' ), array( __CLASS__, 'section_notifications' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_facebook', __( 'Facebook Auto-Post', 'city-directory' ), array( __CLASS__, 'section_facebook' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_recaptcha', __( 'reCAPTCHA', 'city-directory' ), array( __CLASS__, 'section_recaptcha' ), self::PAGE_SLUG );
+		add_settings_section( 'cd_turnstile', __( 'Cloudflare Turnstile', 'city-directory' ), array( __CLASS__, 'section_turnstile' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_stripe', __( 'Stripe (Paid Packages)', 'city-directory' ), array( __CLASS__, 'section_stripe' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_ai_descriptions', __( 'AI Business Descriptions (Import from Google Places)', 'city-directory' ), array( __CLASS__, 'section_ai_descriptions' ), self::PAGE_SLUG );
 		add_settings_section( 'cd_updates', __( 'Automatic Updates', 'city-directory' ), array( __CLASS__, 'section_updates' ), self::PAGE_SLUG );
@@ -363,6 +368,20 @@ class CD_Admin_Settings {
 			array( __CLASS__, 'field_recaptcha_threshold' ),
 			self::PAGE_SLUG,
 			'cd_recaptcha'
+		);
+		add_settings_field(
+			'cd_turnstile_site_key',
+			__( 'Site Key', 'city-directory' ),
+			array( __CLASS__, 'field_turnstile_site_key' ),
+			self::PAGE_SLUG,
+			'cd_turnstile'
+		);
+		add_settings_field(
+			'cd_turnstile_secret_key',
+			__( 'Secret Key', 'city-directory' ),
+			array( __CLASS__, 'field_turnstile_secret_key' ),
+			self::PAGE_SLUG,
+			'cd_turnstile'
 		);
 		add_settings_field(
 			'cd_stripe_mode',
@@ -955,6 +974,29 @@ class CD_Admin_Settings {
 			<p class="description">%s</p>',
 			esc_attr( CD_Recaptcha::score_threshold() ),
 			esc_html__( 'reCAPTCHA v3 scores every visitor from 0.0 (almost certainly a bot) to 1.0 (almost certainly human), with no visible checkbox or challenge either way. A submission scoring below this is blocked. 0.5 is Google\'s own suggested default — raise it if spam is still getting through, lower it if real visitors are being blocked.', 'city-directory' )
+		);
+	}
+
+	public static function section_turnstile() {
+		printf(
+			'<p class="description">%s</p>',
+			esc_html__( 'Cloudflare Turnstile is a second bot check that works together with reCAPTCHA. Most visitors see nothing; suspicious ones get a small checkbox. It covers account registration, listing submission, claims, contact messages and reports (not the login form). A form is accepted only if every check you have turned on passes. Get a free site key and secret key in the Cloudflare dashboard under Turnstile (add this site\'s domain, widget mode "Managed"). Leave both blank to leave Turnstile off.', 'city-directory' )
+		);
+	}
+
+	public static function field_turnstile_site_key() {
+		printf(
+			'<input type="text" class="regular-text" name="cd_turnstile_site_key" value="%s" placeholder="%s"' . self::credential_attrs( false ) . ' />',
+			esc_attr( get_option( 'cd_turnstile_site_key', '' ) ),
+			esc_attr__( 'Paste your site key (starts with 0x…)', 'city-directory' )
+		);
+	}
+
+	public static function field_turnstile_secret_key() {
+		printf(
+			'<input type="password" class="regular-text" name="cd_turnstile_secret_key" value="%s" placeholder="%s"' . self::credential_attrs( true ) . ' />',
+			esc_attr( get_option( 'cd_turnstile_secret_key', '' ) ),
+			esc_attr__( 'Paste your secret key (starts with 0x…)', 'city-directory' )
 		);
 	}
 

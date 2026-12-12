@@ -4937,6 +4937,16 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 119 — Cloudflare Turnstile Next to reCAPTCHA (plugin 0.76.0, drafted on a branch, not merged, not installed)
+
+Found 2026-12-08 to 2026-12-11 on wearegoliadtx.com: a bot kept creating accounts (310 to 322), claims, contact messages and reports. reCAPTCHA v3 scored it 0.9 (human) even at a 0.9 threshold, and the 0.75.1 timing token did not stop it (David, 2026-12-12: draft Turnstile).
+
+- **Added:** `CD_Turnstile` (`includes/class-cd-turnstile.php`): a Turnstile widget (`.cf-turnstile`, managed mode) printed in the claim (both forms), contact, report, registration and submission forms, and a server check against Cloudflare's siteverify (success flag and action name; single-use tokens). Cloudflare's own script renders the widget and adds the response field, so there is no JavaScript of ours. The script loads on the same pages as reCAPTCHA. New settings section **Cloudflare Turnstile** (site key, secret key) under Listings > Settings.
+- **How it combines:** a form is accepted only if every configured check passes (timing token, reCAPTCHA, Turnstile). With no Turnstile keys saved, nothing changes. Either of reCAPTCHA and Turnstile works alone.
+- **On purpose:** the login form has no Turnstile (the bot signs up; it does not log in). A network failure reaching Cloudflare lets the form through (same choice as reCAPTCHA); the other checks still apply.
+- **Checked:** `php -l` on every plugin file; a stub test of `CD_Turnstile` (off when unconfigured, refuses a missing token, a failed check and a token for another form, passes a good one). **Not checked:** in a real WordPress or a browser; the widget in each of the six forms; the cached-page case; whether it stops the bot.
+- **To turn on:** install 0.76.0, create a Turnstile widget in Cloudflare (domain wearegoliadtx.com, mode Managed), save the site and secret keys in Listings > Settings. Then David may lower the reCAPTCHA threshold to 0.5.
+
 ## Phase 118 — Timing Token on the Contact and Report Forms (plugin 0.75.1, drafted on a branch, not merged, not installed)
 
 Found 2026-12-08 on wearegoliadtx.com: after the Phase 113 to 115 fixes, a bot kept sending contact messages and reports about one post, then creating an account and a claim, all within about a minute, with reCAPTCHA v3 passing. The contact and report forms had the nonce, reCAPTCHA and a per-address hourly limit, but not the signed timing token the claim and registration forms have.
