@@ -5864,3 +5864,12 @@ the owner before any of it was built:
 Both the archive/search page and the single-listing page also work as real URLs
 (`/listings/`, `/listings/{slug}/`, `/listing-category/{slug}/`) without needing the shortcodes —
 those are for embedding search/submission inside an arbitrary page.
+
+## Phase 134 — Page Featured Images Match the Listing Page Photo (theme 1.4.0, done, not yet installed)
+
+David's request (2026-12-13): the Add Listing, Add Event Listing, Add Post, Add Point of Interest and Add Non-Profit pages should have a header image the same size as a listing page's featured image. The pages' header is the page's own Featured image; the theme drew it inside the 1200px content column at the image's own proportions, so the Add pages came out at three different heights (about 597, 616 and 800px).
+
+- **Theme 1.4.0, `style.css`:** on pages only (`body.page`), a page's featured image now runs edge to edge (100vw), 21:9, no taller than 560px, 4:3 at 600px and under, with the image covering the box. The title above it and the content below keep the content width. Posts, listings and archives are untouched. The plugin is unchanged.
+- **Tested on the live pages in a browser, with the rule injected before committing:** Add Event, Add Post and Add Point of Interest all measure 1300 x 557 at a 1300px screen and 390 x 293 at a 390px screen, the same as a listing page's photo (1300 x 557); no sideways scrolling.
+- **Not changed:** About Us, Terms, FAQ, Contact, Privacy and Register open with the Featured Listing block, which is empty while no listing carries the Featured badge; that is separate.
+

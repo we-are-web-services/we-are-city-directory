@@ -4,7 +4,7 @@ Theme URI: https://github.com/we-are-web-services/we-are-city-directory
 Author: We Are Web Services
 Author URI:
 Description: The companion starter theme for the We Are City Hub plugin's multi-city site template. Based on Underscores (_s).
-Version: 1.3.11
+Version: 1.4.0
 Tested up to: 5.4
 Requires PHP: 5.6
 License: GNU General Public License v2 or later
@@ -1591,6 +1591,32 @@ body.cd-bottom-nav-all .cd-app-nav #primary-menu > li.cd-open > a .cd-nav-label:
 
 .cd-listing-body {
 	padding-top: 0.5rem;
+}
+
+/* A page's featured image (theme 1.4.0): runs edge to edge at the same shape as a listing page's photo (21:9,
+   no taller than 560px, 4:3 on a phone), so every Add page, and any page given a featured image, matches.
+   The title above it and the content below keep the content width. Pages only: posts and listings are untouched. */
+body.page .site-main > article > .post-thumbnail {
+	display: block;
+	box-sizing: border-box;
+	width: 100vw;
+	max-width: 100vw;
+	margin: 0 0 24px calc(50% - 50vw);
+	padding: 0;
+	overflow: hidden;
+	aspect-ratio: 21 / 9;
+	max-height: 560px;
+	background: #e8eaed;
+}
+body.page .site-main > article > .post-thumbnail img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: center;
+}
+@media (max-width: 600px) {
+	body.page .site-main > article > .post-thumbnail { aspect-ratio: 4 / 3; }
 }
 
 /* Space under the last thing on a page (theme 1.2.14). With no footer band (1.2.13) the end of a page sat flush
