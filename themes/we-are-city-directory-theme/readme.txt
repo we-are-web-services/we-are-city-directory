@@ -42,6 +42,9 @@ is the We Are City Hub plugin in this same repo.
 
 == Changelog ==
 
+= 1.4.0 =
+* A page's featured image now runs edge to edge at the same shape as a listing page's photo (21:9, no taller than 560px, 4:3 on a phone), so the Add pages and any page given a featured image match.
+
 = 1.3.10 and 1.3.11 =
 * The theme is now called We Are City Hub Theme (1.3.10), and the Customizer panel "We Are City Hub Branding". 1.3.11 brings this readme and the translation template in line. Nothing about how the site looks or works changes; the folder and text-domain names are the same.
 
