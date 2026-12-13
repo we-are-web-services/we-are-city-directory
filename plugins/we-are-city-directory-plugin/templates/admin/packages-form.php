@@ -105,13 +105,13 @@ $all_badges         = CD_Badges::badges_with_source( 'package' ); // Only badges
 					<input type="hidden" name="cd_types_submitted" value="1" />
 					<?php $cd_is_default_pkg = (bool) CD_Packages::is_default( $p['id'] ); ?>
 					<?php foreach ( CD_Directory_Types::all( false ) as $cd_type_row ) : ?>
-						<?php $cd_offered = ! $editing || CD_Packages::is_offered_for_type( (int) $p['id'], $cd_type_row['post_type'] ); ?>
+						<?php $cd_offered = $editing && CD_Packages::is_offered_for_type( (int) $p['id'], $cd_type_row['post_type'] ); // A new package starts offered nowhere. ?>
 						<label style="display:inline-block;margin:0 16px 4px 0">
 							<input type="checkbox" name="offered_types[]" value="<?php echo esc_attr( $cd_type_row['post_type'] ); ?>" <?php checked( $cd_offered || $cd_is_default_pkg ); ?> <?php disabled( $cd_is_default_pkg ); ?> />
 							<?php echo esc_html( $cd_type_row['name_plural'] ); ?>
 						</label>
 					<?php endforeach; ?>
-					<p class="description"><?php esc_html_e( 'Which custom post types can choose this package. To give one type its own tier (its own price, badges, posts and photos), create a package for it and tick only that type here. Each type\'s edit screen shows the same ticks. The default package is always offered everywhere.', 'city-directory' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Which custom post types can choose this package. A new package starts with every box unticked, so it shows nowhere until you tick a type. To give one type its own tier (its own price, badges, posts and photos), create a package for it and tick only that type here. Each type\'s edit screen shows the same ticks. The default package is always offered everywhere.', 'city-directory' ); ?></p>
 				</td>
 			</tr>
 			<tr>
