@@ -42,6 +42,9 @@ is the We Are City Hub plugin in this same repo.
 
 == Changelog ==
 
+= 1.4.1 =
+* On a page with a featured image, the page title now sits centred over the image in white (the white band above the photo is gone), and the photo's crop keeps the top of the picture so people's heads are not cut off.
+
 = 1.4.0 =
 * A page's featured image now runs edge to edge at the same shape as a listing page's photo (21:9, no taller than 560px, 4:3 on a phone), so the Add pages and any page given a featured image match.
 

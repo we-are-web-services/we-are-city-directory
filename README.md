@@ -5873,3 +5873,11 @@ David's request (2026-12-13): the Add Listing, Add Event Listing, Add Post, Add 
 - **Tested on the live pages in a browser, with the rule injected before committing:** Add Event, Add Post and Add Point of Interest all measure 1300 x 557 at a 1300px screen and 390 x 293 at a 390px screen, the same as a listing page's photo (1300 x 557); no sideways scrolling.
 - **Not changed:** About Us, Terms, FAQ, Contact, Privacy and Register open with the Featured Listing block, which is empty while no listing carries the Featured badge; that is separate.
 
+## Phase 135 — Page Title Over the Featured Image, Heads Kept (theme 1.4.1, done, not yet installed)
+
+David's request (2026-12-13), after theme 1.4.0: on the Add Listing and Add Non-Profit pages the people in the header photo were cut off at the top of the crop, and the page title sat in a white band above the photo. He wanted the title over the image and the gap gone.
+
+- **Theme 1.4.1, `style.css`:** on a page with a featured image (`body.page`, `:has(> .post-thumbnail)`), the title (`.entry-header`) is taken out of the flow and laid over the photo, centred in white with the Featured block's soft darkening and text shadow, the same size as the block's headline (`clamp(1.5rem, 4vw, 2.6rem)`). The photo now starts directly under the site header, like a listing page's. The photo's crop keeps the top of the picture (`object-position: center top`) for every page featured image, so heads stay in; no per-page setting.
+- **Tested on the live pages in a browser, with the rule injected before committing:** at a 1300px screen all five Add pages show the photo at y=182 (directly under the site header), 1300 x 557, with the title centred on it; at 390px the photo is 390 x 293 with the title on it; no sideways scrolling. Viewed Add Listing, Add Post and Add Event Listing (heads in, title readable) and Add Listing on a phone.
+- **Not changed:** the plugin; pages without a featured image (About, Terms, FAQ, Contact, Privacy, Register) keep their plain title; the Featured Listing header block on them is empty while no listing carries the Featured badge (separate).
+
