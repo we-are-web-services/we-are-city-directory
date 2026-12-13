@@ -91,7 +91,7 @@ $cd_lng_value = isset( $details['lng'] ) && '' !== (string) $details['lng'] ? (s
 		CD_Directory_Types::core_label( $post_type, 'location' ),
 		CD_Locations::is_configured()
 			/* translators: %s: semicolon-separated list of accepted cities, e.g. "Goliad, TX; Berclair, TX" */
-			? sprintf( __( 'This hub only accepts listings in: %s.', 'city-directory' ), CD_Locations::allowed_locations_label() )
+			? sprintf( __( 'This website only accepts listings in: %s.', 'city-directory' ), CD_Locations::allowed_locations_label() )
 			: ''
 	);
 	?>

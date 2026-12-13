@@ -4937,6 +4937,14 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 126 — The Word "Hub" Is Gone From Public Text (plugin 0.78.1, drafted on a branch, not merged, not installed)
+
+Visitors and listing owners no longer see the site called a "hub". Each public sentence now says "site" or "website".
+
+- **Changed:** the reviews-disabled notice; the "address isn't in a city this website covers" message on the Add Listing form and the listing editor; the line above the address on the listing form; the Delete Listing confirm text; three owner and admin emails (a paid plan ended, a listing published, a listing approved); the labels in the personal data export ("Listings", "Claims"); and the suggested privacy policy sentence.
+- **Left as is on purpose:** the product name "We Are City Hub" in wp-admin (Settings, menus, Divi module names, tool labels), which only administrators and page builders see, and two admin help texts in Settings.
+- **Tested:** `php -l` on every changed file, and a search of the includes and templates for any remaining public use of the word. Not run in WordPress or a browser.
+
 ## Phase 125 — Listing Stats From Google Analytics (0.78.0)
 
 A "Listing Stats" box on a listing page: page views and visitors for the last 7, 30 and 90 days, a 30-day trend line, and where visits came from (Organic Search, Direct and so on). It is shown to the listing's owner when the listing holds the Featured badge, and to administrators on any listing. Owners see counts only.

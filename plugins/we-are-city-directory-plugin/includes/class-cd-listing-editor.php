@@ -51,9 +51,9 @@ class CD_Listing_Editor {
 		$billed  = $sub && ! empty( $sub['stripe_subscription_id'] ) && 'canceled' !== $sub['status'];
 		$confirm = $billed
 			/* translators: %s: listing title */
-			? sprintf( __( 'Delete "%s"? Its subscription will be canceled first, and the listing will be removed from the hub.', 'city-directory' ), get_the_title( $post ) )
+			? sprintf( __( 'Delete "%s"? Its subscription will be canceled first, and the listing will be removed from the website.', 'city-directory' ), get_the_title( $post ) )
 			/* translators: %s: listing title */
-			: sprintf( __( 'Delete "%s"? It will be removed from the hub.', 'city-directory' ), get_the_title( $post ) );
+			: sprintf( __( 'Delete "%s"? It will be removed from the website.', 'city-directory' ), get_the_title( $post ) );
 		ob_start();
 		?>
 		<form method="post" class="cd-listing-delete-form" onsubmit="return window.confirm(this.getAttribute('data-confirm'));" data-confirm="<?php echo esc_attr( html_entity_decode( $confirm, ENT_QUOTES, 'UTF-8' ) ); ?>">
@@ -194,7 +194,7 @@ class CD_Listing_Editor {
 			$location = CD_Locations::submitted_city_state();
 			if ( ! CD_Locations::is_allowed( $location['city'], $location['state'] ) ) {
 				wp_die(
-					esc_html( sprintf( __( 'That address isn\'t in a city this hub covers. Accepted: %s.', 'city-directory' ), CD_Locations::allowed_locations_label() ) ),
+					esc_html( sprintf( __( 'That address isn\'t in a city this website covers. Accepted: %s.', 'city-directory' ), CD_Locations::allowed_locations_label() ) ),
 					'',
 					array( 'response' => 400, 'back_link' => true )
 				);
