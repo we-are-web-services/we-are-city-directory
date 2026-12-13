@@ -213,7 +213,6 @@ class CD_Listing_Editor {
 		CD_Listing_Form::save_categories( $post_id, $post_type );
 
 		CD_DB::save_details( $post_id, $post_type, $fields );
-		CD_Facebook_Box::save_switch( $post_id );
 
 		// An owner's edit to a live listing goes out without review, so the admin hears about it
 		// (Phase 51), with what changed.

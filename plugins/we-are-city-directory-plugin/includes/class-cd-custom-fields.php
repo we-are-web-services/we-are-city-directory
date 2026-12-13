@@ -514,6 +514,11 @@ class CD_Custom_Fields {
 		if ( self::has_value( $field_type ) ) {
 			$table       = CD_DB::table_name( $post_type );
 			$column_type = self::column_type_for( $field_type );
+			// The "Facebook Posts" box starts ticked: with DEFAULT 1 every listing that exists when
+			// the field is added counts as ticked too, and a new one starts ticked (Phase 129).
+			if ( 'facebook_posts' === $field_key && 'checkbox' === $field_type ) {
+				$column_type = 'TINYINT(1) NOT NULL DEFAULT 1';
+			}
 			$wpdb->query( "ALTER TABLE {$table} ADD COLUMN `{$field_key}` {$column_type}" );
 			if ( ! empty( $wpdb->last_error ) ) {
 				return new WP_Error( 'cd_field_column_failed', sprintf( __( 'Could not add the underlying database column: %s', 'city-directory' ), $wpdb->last_error ) );
@@ -905,6 +910,10 @@ class CD_Custom_Fields {
 			CD_Listing_Form::section_heading( $field['label'], $field['help_text'] ?? '', $packages );
 			return;
 		}
+		// The "Facebook Posts" checkbox starts ticked on a brand-new listing (Phase 129).
+		if ( $is_new && 'facebook_posts' === $field['field_key'] && 'checkbox' === $field['field_type'] && ( '' === $value || null === $value ) ) {
+			$value = 1;
+		}
 		// A default only pre-fills a brand-new listing, never an existing one left blank.
 		if ( $is_new && ( '' === $value || null === $value ) && '' !== (string) self::setting( $field, 'default' ) ) {
 			$value = 'checkbox' === $field['field_type'] ? (int) in_array( strtolower( (string) self::setting( $field, 'default' ) ), array( '1', 'yes', 'true', 'on' ), true ) : self::setting( $field, 'default' );
@@ -1234,7 +1243,7 @@ class CD_Custom_Fields {
 			if ( in_array( $field['field_type'], array_merge( self::BLOCK_TYPES, array( 'claimable', 'fieldset' ) ), true ) ) {
 				continue;
 			}
-			if ( ! self::setting( $field, 'show_page' ) || ! self::condition_met( $field, $details ) ) {
+			if ( 'facebook_posts' === $field['field_key'] || ! self::setting( $field, 'show_page' ) || ! self::condition_met( $field, $details ) ) { // The Facebook Posts box draws itself (Phase 129).
 				continue;
 			}
 			$raw     = $details[ $field['field_key'] ] ?? '';
@@ -1303,7 +1312,7 @@ class CD_Custom_Fields {
 			}
 			// Phase 50: fields set not to show on the listing page, or whose show-if condition
 			// doesn't hold for this listing.
-			if ( ! self::setting( $field, 'show_page' ) || ! self::condition_met( $field, $details ) ) {
+			if ( 'facebook_posts' === $field['field_key'] || ! self::setting( $field, 'show_page' ) || ! self::condition_met( $field, $details ) ) { // The Facebook Posts box draws itself (Phase 129).
 				continue;
 			}
 			$display = self::display_value( $field, $details[ $field['field_key'] ] ?? '' );

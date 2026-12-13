@@ -103,6 +103,40 @@ class CD_Field_Library {
 		return array( 'claimable', __( 'Claim Listing', 'city-directory' ), 'claimable', array(), __( 'Lets a business claim a listing nobody owns yet (one you added or imported). Leave it off a type whose listings are only ever yours.', 'city-directory' ) );
 	}
 
+	/** The predefined "Facebook Posts" entry: a Yes/No field, added to a type in the Custom Fields editor. */
+	protected static function facebook_posts_entry() {
+		return array( 'facebook_posts', __( 'Facebook Posts', 'city-directory' ), 'checkbox', array(), __( 'Show my Facebook Page\'s recent posts on my listing page. Uses the Facebook link above, which must be your Page\'s own address (for example facebook.com/YourPageName), not a Share link, a personal profile or a group.', 'city-directory' ) );
+	}
+
+	/**
+	 * Phase 129, once per site: adds the "Facebook Posts" entry to the Master List so it can be
+	 * added to a type. It is NOT added to any type here: a type gets the box only when its fields
+	 * include it, and a package gets it only when the field is ticked for that package.
+	 */
+	public static function maybe_add_facebook_posts_entry() {
+		if ( get_option( 'cd_facebook_posts_entry_added' ) ) {
+			return;
+		}
+		global $wpdb;
+		$e = self::facebook_posts_entry();
+		if ( ! $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . self::table_name() . ' WHERE field_key = %s', $e[0] ) ) ) {
+			$wpdb->insert(
+				self::table_name(),
+				array(
+					'section'    => 'predefined',
+					'field_key'  => $e[0],
+					'label'      => $e[1],
+					'field_type' => $e[2],
+					'help_text'  => $e[4],
+					'sort_order' => 101,
+					'created_at' => current_time( 'mysql' ),
+					'updated_at' => current_time( 'mysql' ),
+				)
+			);
+		}
+		update_option( 'cd_facebook_posts_entry_added', 1 );
+	}
+
 	/**
 	 * Phase 42, once per site: adds the "Claim Listing" entry to a Master List seeded before it
 	 * existed, and the field itself to every type that already exists, since until now every type
@@ -176,6 +210,7 @@ class CD_Field_Library {
 			array( 'website', __( 'Website', 'city-directory' ), 'url' ),
 			array( 'company_logo', __( 'Company Logo', 'city-directory' ), 'image' ),
 			array( 'facebook', __( 'Facebook', 'city-directory' ), 'url', array(), __( 'Link to your Facebook page', 'city-directory' ) ),
+			self::facebook_posts_entry(),
 			array( 'x', __( 'X', 'city-directory' ), 'url', array(), __( 'Link to your X (Twitter) profile', 'city-directory' ) ),
 			array( 'instagram', __( 'Instagram', 'city-directory' ), 'url', array(), __( 'Link to your Instagram profile', 'city-directory' ) ),
 			array( 'tiktok', __( 'TikTok', 'city-directory' ), 'url', array(), __( 'Link to your TikTok profile', 'city-directory' ) ),

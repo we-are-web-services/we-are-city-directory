@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 define( 'CD_VERSION', '0.79.0' );
-define( 'CD_DB_VERSION', '27' );
+define( 'CD_DB_VERSION', '28' );
 define( 'CD_PLUGIN_FILE', __FILE__ );
 define( 'CD_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CD_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -156,7 +156,6 @@ function cd_bootstrap() {
 	CD_Listing_Links::init();
 	CD_Listing_Updates::init();
 	CD_Listing_Stats::init();
-	CD_Facebook_Box::init();
 	CD_Sorting::init();
 	CD_Category_Meta::init();
 	CD_Widgets::init();

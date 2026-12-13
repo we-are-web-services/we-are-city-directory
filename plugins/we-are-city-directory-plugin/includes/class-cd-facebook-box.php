@@ -1,6 +1,6 @@
 <?php
 /**
- * A "Facebook" box on a Featured listing's page: the business's own Facebook Page, shown with
+ * A "Facebook" box on a listing's page, for packages that include the "Facebook Posts" field: the business's own Facebook Page, shown with
  * Facebook's free Page Plugin. The owner does nothing except have a Facebook Page link saved on
  * the listing. No Meta app, token or review is involved, and nothing is read from Facebook by us.
  *
@@ -14,21 +14,11 @@ defined( 'ABSPATH' ) || exit;
 
 class CD_Facebook_Box {
 
-	const OPTION_ENABLED = 'cd_fbbox_enabled';
-	const OPTION_HEIGHT  = 'cd_fbbox_height';
-	const META_OFF       = '_cd_fbbox_off';
-	const FIELD_KEY      = 'facebook';
-	const NONCE_FIELD    = 'cd_fbbox_present';
-
-	public static function init() {
-		add_action( 'save_post', array( __CLASS__, 'save_switch_admin' ), 20 );
-	}
+	const OPTION_HEIGHT = 'cd_fbbox_height';
+	const FIELD_KEY     = 'facebook';
+	const POSTS_KEY     = 'facebook_posts';
 
 	/* ------------------------------------------------------------------ settings */
-
-	public static function enabled() {
-		return (bool) get_option( self::OPTION_ENABLED, 1 );
-	}
 
 	public static function height() {
 		$h = (int) get_option( self::OPTION_HEIGHT, 600 );
@@ -87,23 +77,39 @@ class CD_Facebook_Box {
 
 	/* ------------------------------------------------------------------ who sees it */
 
-	public static function switched_off( $listing_id ) {
-		return (bool) get_post_meta( (int) $listing_id, self::META_OFF, true );
-	}
-
 	/**
-	 * Featured listings (the same rule as Listing Stats), published, with a usable Page link, with
-	 * the owner not having switched it off. The filter lets a site widen or narrow who gets it.
+	 * True when the listing's package includes the "Facebook Posts" field, the owner has not
+	 * unticked it, the listing is published and its Facebook link is a Page address. The field
+	 * is added to a type in the Custom Fields editor and limited to packages there, so a new tier
+	 * gets the box by ticking it on the field. The filter lets a site widen or narrow that.
 	 */
 	public static function should_show( $listing ) {
-		if ( ! self::enabled() || ! $listing instanceof WP_Post || 'publish' !== $listing->post_status ) {
+		if ( ! $listing instanceof WP_Post || 'publish' !== $listing->post_status ) {
 			return false;
 		}
 		if ( ! in_array( $listing->post_type, CD_Listing_Updates::parent_post_types(), true ) ) {
 			return false;
 		}
-		$show = CD_Badges::listing_has_featured_badge( $listing->ID ) && ! self::switched_off( $listing->ID ) && '' !== self::page_url_for( $listing->ID );
+		$show = false;
+		$field = self::posts_field( $listing->post_type );
+		if ( $field ) {
+			$package_id = CD_Packages::current_id_for_listing( $listing->ID );
+			if ( CD_Custom_Fields::in_package( $field, $package_id ) ) {
+				$details = CD_DB::get_details( $listing->ID, $listing->post_type );
+				$show    = ! empty( $details[ self::POSTS_KEY ] ) && '' !== self::clean_page_url( (string) ( $details[ self::FIELD_KEY ] ?? '' ) );
+			}
+		}
 		return (bool) apply_filters( 'cd_facebook_box_show', $show, $listing );
+	}
+
+	/** The type's "Facebook Posts" field row, or null when the type does not have it. */
+	public static function posts_field( $post_type ) {
+		foreach ( CD_Custom_Fields::for_type( $post_type ) as $field ) {
+			if ( self::POSTS_KEY === $field['field_key'] ) {
+				return $field;
+			}
+		}
+		return null;
 	}
 
 	/* ------------------------------------------------------------------ the box */
@@ -141,55 +147,5 @@ class CD_Facebook_Box {
 			esc_url( $url ),
 			esc_html__( 'Open this business on Facebook', 'city-directory' )
 		);
-	}
-
-	/* ------------------------------------------------------------------ the owner's switch */
-
-	/** The checkbox row for the listing form (owner on the front end, admin in wp-admin). */
-	public static function switch_row_html( $post_id ) {
-		$off = self::switched_off( $post_id );
-		return sprintf(
-			'<input type="hidden" name="%1$s" value="1" /><label class="cd-choice"><input type="checkbox" name="cd_fbbox_show" value="1" %2$s /> <strong>%3$s</strong></label>',
-			esc_attr( self::NONCE_FIELD ),
-			checked( ! $off, true, false ),
-			esc_html__( 'Show my Facebook posts on my listing page', 'city-directory' )
-		);
-	}
-
-	public static function switch_help( $post_id = 0 ) {
-		$help = __( 'Shown to visitors when this listing is Featured and the Facebook field above is the address of your Facebook Page, for example facebook.com/YourPageName. A "Share" link, a personal profile or a group will not work.', 'city-directory' );
-		if ( $post_id ) {
-			$saved = trim( (string) ( CD_DB::get_details( (int) $post_id )[ self::FIELD_KEY ] ?? '' ) );
-			if ( '' !== $saved && '' === self::clean_page_url( $saved ) ) {
-				$help .= ' ' . __( 'The Facebook link saved now can not be shown. Open your Page on Facebook, copy the address from the top of the browser and paste it in the Facebook field.', 'city-directory' );
-			}
-		}
-		return $help;
-	}
-
-	/** Saves the owner's switch from the front-end editor. Call after the editor's own checks. */
-	public static function save_switch( $post_id ) {
-		if ( ! isset( $_POST[ self::NONCE_FIELD ] ) ) {
-			return;
-		}
-		if ( ! empty( $_POST['cd_fbbox_show'] ) ) {
-			delete_post_meta( $post_id, self::META_OFF );
-		} else {
-			update_post_meta( $post_id, self::META_OFF, 1 );
-		}
-	}
-
-	/** The wp-admin edit screen: same switch, saved with the listing. */
-	public static function save_switch_admin( $post_id ) {
-		if ( ! CD_Directory_Types::is_registered( get_post_type( $post_id ) ) ) {
-			return;
-		}
-		if ( ! isset( $_POST[ CD_Metabox::NONCE_FIELD ] ) || ! wp_verify_nonce( $_POST[ CD_Metabox::NONCE_FIELD ], CD_Metabox::NONCE_ACTION ) ) {
-			return;
-		}
-		if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || ! current_user_can( 'edit_post', $post_id ) ) {
-			return;
-		}
-		self::save_switch( $post_id );
 	}
 }
