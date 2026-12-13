@@ -320,6 +320,7 @@ class CD_DB {
 			single_page_id BIGINT UNSIGNED DEFAULT NULL,
 			supports_events TINYINT(1) NOT NULL DEFAULT 0,
 			facebook_autopost TINYINT(1) NOT NULL DEFAULT 0,
+			admin_only_submit TINYINT(1) NOT NULL DEFAULT 0,
 			package_ids LONGTEXT DEFAULT NULL,
 			field_labels LONGTEXT DEFAULT NULL,
 			form_settings LONGTEXT DEFAULT NULL,

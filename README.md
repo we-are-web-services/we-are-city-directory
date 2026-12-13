@@ -4966,6 +4966,17 @@ Phase 39 had moved the photo limit off the packages and onto each type's Additio
 - **Files:** `class-cd-packages.php`, `class-cd-directory-types.php`, `class-cd-custom-fields.php`, `class-cd-listing-form.php`, `class-cd-metabox.php`, `class-cd-db.php`, `templates/admin/packages-form.php`, `templates/admin/fields-list.php`, `templates/listing-form-fields.php`, `assets/js/city-directory-listing-form.js`, `city-directory.php`.
 - **Tested:** `php -l` and `node --check`; the limit logic with stand-in packages (3, 25, 0, no package, a missing package); the offered-types list logic for seven cases (all, narrowed, a stale id). **Not tested** inside WordPress: the package editor's new box, the form's row switching with the package, and the one-time upgrade. Those are the first checks after installing.
 
+
+## Phase 133 — A "Who Can Add" Setting on Every Type (plugin 0.81.0, drafted on a branch, not merged, not installed)
+
+A type's edit screen (We Are City Hub > Custom Post Types) has a new **Who can add** checkbox: "Only administrators can add listings of this type". Before this, a type was admin-only only because the site had no Add page or menu link for it (Points of Interest on Goliad); the submit handler accepted any registered type posted to it, so a signed-in, verified owner who hand-built a form could have submitted one (it would have landed as pending, or as a draft on a paid package).
+
+- **Unticked (the default for every type, so nothing changes today):** any signed-in, verified user can add one through an add-listing page for the type. To open a type later, untick the box and add a page holding the add-listing shortcode for that type, and link it from the menu.
+- **Ticked:** `CD_Directory_Types::can_add()` refuses everyone but administrators in both the add-listing shortcode (it shows "Only administrators can add X on this site.") and the submit handler (403). An owner can still edit a listing of that type they already own, and administrators add them in wp-admin.
+- **Storage:** a new `admin_only_submit` column on the types table (`CD_DB_VERSION` 31, added by dbDelta).
+- **Files:** `class-cd-db.php`, `class-cd-directory-types.php`, `class-cd-submission-form.php`, `templates/admin/directory-types-list.php`, `city-directory.php`.
+- **Tested:** `php -l`; the permission rule with stand-ins (owner and administrator against an open type, a closed type, a type with no value and an unknown type). **Not tested** inside WordPress: the checkbox saving, the refusal message and the 403. Those are the first checks after installing.
+
 ## Phase 129 — Facebook Posts Box, a Field Chosen Per Package (plugin 0.79.0, drafted on a branch, not merged, not installed)
 
 A listing can show a "Facebook" box with its Page's recent posts, using Facebook's free Page Plugin. Which listings get it is decided by a **"Facebook Posts" field** that you add to a type and tick for the packages that should have it, so each higher tier can have it without code. There is no Meta app, token or review.

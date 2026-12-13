@@ -121,6 +121,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<td><label><input type="checkbox" name="active" value="1" <?php checked( 1, (int) ( $editing['active'] ?? 1 ) ); ?> /> <?php esc_html_e( 'Registered and visible on the front end', 'city-directory' ); ?></label></td>
 			</tr>
 			<tr>
+				<th><?php esc_html_e( 'Who can add', 'city-directory' ); ?></th>
+				<td>
+					<label><input type="checkbox" name="admin_only_submit" value="1" <?php checked( 1, $editing ? (int) ( $editing['admin_only_submit'] ?? 0 ) : 0 ); ?> /> <?php esc_html_e( 'Only administrators can add listings of this type', 'city-directory' ); ?></label>
+					<p class="description"><?php esc_html_e( 'Unticked, any signed-in, verified user can add one through an add-listing page (a page holding the add-listing shortcode for this type, which you also link from your menu). Ticked, the add form refuses everyone but administrators, even if a page for it exists. Owners can still edit a listing of this type they already own, and administrators add them in wp-admin.', 'city-directory' ); ?></p>
+				</td>
+			</tr>
+			<tr>
 				<th><?php esc_html_e( 'Facebook', 'city-directory' ); ?></th>
 				<td>
 					<label><input type="checkbox" name="facebook_autopost" value="1" <?php checked( 1, $editing ? (int) $editing['facebook_autopost'] : 1 ); // A new type starts checked. ?> /> <?php esc_html_e( 'Auto-post new listings of this type to Facebook', 'city-directory' ); ?></label>
