@@ -4,7 +4,7 @@ Theme URI: https://github.com/we-are-web-services/we-are-city-directory
 Author: We Are Web Services
 Author URI:
 Description: The companion starter theme for the We Are City Hub plugin's multi-city site template. Based on Underscores (_s).
-Version: 1.4.0
+Version: 1.4.1
 Tested up to: 5.4
 Requires PHP: 5.6
 License: GNU General Public License v2 or later
@@ -1617,6 +1617,45 @@ body.page .site-main > article > .post-thumbnail img {
 }
 @media (max-width: 600px) {
 	body.page .site-main > article > .post-thumbnail { aspect-ratio: 4 / 3; }
+}
+
+/* The page title over the page's featured image (theme 1.4.1): the title leaves the white band above the photo and
+   sits centred on it in white, with the same soft darkening the Featured Listing block puts behind its headline,
+   so the photo starts right under the site header like a listing page's. Photos of people keep their heads: the
+   crop keeps the top of the picture. Pages with a featured image only. */
+body.page .site-main > article:has(> .post-thumbnail) {
+	position: relative;
+}
+body.page .site-main > article:has(> .post-thumbnail) > .entry-header {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	z-index: 2;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: min(42.857vw, 560px);
+	max-width: none;
+	margin: 0;
+	padding: 0 var(--cd-gutter);
+	background: linear-gradient(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.42));
+	pointer-events: none;
+}
+body.page .site-main > article:has(> .post-thumbnail) > .entry-header .entry-title {
+	margin: 0;
+	color: #fff;
+	text-align: center;
+	text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+	font-size: clamp(1.5rem, 4vw, 2.6rem);
+	line-height: 1.15;
+}
+body.page .site-main > article > .post-thumbnail img {
+	object-position: center top;
+}
+@media (max-width: 600px) {
+	body.page .site-main > article:has(> .post-thumbnail) > .entry-header { height: 75vw; }
 }
 
 /* Space under the last thing on a page (theme 1.2.14). With no footer band (1.2.13) the end of a page sat flush
