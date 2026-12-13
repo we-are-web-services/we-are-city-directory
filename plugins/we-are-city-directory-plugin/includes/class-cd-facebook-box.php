@@ -117,7 +117,8 @@ class CD_Facebook_Box {
 	public static function iframe_src( $page_url ) {
 		return add_query_arg(
 			array(
-				'href'                  => $page_url,
+				// add_query_arg() does not encode values, so the Page address is encoded here (Phase 130).
+				'href'                  => rawurlencode( $page_url ),
 				'tabs'                  => 'timeline',
 				'width'                 => 500,
 				'height'                => self::height(),
