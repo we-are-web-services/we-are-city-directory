@@ -18,7 +18,33 @@ class CD_DB {
 	public static function table_name( $post_type ) {
 		global $wpdb;
 		$slug = ( 0 === strpos( $post_type, 'cd_' ) ) ? substr( $post_type, 3 ) : $post_type;
+		// A hyphen is legal in a type's key but not in an unquoted table name, so the table for
+		// cd_non-profit never got created and adding it a custom field failed (Phase 131).
+		$slug = str_replace( '-', '_', $slug );
 		return $wpdb->prefix . 'cd_' . $slug . '_details';
+	}
+
+	/**
+	 * Makes sure every directory type has its details table. A type whose key holds a hyphen
+	 * (Non-Profits) used to be named with it, which SQL rejects unquoted, so its table was never
+	 * created. Now named with an underscore; this creates whatever is missing, and moves an old
+	 * hyphen-named table across if one ever did exist. Safe to call repeatedly.
+	 */
+	public static function ensure_details_tables() {
+		global $wpdb;
+		foreach ( CD_Directory_Types::all( false ) as $type ) {
+			$post_type = $type['post_type'];
+			$table     = self::table_name( $post_type );
+			if ( $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) ) {
+				continue;
+			}
+			$old = $wpdb->prefix . 'cd_' . ( ( 0 === strpos( $post_type, 'cd_' ) ) ? substr( $post_type, 3 ) : $post_type ) . '_details';
+			if ( $old !== $table && $old === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', str_replace( '_', '\\_', $old ) ) ) ) {
+				$wpdb->query( "RENAME TABLE `{$old}` TO `{$table}`" ); // phpcs:ignore -- names built from the prefix and the type key.
+				continue;
+			}
+			self::create_details_table( $post_type );
+		}
 	}
 
 	/**
@@ -445,6 +471,7 @@ class CD_DB {
 		self::maybe_default_facebook_autopost_on();
 		CD_Field_Library::maybe_seed();
 		self::maybe_grandfather_existing_users_as_verified();
+		self::ensure_details_tables();
 		self::ensure_linking_column();
 		self::ensure_facebook_columns();
 		self::ensure_private_address_column();

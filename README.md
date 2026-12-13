@@ -4944,6 +4944,14 @@ The Facebook Posts box passed the business's Page address to Facebook without UR
 - **File:** `includes/class-cd-facebook-box.php`.
 - **Tested:** `php -l`; the generated address for the four live Facebook links and for two awkward addresses (a `/pages/Name/ID` link with an accented name, and one with `&` and `#`), each loaded in Facebook's Page Plugin in a browser.
 
+
+## Phase 131 — Types With a Hyphen in Their Key Get Their Details Table (plugin 0.79.2, drafted on a branch, not merged, not installed)
+
+A directory type's details table is named from its key. The Non-Profit type's key is `cd_non-profit`, and a hyphen is not allowed in an unquoted SQL table name, so that type's table was never created. Adding a custom field to Non-Profits failed with "Could not add the underlying database column ... error in your SQL syntax". `CD_DB::table_name()` now turns a hyphen into an underscore (`wp_cd_non_profit_details`), and a new `CD_DB::ensure_details_tables()` runs once on upgrade (`CD_DB_VERSION` 29): it creates any type's missing table and moves an old hyphen-named table across if one ever existed. Every other type is unchanged, because their keys have no hyphen.
+
+- **Files:** `includes/class-cd-db.php`, `city-directory.php`.
+- **Tested:** `php -l`; the table name for each of the five live type keys and for a made-up hyphenated one. **Not tested** inside WordPress yet: whether a Non-Profit listing can be saved, which is the first check after installing.
+
 ## Phase 129 — Facebook Posts Box, a Field Chosen Per Package (plugin 0.79.0, drafted on a branch, not merged, not installed)
 
 A listing can show a "Facebook" box with its Page's recent posts, using Facebook's free Page Plugin. Which listings get it is decided by a **"Facebook Posts" field** that you add to a type and tick for the packages that should have it, so each higher tier can have it without code. There is no Meta app, token or review.
