@@ -785,5 +785,28 @@
 		bindPrimaryCitySearch();
 		bindAdditionalCitiesSearch();
 		bindUseMyLocation();
+		keepCitiesEditableIfMapsFails();
 	});
+
+	/**
+	 * With a Maps key saved, the Additional Accepted Cities textarea is hidden by the server so it
+	 * never flashes. If Maps then fails to load (blocked, offline, bad key), put the textarea back
+	 * after a while so the cities can still be typed by hand.
+	 */
+	function keepCitiesEditableIfMapsFails() {
+		var input  = document.getElementById('cd_additional_cities_search');
+		var hidden = document.getElementById('cd_additional_cities');
+		if (!input || !hidden || !hidden.hidden) {
+			return;
+		}
+		window.setTimeout(function () {
+			if (!input.dataset.cdBound) {
+				hidden.hidden = false;
+				var box = document.getElementById('cd_additional_cities_box');
+				if (box) {
+					box.style.display = 'none';
+				}
+			}
+		}, 10000);
+	}
 })();

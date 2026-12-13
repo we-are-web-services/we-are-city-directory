@@ -685,17 +685,33 @@ class CD_Admin_Settings {
 	}
 
 	public static function field_additional_cities() {
+		$saved = (string) get_option( 'cd_additional_cities', '' );
+		// With a Google Maps key the script turns the textarea into chips. Do that on the server
+		// too, so the saved cities never show as a plain text box while Maps is still loading.
+		// If Maps never loads, the script puts the textarea back (see bindAdditionalCitiesSearch).
+		$enhanced = '' !== trim( (string) CD_Geocoding::api_key() );
+		$chips    = '';
+		if ( $enhanced ) {
+			foreach ( preg_split( '/\r\n|\r|\n/', $saved ) as $line ) {
+				$line = trim( $line );
+				if ( '' !== $line ) {
+					$chips .= '<li class="cd-city-chip"><span>' . esc_html( $line ) . '</span></li>';
+				}
+			}
+		}
 		printf(
 			'<div class="cd-city-chips" id="cd_additional_cities_box">
-				<ul id="cd_additional_cities_list" class="cd-additional-cities-list"></ul>
+				<ul id="cd_additional_cities_list" class="cd-additional-cities-list">%s</ul>
 				<input type="text" id="cd_additional_cities_search" placeholder="%s" autocomplete="off" />
 			</div>
-			<textarea name="cd_additional_cities" id="cd_additional_cities" rows="4" cols="40" placeholder="%s">%s</textarea>
+			<textarea name="cd_additional_cities" id="cd_additional_cities" rows="4" cols="40" placeholder="%s"%s>%s</textarea>
 			<p class="description">%s</p>',
+			$chips, // Already escaped above.
 			esc_attr__( 'Search for a city to add…', 'city-directory' ),
 			esc_attr__( "Berclair, TX\nFannin, TX", 'city-directory' ),
-			esc_textarea( get_option( 'cd_additional_cities', '' ) ),
-			esc_html__( 'One "City, State" per line — small outlying towns considered part of this hub\'s community. Not neighborhoods within the primary city; those aren\'t supported. With a Google Maps API key configured, search for a city above instead of typing lines by hand.', 'city-directory' )
+			$enhanced ? ' hidden' : '',
+			esc_textarea( $saved ),
+			esc_html__( 'One "City, State" per line — small outlying towns considered part of this community. Not neighborhoods within the primary city; those aren\'t supported. With a Google Maps API key configured, search for a city above instead of typing lines by hand.', 'city-directory' )
 		);
 	}
 
