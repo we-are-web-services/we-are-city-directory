@@ -479,6 +479,7 @@ class CD_DB {
 		self::ensure_package_columns();
 		self::ensure_subscription_columns();
 		self::maybe_move_photo_limits_to_gallery_field();
+		self::maybe_move_photo_limits_back_to_packages();
 		CD_Packages::maybe_seed_default();
 		CD_Field_Library::maybe_add_claim_field();
 		CD_Field_Library::maybe_add_facebook_posts_entry();
@@ -514,6 +515,35 @@ class CD_DB {
 			);
 		}
 		update_option( 'cd_gallery_limits_moved', 1 );
+	}
+
+	/**
+	 * Phase 132, once per site: the Additional Images limit is set on each package again (the
+	 * "Additional photos" box in the package editor). Each package starts with what it already
+	 * allows today: for every type that offers it, the type's Max photos when the package was
+	 * included in the type's Additional Images row, or 0 when it wasn't; the largest of those
+	 * across types. A package no type offers keeps the default of 10. Nothing changes for anyone
+	 * until an administrator edits a package.
+	 */
+	protected static function maybe_move_photo_limits_back_to_packages() {
+		if ( get_option( 'cd_photo_limits_on_packages' ) ) {
+			return;
+		}
+		global $wpdb;
+		$table = CD_Packages::table_name();
+		foreach ( CD_Packages::all( false ) as $package ) {
+			$best = null;
+			foreach ( CD_Directory_Types::all( false ) as $type ) {
+				if ( ! CD_Packages::is_offered_for_type( (int) $package['id'], $type['post_type'] ) ) {
+					continue;
+				}
+				$settings = CD_Directory_Types::form_settings( $type['post_type'] );
+				$limit    = ( null === $settings['gallery_packages'] || in_array( (int) $package['id'], $settings['gallery_packages'], true ) ) ? (int) $settings['gallery_max'] : 0;
+				$best     = null === $best ? $limit : max( $best, $limit );
+			}
+			$wpdb->update( $table, array( 'max_photos' => null === $best ? 10 : min( 100, $best ) ), array( 'id' => (int) $package['id'] ) );
+		}
+		update_option( 'cd_photo_limits_on_packages', 1 );
 	}
 
 	/**

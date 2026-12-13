@@ -306,6 +306,7 @@ class CD_Packages {
 		$active           = ! empty( $_POST['active'] ) ? 1 : 0;
 		$sort_order       = max( 0, (int) ( $_POST['sort_order'] ?? 0 ) );
 		$post_limit       = min( 65535, max( 0, (int) ( $_POST['post_limit'] ?? 0 ) ) );
+		$max_photos       = min( 100, max( 0, (int) ( $_POST['max_photos'] ?? 10 ) ) ); // Additional Images this package allows (0 = none), back on the package since Phase 132.
 
 		if ( '' === $name ) {
 			wp_die( esc_html__( 'A package name is required.', 'city-directory' ), '', array( 'response' => 400 ) );
@@ -326,9 +327,9 @@ class CD_Packages {
 		global $wpdb;
 		$existing = $id ? self::get( $id ) : null;
 
-		// max_categories/max_photos stay in the table but are no longer used (Phase 39): categories
-		// are unlimited, and the photo limit is set on each type's Additional Images field.
-		$data = compact( 'name', 'description', 'price_cents', 'billing_interval', 'badge_term_ids', 'active', 'sort_order', 'post_limit' );
+		// max_categories stays in the table but is no longer used (Phase 39): categories are
+		// unlimited. The photo limit is set here again, on each package (Phase 132).
+		$data = compact( 'name', 'description', 'price_cents', 'billing_interval', 'badge_term_ids', 'active', 'sort_order', 'post_limit', 'max_photos' );
 		$data['updated_at'] = current_time( 'mysql' );
 
 		$stripe_result = self::sync_to_stripe( $existing, $data );

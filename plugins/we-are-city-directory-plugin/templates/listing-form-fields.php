@@ -162,9 +162,19 @@ $cd_lng_value = isset( $details['lng'] ) && '' !== (string) $details['lng'] ? (s
 			<?php CD_Listing_Form::featured_image_input( $post ); ?>
 		<?php CD_Listing_Form::close_row( CD_Images::featured_help() ); ?>
 
-		<?php if ( 'submit' === $context || CD_Directory_Types::gallery_limit( $post_type, $package_id ) > 0 ) : ?>
-			<?php CD_Listing_Form::open_row( CD_Directory_Types::core_label( $post_type, 'gallery' ), array( 'for' => 'cd_gallery_images', 'packages' => 'submit' === $context ? $settings['gallery_packages'] : null, 'class' => 'cd-form-row-gallery' ) ); ?>
-				<?php CD_Listing_Form::gallery_input( $post_type, $post ); ?>
+		<?php
+		// Additional Images: each package says how many (0 = none). On the add form the row is
+		// shown for the packages with some and the upload box's limit follows the chosen package.
+		$cd_gallery_limits   = 'submit' === $context ? CD_Directory_Types::gallery_limits_for_packages( array_values( $packages ) ) : null;
+		$cd_gallery_packages = null;
+		if ( is_array( $cd_gallery_limits ) ) {
+			$cd_with_photos      = array_keys( array_filter( $cd_gallery_limits ) );
+			$cd_gallery_packages = count( $cd_with_photos ) === count( $cd_gallery_limits ) ? null : $cd_with_photos;
+		}
+		?>
+		<?php if ( ( 'submit' === $context && ( null === $cd_gallery_packages || $cd_gallery_packages ) ) || ( 'submit' !== $context && CD_Directory_Types::gallery_limit( $post_type, $package_id ) > 0 ) ) : ?>
+			<?php CD_Listing_Form::open_row( CD_Directory_Types::core_label( $post_type, 'gallery' ), array( 'for' => 'cd_gallery_images', 'packages' => $cd_gallery_packages, 'class' => 'cd-form-row-gallery' ) ); ?>
+				<?php CD_Listing_Form::gallery_input( $post_type, $post, false, 'submit' === $context ? CD_Packages::initial_id_for_type( $post_type ) : (int) $package_id, $cd_gallery_limits ); ?>
 			<?php CD_Listing_Form::close_row(); ?>
 		<?php endif; ?>
 	<?php endif; ?>

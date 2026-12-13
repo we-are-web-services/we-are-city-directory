@@ -4952,6 +4952,19 @@ A directory type's details table is named from its key. The Non-Profit type's ke
 - **Files:** `includes/class-cd-db.php`, `city-directory.php`.
 - **Tested:** `php -l`; the table name for each of the five live type keys and for a made-up hyphenated one. **Not tested** inside WordPress yet: whether a Non-Profit listing can be saved, which is the first check after installing.
 
+
+## Phase 132 — The Additional Images Limit Is Set on Each Package (plugin 0.80.0, drafted on a branch, not merged, not installed)
+
+Phase 39 had moved the photo limit off the packages and onto each type's Additional Images row in the Custom Fields editor, one number for the whole type. It is back on the package, because that is where an administrator decides what a tier includes.
+
+- **Package editor:** a new **Additional photos** box (0 to 100, default 10 for a new package). 0 means the package has no Additional Images and the row is hidden for it. It uses the package's existing `max_photos` column, which had been unused since Phase 39.
+- **Custom Fields editor:** the Additional Images row stays (rename it, drag it), but its Max photos box and its package checkboxes are gone, with a note that the number is on each package.
+- **Forms:** the add-listing form shows the row for the packages that have photos, and the upload box's limit and its "N of M used" text follow the chosen package (`data-cd-limits`). The admin screen's image box does the same.
+- **`CD_Directory_Types::gallery_limit()`** reads the package's number. With no package (an admin-made listing, an import) it still falls back to the type's old Max photos value (10 unless it was changed).
+- **One-time upgrade** (`CD_DB_VERSION` 30): each package starts with what it allows today, so nothing changes until an administrator edits a package. For every type that offers a package, the type's Max photos if the package was ticked in its Additional Images row, otherwise 0; the largest across types.
+- **Files:** `class-cd-packages.php`, `class-cd-directory-types.php`, `class-cd-custom-fields.php`, `class-cd-listing-form.php`, `class-cd-metabox.php`, `class-cd-db.php`, `templates/admin/packages-form.php`, `templates/admin/fields-list.php`, `templates/listing-form-fields.php`, `assets/js/city-directory-listing-form.js`, `city-directory.php`.
+- **Tested:** `php -l` and `node --check`; the limit logic with stand-in packages (3, 25, 0, no package, a missing package). **Not tested** inside WordPress: the package editor's new box, the form's row switching with the package, and the one-time upgrade. Those are the first checks after installing.
+
 ## Phase 129 — Facebook Posts Box, a Field Chosen Per Package (plugin 0.79.0, drafted on a branch, not merged, not installed)
 
 A listing can show a "Facebook" box with its Page's recent posts, using Facebook's free Page Plugin. Which listings get it is decided by a **"Facebook Posts" field** that you add to a type and tick for the packages that should have it, so each higher tier can have it without code. There is no Meta app, token or review.

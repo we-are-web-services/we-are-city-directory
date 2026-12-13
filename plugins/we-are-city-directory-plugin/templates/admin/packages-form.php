@@ -13,6 +13,7 @@ $p = $editing ?: array(
 	'active'           => 1,
 	'sort_order'       => 0,
 	'post_limit'       => 0,
+	'max_photos'       => 10,
 );
 $selected_badge_ids = $p['badge_term_ids'] ? array_map( 'absint', (array) json_decode( $p['badge_term_ids'], true ) ) : array();
 $all_badges         = CD_Badges::badges_with_source( 'package' ); // Only badges set to accept packages (Phase 47).
@@ -96,6 +97,13 @@ $all_badges         = CD_Badges::badges_with_source( 'package' ); // Only badges
 				<td>
 					<input type="number" id="cd_pkg_post_limit" name="post_limit" min="0" max="65535" value="<?php echo esc_attr( (int) ( $p['post_limit'] ?? 0 ) ); ?>" style="width:80px" />
 					<p class="description"><?php esc_html_e( 'How many updates (Posts) a user can publish per week from listings on this package. 0 means unlimited. The week is a rolling 7 days. Administrators are never limited.', 'city-directory' ); ?></p>
+				</td>
+			</tr>
+			<tr>
+				<th><label for="cd_pkg_max_photos"><?php esc_html_e( 'Additional photos', 'city-directory' ); ?></label></th>
+				<td>
+					<input type="number" id="cd_pkg_max_photos" name="max_photos" min="0" max="100" value="<?php echo esc_attr( (int) ( $p['max_photos'] ?? 0 ) ); ?>" style="width:80px" />
+					<p class="description"><?php esc_html_e( 'How many Additional Images a listing on this package can have, on top of its Featured Image. 0 means none: the Additional Images row is hidden for this package. The row itself is still named and placed in each type\'s Custom Fields.', 'city-directory' ); ?></p>
 				</td>
 			</tr>
 			<tr>

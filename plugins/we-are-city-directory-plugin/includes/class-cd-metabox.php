@@ -91,12 +91,15 @@ class CD_Metabox {
 	}
 
 	public static function render_gallery_box( $post ) {
-		$packages = CD_Directory_Types::form_settings( $post->post_type )['gallery_packages'];
+		$offered  = CD_Packages::for_type( $post->post_type, false );
+		$limits   = CD_Directory_Types::gallery_limits_for_packages( $offered );
+		$with     = array_keys( array_filter( $limits ) );
+		$packages = count( $with ) === count( $limits ) ? null : $with;
 		printf(
 			'<div class="cd-listing-form-fields cd-image-box"%s>',
 			is_array( $packages ) ? ' data-cd-packages="' . esc_attr( implode( ',', $packages ) ) . '"' : ''
 		);
-		CD_Listing_Form::gallery_input( $post->post_type, $post, true );
+		CD_Listing_Form::gallery_input( $post->post_type, $post, true, CD_Packages::current_id_for_listing( $post->ID ), $limits );
 		echo '<p class="description cd-package-excluded-note">' . esc_html__( 'Not included with the package chosen for this listing.', 'city-directory' ) . '</p>';
 		echo '</div>';
 	}

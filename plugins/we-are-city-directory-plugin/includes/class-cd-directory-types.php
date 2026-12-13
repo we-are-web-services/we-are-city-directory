@@ -127,16 +127,34 @@ class CD_Directory_Types {
 	}
 
 	/**
-	 * How many Additional Images a listing of this type may have with a given package: the
-	 * field's Max photos, or 0 when the package doesn't include the field. No package (0) means
-	 * "not restricted by a package", so the full limit applies.
+	 * How many Additional Images a listing may have with a given package: the package's own
+	 * "Additional photos" number (0 = none, so the field isn't shown). Set on each package since
+	 * Phase 132. No package (0) means "not restricted by a package" (an admin-made listing, an
+	 * import), so the type's old Max photos value (10 unless it was changed) applies.
 	 */
 	public static function gallery_limit( $post_type, $package_id = 0 ) {
-		$settings = self::form_settings( $post_type );
-		if ( $package_id && null !== $settings['gallery_packages'] && ! in_array( (int) $package_id, $settings['gallery_packages'], true ) ) {
-			return 0;
+		if ( $package_id ) {
+			$package = CD_Packages::get( (int) $package_id );
+			if ( $package ) {
+				return max( 0, min( 100, (int) ( $package['max_photos'] ?? 0 ) ) );
+			}
 		}
-		return $settings['gallery_max'];
+		return self::form_settings( $post_type )['gallery_max'];
+	}
+
+	/**
+	 * Package ID => Additional Images limit for each of the given packages, for the add-listing
+	 * form and the admin screen to switch the upload box when the package choice changes.
+	 *
+	 * @param array[] $packages Package rows.
+	 * @return array<int,int>
+	 */
+	public static function gallery_limits_for_packages( array $packages ) {
+		$limits = array();
+		foreach ( $packages as $package ) {
+			$limits[ (int) $package['id'] ] = max( 0, min( 100, (int) ( $package['max_photos'] ?? 0 ) ) );
+		}
+		return $limits;
 	}
 
 	/**

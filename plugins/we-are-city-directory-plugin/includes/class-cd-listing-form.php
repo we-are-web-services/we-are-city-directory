@@ -218,9 +218,9 @@ class CD_Listing_Form {
 	 * The Additional Images upload: current images (drag to reorder on the admin screen, each
 	 * with Remove), a multi-file input limited to the type's Max photos, and how many are used.
 	 */
-	public static function gallery_input( $post_type, $post = null, $sortable = false ) {
+	public static function gallery_input( $post_type, $post = null, $sortable = false, $package_id = 0, $limits = null ) {
 		$ids   = $post ? CD_Gallery::get_ids( $post->ID ) : array();
-		$limit = CD_Directory_Types::form_settings( $post_type )['gallery_max'];
+		$limit = CD_Directory_Types::gallery_limit( $post_type, (int) $package_id );
 		echo '<input type="hidden" name="cd_gallery_present" value="1" />';
 		if ( $ids ) {
 			echo '<ul class="cd-gallery-current' . ( $sortable ? ' cd-gallery-sortable' : '' ) . '">';
@@ -235,9 +235,10 @@ class CD_Listing_Form {
 			echo '</ul>';
 		}
 		printf(
-			'<input type="file" id="cd_gallery_images" name="cd_gallery_images[]" accept="image/jpeg,image/png,image/webp" multiple data-cd-image-role="gallery" data-cd-max="%1$d" data-cd-existing="%2$d" />',
+			'<input type="file" id="cd_gallery_images" name="cd_gallery_images[]" accept="image/jpeg,image/png,image/webp" multiple data-cd-image-role="gallery" data-cd-max="%1$d" data-cd-existing="%2$d"%3$s />',
 			(int) $limit,
-			count( $ids )
+			count( $ids ),
+			is_array( $limits ) ? ' data-cd-limits="' . esc_attr( wp_json_encode( $limits ) ) . '"' : ''
 		);
 		printf(
 			'<p class="description cd-field-help">%s</p>',
