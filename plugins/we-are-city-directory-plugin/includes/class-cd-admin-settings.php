@@ -565,6 +565,13 @@ class CD_Admin_Settings {
 				'default'     => 0,
 				'help'        => __( 'Adds a "Delete Listing" button to My Listings and the edit form. It asks the owner to confirm, cancels any paid subscription first, moves the listing to the trash (you can restore it from there) and emails you. Admins can always delete listings.', 'city-directory' ),
 			),
+			'cd_fbbox_height'        => array(
+				'section' => 'cd_owners',
+				'label'   => __( 'Facebook Posts Box Height (px)', 'city-directory' ),
+				'type'    => 'number',
+				'default' => 600,
+				'help'    => __( 'How tall the "Facebook Posts" box is once opened, from 300 to 1000. The width fits the page up to 500. Which listings get the box is set by adding the "Facebook Posts" field to a type and ticking its packages.', 'city-directory' ),
+			),
 			'cd_notify_owner_edits'  => array(
 				'section' => 'cd_owners',
 				'label'   => __( 'Email Me When Owners Edit', 'city-directory' ),

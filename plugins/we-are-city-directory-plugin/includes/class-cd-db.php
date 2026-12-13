@@ -454,6 +454,7 @@ class CD_DB {
 		self::maybe_move_photo_limits_to_gallery_field();
 		CD_Packages::maybe_seed_default();
 		CD_Field_Library::maybe_add_claim_field();
+		CD_Field_Library::maybe_add_facebook_posts_entry();
 
 		update_option( 'cd_db_version', CD_DB_VERSION );
 	}

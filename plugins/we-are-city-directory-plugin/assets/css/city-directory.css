@@ -2029,3 +2029,10 @@ a.cd-card-action {
 .cd-listing-stats__trend { display: block; width: 100%; max-width: 32em; height: 48px; margin: .5em 0 1em; color: var(--cd-primary, #1a73e8); }
 .cd-listing-stats__sources { list-style: none; margin: 0; padding: 0; max-width: 32em; }
 .cd-listing-stats__sources li { display: flex; justify-content: space-between; padding: .25em 0; border-bottom: 1px solid rgba(0, 0, 0, .08); }
+
+/* Facebook box on a Featured listing (Phase 129). */
+.cd-facebook-box { margin: 2em 0; padding: 1em 1.25em; border: 1px solid rgba(0, 0, 0, .15); border-radius: 6px; }
+.cd-facebook-box h2 { margin-top: 0; }
+.cd-facebook-box__note { font-size: .85em; opacity: .75; margin: .75em 0 0; }
+.cd-facebook-box__link { margin: .75em 0 0; }
+.cd-facebook-box__frame { display: block; max-width: 100%; width: 500px; border: 0; margin: 0 auto; }

@@ -4937,6 +4937,23 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 129 — Facebook Posts Box, a Field Chosen Per Package (plugin 0.79.0, drafted on a branch, not merged, not installed)
+
+A listing can show a "Facebook" box with its Page's recent posts, using Facebook's free Page Plugin. Which listings get it is decided by a **"Facebook Posts" field** that you add to a type and tick for the packages that should have it, so each higher tier can have it without code. There is no Meta app, token or review.
+
+- **The field:** a Yes/No ("checkbox") entry in the Master List, "Facebook Posts". It is not added to any type automatically. In Listings > Custom Fields you add it to the Business type (or another) and tick the packages in the field's package list, like any other field. A type or package without it never shows the box.
+- **For the owner:** on the listing form, under the Facebook link, a checkbox "Facebook Posts". It is **ticked by default**: the column is created `TINYINT(1) NOT NULL DEFAULT 1`, so every listing that exists when the field is added counts as ticked, and a new listing's form starts ticked. Only a package that includes the field shows the checkbox. The owner can untick it.
+- **The link:** the box uses the listing's existing Facebook field. Free listings keep the plain link only. `CD_Facebook_Box::clean_page_url()` accepts Page addresses (`facebook.com/Name`, `profile.php?id=`, `/pages/Name/ID`) and refuses groups, events, share and watch links, other sites and `javascript:`. A personal profile can't be told apart by its address, so Facebook shows its own "not available" message there.
+- **Share links do not work:** a `facebook.com/share/...` link (what Facebook's Copy Link often gives) shows nothing in the Page Plugin and Facebook refuses to resolve it from a server, so the box stays hidden. The field's help text tells owners to paste the Page's own address. Found on the live site: Didi's Cookie Jar and Lost Cannon Leather Co have share links saved.
+- **Click to load:** the page holds only a "Show Facebook posts" button. Nothing is requested from Facebook until the visitor clicks. Then a Facebook iframe (500 px wide at most, fits a phone) replaces the button. An "Open this business on Facebook" link is always shown.
+- **The box shows when:** the listing is published, its type has the field, its package includes it (`CD_Custom_Fields::in_package()`), the value is ticked and the Facebook link is a Page address. The filter `cd_facebook_box_show` can widen or narrow that.
+- **Hidden elsewhere:** the Facebook Posts value is not printed as a tile or a detail row on the listing page.
+- **Setting:** Listings > Settings > Listing Owners > Facebook Posts Box Height (300 to 1000, default 600).
+- **Privacy Policy:** the suggested text now says some listings show a Facebook box that loads only after a click.
+- **Database:** `CD_DB_VERSION` 28 runs `CD_Field_Library::maybe_add_facebook_posts_entry()` once to put the entry in the Master List.
+- **Files:** `includes/class-cd-facebook-box.php` (new), `assets/js/city-directory-facebook-box.js` (new), `assets/css/city-directory.css`, `templates/single-listing.php`, `includes/class-cd-custom-fields.php`, `includes/class-cd-field-library.php`, `includes/class-cd-db.php`, `includes/class-cd-admin-settings.php`, `includes/class-cd-privacy.php`, `city-directory.php`.
+- **Tested:** `php -l` and `node --check`; the link cleaner on 12 addresses; the show rule with stand-ins for the field, packages and details (8 cases: no field, included, not included, unticked, share link, no link, all packages, draft); and the button, click and the real Page Plugin iframe in a browser on a copy of a live listing page at desktop and phone width (no request to Facebook before the click, no sideways scrolling). Not yet run inside WordPress: adding the field in the Custom Fields editor and the form's checkbox have not been seen.
+
 ## Phase 128 — The Saved Cities No Longer Flash as a Text Box on Load (plugin 0.78.3, drafted on a branch, not merged, not installed)
 
 On Settings > Additional Accepted Cities the saved cities showed for a moment as a plain text box under the field while Google Maps was still loading, then vanished when the script turned them into chips. The server now draws the chips itself and hides the text box from the first moment, so nothing flashes.
