@@ -154,7 +154,7 @@ $cd_lng_value = isset( $details['lng'] ) && '' !== (string) $details['lng'] ? (s
 	<?php if ( $post_id ) : ?>
 		<?php CD_Listing_Form::open_row( '', array( 'class' => 'cd-form-row-checkbox' ) ); ?>
 			<?php echo CD_Facebook_Box::switch_row_html( $post_id ); // phpcs:ignore -- escaped inside. ?>
-		<?php CD_Listing_Form::close_row( CD_Facebook_Box::switch_help() ); ?>
+		<?php CD_Listing_Form::close_row( CD_Facebook_Box::switch_help( $post_id ) ); ?>
 	<?php endif; ?>
 
 	<?php // ── Linked listings (only once the listing exists) ───────────────────── ?>

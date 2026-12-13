@@ -156,8 +156,15 @@ class CD_Facebook_Box {
 		);
 	}
 
-	public static function switch_help() {
-		return __( 'Shown to visitors when this listing is Featured and the Facebook field above is a link to your Facebook Page (not a personal profile or group).', 'city-directory' );
+	public static function switch_help( $post_id = 0 ) {
+		$help = __( 'Shown to visitors when this listing is Featured and the Facebook field above is the address of your Facebook Page, for example facebook.com/YourPageName. A "Share" link, a personal profile or a group will not work.', 'city-directory' );
+		if ( $post_id ) {
+			$saved = trim( (string) ( CD_DB::get_details( (int) $post_id )[ self::FIELD_KEY ] ?? '' ) );
+			if ( '' !== $saved && '' === self::clean_page_url( $saved ) ) {
+				$help .= ' ' . __( 'The Facebook link saved now can not be shown. Open your Page on Facebook, copy the address from the top of the browser and paste it in the Facebook field.', 'city-directory' );
+			}
+		}
+		return $help;
 	}
 
 	/** Saves the owner's switch from the front-end editor. Call after the editor's own checks. */
