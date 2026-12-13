@@ -4937,6 +4937,17 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 128 — The Saved Cities No Longer Flash as a Text Box on Load (plugin 0.78.3, drafted on a branch, not merged, not installed)
+
+On Settings > Additional Accepted Cities the saved cities showed for a moment as a plain text box under the field while Google Maps was still loading, then vanished when the script turned them into chips. The server now draws the chips itself and hides the text box from the first moment, so nothing flashes.
+
+- **With a Maps key saved:** the chips are in the page HTML and the textarea is hidden from the start. The script replaces the chips with its own interactive ones, so the page looks the same before and after.
+- **If Maps never loads:** after 10 seconds the script hides the chips and shows the plain textarea again, so the cities can still be typed by hand.
+- **No Maps key:** unchanged, the textarea stays visible.
+- **Also:** the help text under the field no longer says "this hub's community" (it says "this community").
+- **Files:** `includes/class-cd-admin-settings.php`, `assets/js/city-directory-map.js`.
+- **Tested:** `php -l`, `node --check`, the field's PHP output with and without a key and with an unsafe city name (escaped), and in a browser on the live Settings page with this version's script and markup swapped in, nothing saved: the text box was never visible and 4 chips showed from the first frame; with Google Maps blocked the plain textarea came back after 10 seconds. Not run in WordPress itself.
+
 ## Phase 127 — Chosen Cities Show as Chips Inside the Search Field (plugin 0.78.2, drafted on a branch, not merged, not installed)
 
 Settings > Additional Accepted Cities: each city you pick from the search now appears as a chip (for example "Berclair, TX ×") inside the same box as the search field, and stays there. The × on a chip removes it. Nothing changes in how the list is saved (still one "City, ST" per line in the hidden textarea).
