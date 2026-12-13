@@ -143,6 +143,20 @@ class CD_Directory_Types {
 	}
 
 	/**
+	 * Whether the current user may add a new listing of this type from the front end. Every
+	 * type starts open to any signed-in, verified user; one marked "Only administrators can add"
+	 * (the type's edit screen, Phase 133) is closed to everyone but administrators. Owners can
+	 * still edit a listing of that type they already own, and administrators add them in wp-admin.
+	 */
+	public static function can_add( $post_type ) {
+		$type = self::get( $post_type );
+		if ( ! $type ) {
+			return false;
+		}
+		return empty( $type['admin_only_submit'] ) || current_user_can( 'manage_options' );
+	}
+
+	/**
 	 * Offers one package to a type, or stops offering it, without disturbing the rest of that
 	 * type's Packages checklist. "Every package" is stored as NULL (so a package created later
 	 * shows up by itself), so a type that offers them all stays NULL when this package is ticked
@@ -452,6 +466,7 @@ class CD_Directory_Types {
 		$archive_page_id = (int) ( $_POST['archive_page_id'] ?? 0 ) ?: null;
 		$single_page_id  = (int) ( $_POST['single_page_id'] ?? 0 ) ?: null;
 		$facebook_autopost = ! empty( $_POST['facebook_autopost'] ) ? 1 : 0;
+		$admin_only_submit = ! empty( $_POST['admin_only_submit'] ) ? 1 : 0;
 
 		// Packages checklist: every box ticked (or no packages exist yet) saves NULL = "all
 		// packages, including ones created later"; anything narrower saves the exact list.
@@ -499,6 +514,7 @@ class CD_Directory_Types {
 					'archive_page_id' => $archive_page_id,
 					'single_page_id'  => $single_page_id,
 					'facebook_autopost' => $facebook_autopost,
+					'admin_only_submit' => $admin_only_submit,
 					'package_ids'       => $package_ids,
 					'updated_at'      => current_time( 'mysql' ),
 				),
@@ -524,6 +540,7 @@ class CD_Directory_Types {
 					'single_page_id'  => $single_page_id,
 					'supports_events' => 0, // no form control for this anymore — only the seeded Events type has it.
 					'facebook_autopost' => $facebook_autopost,
+					'admin_only_submit' => $admin_only_submit,
 					'package_ids'       => $package_ids,
 					'created_at'      => current_time( 'mysql' ),
 					'updated_at'      => current_time( 'mysql' ),

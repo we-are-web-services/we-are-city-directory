@@ -60,6 +60,11 @@ class CD_Submission_Form {
 			return current_user_can( 'manage_options' ) ? CD_Listing_Updates::render_add_post_form() : CD_Listing_Updates::render_add_post_notice();
 		}
 
+		if ( ! CD_Directory_Types::can_add( $post_type ) ) {
+			/* translators: %s: plural type name, e.g. "Points of Interest" */
+			return '<p class="cd-notice">' . esc_html( sprintf( __( 'Only administrators can add %s on this site.', 'city-directory' ), $type['name_plural'] ) ) . '</p>';
+		}
+
 		$categories    = get_terms( array( 'taxonomy' => CD_Directory_Types::category_tax( $post_type ), 'hide_empty' => false ) );
 		$custom_fields = CD_Custom_Fields::for_type( $post_type );
 		$packages      = CD_Packages::for_type( $post_type );
@@ -171,6 +176,10 @@ class CD_Submission_Form {
 		$post_type = sanitize_key( wp_unslash( $_POST['cd_post_type'] ?? '' ) );
 		if ( ! CD_Directory_Types::get( $post_type ) ) {
 			wp_die( esc_html__( 'Unknown custom post type.', 'city-directory' ), '', array( 'response' => 400 ) );
+		}
+
+		if ( ! CD_Directory_Types::can_add( $post_type ) ) {
+			wp_die( esc_html__( 'Only administrators can add this kind of listing on this site.', 'city-directory' ), '', array( 'response' => 403, 'back_link' => true ) );
 		}
 
 		// Posts are made from a listing (Phase 71) or the Add Post form (Phase 120), never through this
