@@ -187,6 +187,7 @@ class CD_Privacy {
 			wp_kses_post(
 				'<p>' . __( 'When you add or claim a listing, we keep the details you enter (business name, address, phone, website and other listing fields) and show them publicly on the website, except an address marked private. Claims keep your name, email, phone and note so we can check you are the owner.', 'city-directory' ) . '</p>'
 				. '<p>' . __( 'If you report a listing, we keep your report, name and email so we can follow up. Messages sent through a listing\'s contact form are emailed to its owner and not stored on this site.', 'city-directory' ) . '</p>'
+				. '<p>' . __( 'Some Featured listings show a box with the business\'s Facebook Page. Nothing is loaded from Facebook until you click "Show Facebook posts". After you click, Facebook loads the box and may collect information about your visit under its own privacy policy.', 'city-directory' ) . '</p>'
 				. '<p>' . __( 'The "Recently viewed" list is stored only in your own browser and never sent to us.', 'city-directory' ) . '</p>'
 			)
 		);

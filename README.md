@@ -4937,6 +4937,19 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 129 — Facebook Box on Featured Listings (plugin 0.79.0, drafted on a branch, not merged, not installed)
+
+A Featured listing that has a link to its Facebook Page now shows a "Facebook" box with the Page's recent posts, using Facebook's free Page Plugin. The owner does nothing except have the Page link saved. There is no Meta app, token or review.
+
+- **Click to load:** the page holds only a "Show Facebook posts" button. Nothing is requested from Facebook until the visitor clicks. Then a Facebook iframe (500 px wide at most, fits a phone) replaces the button. An "Open this business on Facebook" link is always shown.
+- **Who gets it:** published listings that hold the Featured badge (`CD_Badges::listing_has_featured_badge()`, the same rule as Listing Stats), with a usable link, unless the owner switched it off. The filter `cd_facebook_box_show` can widen or narrow that.
+- **The link:** the listing's existing Facebook field. `CD_Facebook_Box::clean_page_url()` accepts Page addresses (`facebook.com/Name`, `profile.php?id=`, `/pages/Name/ID`) and rejects groups, events, share and watch links and any other site. A personal profile cannot be told apart by its address, so Facebook shows its own "not available" message in that case.
+- **Owner's switch:** a checkbox "Show my Facebook posts on my listing page" on the listing form (front end and wp-admin), saved as the post meta `_cd_fbbox_off`. On by default.
+- **Settings (Listings > Settings > Listing Owners):** Facebook Box on Featured Listings (on by default) and Facebook Box Height (300 to 1000, default 600).
+- **Privacy Policy:** the suggested text now says Featured listings may show a Facebook box that loads only after a click.
+- **Files:** `includes/class-cd-facebook-box.php` (new), `assets/js/city-directory-facebook-box.js` (new), `assets/css/city-directory.css`, `templates/single-listing.php`, `templates/listing-form-fields.php`, `includes/class-cd-listing-editor.php`, `includes/class-cd-admin-settings.php`, `includes/class-cd-privacy.php`, `city-directory.php`.
+- **Tested:** `php -l` and `node --check`; the link cleaner on 12 addresses (Pages pass; groups, events, share links, other sites and `javascript:` are refused); the button, the click and the Page Plugin iframe in a browser on a copy of a live listing page at desktop and phone width, with no request to Facebook before the click and no sideways scrolling. Not yet run inside WordPress.
+
 ## Phase 128 — The Saved Cities No Longer Flash as a Text Box on Load (plugin 0.78.3, drafted on a branch, not merged, not installed)
 
 On Settings > Additional Accepted Cities the saved cities showed for a moment as a plain text box under the field while Google Maps was still loading, then vanished when the script turned them into chips. The server now draws the chips itself and hides the text box from the first moment, so nothing flashes.
