@@ -115,6 +115,8 @@ class CD_Admin_Settings {
 		}
 		wp_enqueue_script( 'cd-map', CD_PLUGIN_URL . 'assets/js/city-directory-map.js', array(), CD_VERSION, true );
 		CD_Assets::enqueue_google_maps_script();
+		// The chosen-city chips in Additional Accepted Cities are styled here.
+		wp_enqueue_style( 'cd-admin', CD_PLUGIN_URL . 'assets/css/city-directory-admin.css', array(), CD_VERSION );
 
 		wp_enqueue_style( 'wp-color-picker' );
 		wp_enqueue_script( 'wp-color-picker' );
@@ -684,8 +686,10 @@ class CD_Admin_Settings {
 
 	public static function field_additional_cities() {
 		printf(
-			'<input type="text" id="cd_additional_cities_search" class="regular-text" placeholder="%s" autocomplete="off" />
-			<ul id="cd_additional_cities_list" class="cd-additional-cities-list"></ul>
+			'<div class="cd-city-chips" id="cd_additional_cities_box">
+				<ul id="cd_additional_cities_list" class="cd-additional-cities-list"></ul>
+				<input type="text" id="cd_additional_cities_search" placeholder="%s" autocomplete="off" />
+			</div>
 			<textarea name="cd_additional_cities" id="cd_additional_cities" rows="4" cols="40" placeholder="%s">%s</textarea>
 			<p class="description">%s</p>',
 			esc_attr__( 'Search for a city to add…', 'city-directory' ),

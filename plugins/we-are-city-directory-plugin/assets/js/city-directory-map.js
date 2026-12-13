@@ -703,7 +703,7 @@
 			list.innerHTML = '';
 			currentEntries().forEach(function (entry, index) {
 				var row = document.createElement('li');
-				row.className = 'cd-additional-city-row';
+				row.className = 'cd-city-chip';
 
 				var label = document.createElement('span');
 				label.textContent = entry;
@@ -711,8 +711,9 @@
 
 				var removeBtn = document.createElement('button');
 				removeBtn.type = 'button';
-				removeBtn.className = 'button-link';
-				removeBtn.textContent = 'Remove';
+				removeBtn.className = 'cd-city-chip-remove';
+				removeBtn.textContent = '\u00d7';
+				removeBtn.setAttribute('aria-label', 'Remove ' + entry);
 				removeBtn.addEventListener('click', function () {
 					var entries = currentEntries();
 					entries.splice(index, 1);
@@ -726,6 +727,25 @@
 		}
 
 		hidden.hidden = true;
+
+		// Pressing Enter in this box must never submit the Settings form: a city only counts once
+		// it has been picked from the suggestions, and a submit here would reload the page and
+		// lose the cities that have not been saved yet.
+		input.addEventListener('keydown', function (e) {
+			if (e.key === 'Enter') {
+				e.preventDefault();
+			}
+		});
+
+		// Clicking anywhere in the box puts the cursor in the search field.
+		var box = document.getElementById('cd_additional_cities_box');
+		if (box) {
+			box.addEventListener('click', function (e) {
+				if (e.target === box || e.target === list) {
+					input.focus();
+				}
+			});
+		}
 
 		bindCityOnlyAutocomplete(input, function (city, state) {
 			var entry = city + ', ' + state;

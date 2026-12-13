@@ -4937,6 +4937,15 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 127 — Chosen Cities Show as Chips Inside the Search Field (plugin 0.78.2, drafted on a branch, not merged, not installed)
+
+Settings > Additional Accepted Cities: each city you pick from the search now appears as a chip (for example "Berclair, TX ×") inside the same box as the search field, and stays there. The × on a chip removes it. Nothing changes in how the list is saved (still one "City, ST" per line in the hidden textarea).
+
+- **Enter no longer submits the form** from the search box. Before, pressing Enter with no suggestion highlighted saved the Settings page and reloaded it, which threw away any city that had not been saved yet.
+- **Styles:** the Settings page never loaded the admin stylesheet, so the old list had no styling at all. It is now enqueued there, and the chips are styled in `city-directory-admin.css`.
+- **Files:** `includes/class-cd-admin-settings.php`, `assets/js/city-directory-map.js`, `assets/css/city-directory-admin.css`.
+- **Tested:** `php -l`, `node --check`, and the new script, markup and styles loaded into the live Settings page in a browser without saving: two cities picked by click and by keyboard, chips shown, Enter did not reload the page, × removed a chip. The real save and the page after a reload were not tested.
+
 ## Phase 126 — The Word "Hub" Is Gone From Public Text (plugin 0.78.1, drafted on a branch, not merged, not installed)
 
 Visitors and listing owners no longer see the site called a "hub". Each public sentence now says "site" or "website".
