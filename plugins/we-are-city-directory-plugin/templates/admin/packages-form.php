@@ -100,6 +100,21 @@ $all_badges         = CD_Badges::badges_with_source( 'package' ); // Only badges
 				</td>
 			</tr>
 			<tr>
+				<th><?php esc_html_e( 'Offered for these types', 'city-directory' ); ?></th>
+				<td>
+					<input type="hidden" name="cd_types_submitted" value="1" />
+					<?php $cd_is_default_pkg = (bool) CD_Packages::is_default( $p['id'] ); ?>
+					<?php foreach ( CD_Directory_Types::all( false ) as $cd_type_row ) : ?>
+						<?php $cd_offered = ! $editing || CD_Packages::is_offered_for_type( (int) $p['id'], $cd_type_row['post_type'] ); ?>
+						<label style="display:inline-block;margin:0 16px 4px 0">
+							<input type="checkbox" name="offered_types[]" value="<?php echo esc_attr( $cd_type_row['post_type'] ); ?>" <?php checked( $cd_offered || $cd_is_default_pkg ); ?> <?php disabled( $cd_is_default_pkg ); ?> />
+							<?php echo esc_html( $cd_type_row['name_plural'] ); ?>
+						</label>
+					<?php endforeach; ?>
+					<p class="description"><?php esc_html_e( 'Which custom post types can choose this package. To give one type its own tier (its own price, badges, posts and photos), create a package for it and tick only that type here. Each type\'s edit screen shows the same ticks. The default package is always offered everywhere.', 'city-directory' ); ?></p>
+				</td>
+			</tr>
+			<tr>
 				<th><label for="cd_pkg_max_photos"><?php esc_html_e( 'Additional photos', 'city-directory' ); ?></label></th>
 				<td>
 					<input type="number" id="cd_pkg_max_photos" name="max_photos" min="0" max="100" value="<?php echo esc_attr( (int) ( $p['max_photos'] ?? 0 ) ); ?>" style="width:80px" />

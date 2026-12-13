@@ -143,6 +143,31 @@ class CD_Directory_Types {
 	}
 
 	/**
+	 * Offers one package to a type, or stops offering it, without disturbing the rest of that
+	 * type's Packages checklist. "Every package" is stored as NULL (so a package created later
+	 * shows up by itself), so a type that offers them all stays NULL when this package is ticked
+	 * for it, and gets the exact list when it isn't. The package editor's "Offered for these
+	 * types" boxes use this (Phase 132).
+	 */
+	public static function set_package_offered( $post_type, $package_id, $offered ) {
+		global $wpdb;
+		$all = array_map( 'intval', wp_list_pluck( CD_Packages::all(), 'id' ) );
+		$ids = CD_Packages::ids_for_type( $post_type );
+		$ids = null === $ids ? $all : array_values( array_intersect( $ids, $all ) );
+		$id  = (int) $package_id;
+		if ( $offered && ! in_array( $id, $ids, true ) ) {
+			$ids[] = $id;
+		} elseif ( ! $offered ) {
+			$ids = array_values( array_diff( $ids, array( $id ) ) );
+		}
+		$ids = array_values( array_unique( $ids ) );
+		sort( $ids );
+		sort( $all );
+		$value = ( $ids === $all ) ? null : wp_json_encode( $ids );
+		$wpdb->update( self::table_name(), array( 'package_ids' => $value ), array( 'post_type' => $post_type ) );
+	}
+
+	/**
 	 * Package ID => Additional Images limit for each of the given packages, for the add-listing
 	 * form and the admin screen to switch the upload box when the package choice changes.
 	 *

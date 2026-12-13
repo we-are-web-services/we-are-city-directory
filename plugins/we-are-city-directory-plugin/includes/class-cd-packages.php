@@ -351,6 +351,16 @@ class CD_Packages {
 			$id = $wpdb->insert_id;
 		}
 
+		// "Offered for these types" boxes (Phase 132). The default package is always offered
+		// everywhere, so it can't be left off a type.
+		if ( ! empty( $_POST['cd_types_submitted'] ) ) {
+			$picked = array_map( 'sanitize_key', (array) wp_unslash( $_POST['offered_types'] ?? array() ) );
+			foreach ( CD_Directory_Types::all( false ) as $type ) {
+				$on = in_array( $type['post_type'], $picked, true ) || self::is_default( $id );
+				CD_Directory_Types::set_package_offered( $type['post_type'], $id, $on );
+			}
+		}
+
 		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE_SLUG . '&saved=1' ) );
 		exit;
 	}
