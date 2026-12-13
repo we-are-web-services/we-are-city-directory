@@ -13,6 +13,7 @@ $p = $editing ?: array(
 	'active'           => 1,
 	'sort_order'       => 0,
 	'post_limit'       => 0,
+	'max_photos'       => 10,
 );
 $selected_badge_ids = $p['badge_term_ids'] ? array_map( 'absint', (array) json_decode( $p['badge_term_ids'], true ) ) : array();
 $all_badges         = CD_Badges::badges_with_source( 'package' ); // Only badges set to accept packages (Phase 47).
@@ -96,6 +97,28 @@ $all_badges         = CD_Badges::badges_with_source( 'package' ); // Only badges
 				<td>
 					<input type="number" id="cd_pkg_post_limit" name="post_limit" min="0" max="65535" value="<?php echo esc_attr( (int) ( $p['post_limit'] ?? 0 ) ); ?>" style="width:80px" />
 					<p class="description"><?php esc_html_e( 'How many updates (Posts) a user can publish per week from listings on this package. 0 means unlimited. The week is a rolling 7 days. Administrators are never limited.', 'city-directory' ); ?></p>
+				</td>
+			</tr>
+			<tr>
+				<th><?php esc_html_e( 'Offered for these types', 'city-directory' ); ?></th>
+				<td>
+					<input type="hidden" name="cd_types_submitted" value="1" />
+					<?php $cd_is_default_pkg = (bool) CD_Packages::is_default( $p['id'] ); ?>
+					<?php foreach ( CD_Directory_Types::all( false ) as $cd_type_row ) : ?>
+						<?php $cd_offered = $editing && CD_Packages::is_offered_for_type( (int) $p['id'], $cd_type_row['post_type'] ); // A new package starts offered nowhere. ?>
+						<label style="display:inline-block;margin:0 16px 4px 0">
+							<input type="checkbox" name="offered_types[]" value="<?php echo esc_attr( $cd_type_row['post_type'] ); ?>" <?php checked( $cd_offered || $cd_is_default_pkg ); ?> <?php disabled( $cd_is_default_pkg ); ?> />
+							<?php echo esc_html( $cd_type_row['name_plural'] ); ?>
+						</label>
+					<?php endforeach; ?>
+					<p class="description"><?php esc_html_e( 'Which custom post types can choose this package. A new package starts with every box unticked, so it shows nowhere until you tick a type. To give one type its own tier (its own price, badges, posts and photos), create a package for it and tick only that type here. Each type\'s edit screen shows the same ticks. The default package is always offered everywhere.', 'city-directory' ); ?></p>
+				</td>
+			</tr>
+			<tr>
+				<th><label for="cd_pkg_max_photos"><?php esc_html_e( 'Additional photos', 'city-directory' ); ?></label></th>
+				<td>
+					<input type="number" id="cd_pkg_max_photos" name="max_photos" min="0" max="100" value="<?php echo esc_attr( (int) ( $p['max_photos'] ?? 0 ) ); ?>" style="width:80px" />
+					<p class="description"><?php esc_html_e( 'How many Additional Images a listing on this package can have, on top of its Featured Image. 0 means none: the Additional Images row is hidden for this package. The row itself is still named and placed in each type\'s Custom Fields.', 'city-directory' ); ?></p>
 				</td>
 			</tr>
 			<tr>

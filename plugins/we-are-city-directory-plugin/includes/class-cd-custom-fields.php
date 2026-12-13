@@ -675,13 +675,10 @@ class CD_Custom_Fields {
 		CD_Directory_Types::save_core_field_labels( $post_type, (array) wp_unslash( $_POST['core_labels'] ?? array() ) );
 
 		$offered = array_map( 'intval', wp_list_pluck( CD_Packages::for_type( $post_type, false ), 'id' ) );
-		CD_Directory_Types::save_form_settings(
-			$post_type,
-			array(
-				'gallery_max'      => (int) ( $_POST['gallery_max'] ?? 10 ),
-				'gallery_packages' => self::posted_package_ids( $_POST['gallery_packages'] ?? null, $offered ),
-			)
-		);
+
+		// The Additional Images limit is set on each package now (Phase 132), so nothing about it
+		// is saved from here; the type's old Max photos value stays on file as the fallback for a
+		// listing with no package.
 
 		$position = 0;
 		foreach ( (array) wp_unslash( $_POST['fields'] ?? array() ) as $id => $posted ) {

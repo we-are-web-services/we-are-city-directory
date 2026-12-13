@@ -140,10 +140,14 @@ $cd_core_icons  = array(
 							<input type="text" id="cd-core-<?php echo esc_attr( $core_key ); ?>" name="core_labels[<?php echo esc_attr( $core_key ); ?>]" value="<?php echo esc_attr( $core['custom'] ); ?>" placeholder="<?php echo esc_attr( $core['default'] ); ?>" class="regular-text" />
 							<span class="cd-row-type"><?php esc_html_e( 'built-in', 'city-directory' ); ?></span>
 							<?php if ( 'gallery' === $core_key ) : ?>
-								<div class="cd-core-row-settings">
-									<label><?php esc_html_e( 'Max photos', 'city-directory' ); ?>
-										<input type="number" name="gallery_max" min="1" max="100" value="<?php echo esc_attr( $cd_settings['gallery_max'] ); ?>" class="small-text" /></label>
-									<?php $cd_package_boxes( 'gallery_packages', $cd_settings['gallery_packages'] ); ?>
+								<div class="cd-core-row-settings description">
+									<?php
+									printf(
+										/* translators: %s: link to the Packages screen */
+										esc_html__( 'How many Additional Images each listing can have is set on each package (the "Additional photos" box), under %s. 0 hides this row for that package.', 'city-directory' ),
+										'<a href="' . esc_url( admin_url( 'admin.php?page=city-directory-packages' ) ) . '">' . esc_html__( 'Packages', 'city-directory' ) . '</a>'
+									);
+									?>
 								</div>
 							<?php elseif ( 'photo' === $core_key ) : ?>
 								<div class="cd-core-row-settings description"><?php echo esc_html( CD_Images::featured_help() ); ?></div>

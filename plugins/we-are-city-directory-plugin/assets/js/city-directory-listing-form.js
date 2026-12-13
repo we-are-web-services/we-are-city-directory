@@ -96,6 +96,24 @@
 			}
 			setControlsEnabled(el, show);
 		});
+		// Additional Images: each package has its own number, so the upload box follows the
+		// chosen package (data-cd-limits is a package ID => limit map).
+		document.querySelectorAll('[data-cd-limits]').forEach(function (input) {
+			var limits;
+			try {
+				limits = JSON.parse(input.getAttribute('data-cd-limits'));
+			} catch (e) {
+				return;
+			}
+			if (!pkg || pkg === '0' || typeof limits[pkg] === 'undefined') {
+				return;
+			}
+			input.setAttribute('data-cd-max', String(limits[pkg]));
+			var help = input.parentNode && input.parentNode.querySelector('.cd-field-help');
+			if (help) {
+				help.textContent = help.textContent.replace(/(\d+) of \d+ used/, '$1 of ' + limits[pkg] + ' used');
+			}
+		});
 	}
 
 	// ── 2. Images ─────────────────────────────────────────────────────────────────────────

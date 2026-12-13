@@ -2,7 +2,7 @@
 /**
  * Plugin Name: We Are City Hub
  * Description: A GeoDirectory-style location listing hub — a single-city hub: configurable listing types (custom post types) with per-type custom fields and optional Events behavior (recurring dates + calendar view), geocoded location fields restricted to a configured service area, map + radius search, front-end submission with moderation, admin metabox for structured fields, star ratings & reviews, paid listing packages via Stripe, listing-to-listing linking, CSV import/export, and bulk import from Google Places with optional AI-written descriptions.
- * Version: 0.79.2
+ * Version: 0.80.0
  * Requires PHP: 8.0
  * Requires at least: 6.4
  * Author: We Are Web Services
@@ -15,8 +15,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'CD_VERSION', '0.79.2' );
-define( 'CD_DB_VERSION', '29' );
+define( 'CD_VERSION', '0.80.0' );
+define( 'CD_DB_VERSION', '30' );
 define( 'CD_PLUGIN_FILE', __FILE__ );
 define( 'CD_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CD_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
