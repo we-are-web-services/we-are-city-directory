@@ -4937,6 +4937,23 @@ before or with plugin 0.57.2 on a site that runs both, or the note is briefly un
 
 **Checked:** `php -l` clean. **Not checked:** on the live site (not installed yet); a child theme (uses `get_template()`, the parent).
 
+## Phase 127 — Chosen Cities Show as Chips Inside the Search Field (plugin 0.78.2, drafted on a branch, not merged, not installed)
+
+Settings > Additional Accepted Cities: each city you pick from the search now appears as a chip (for example "Berclair, TX ×") inside the same box as the search field, and stays there. The × on a chip removes it. Nothing changes in how the list is saved (still one "City, ST" per line in the hidden textarea).
+
+- **Enter no longer submits the form** from the search box. Before, pressing Enter with no suggestion highlighted saved the Settings page and reloaded it, which threw away any city that had not been saved yet.
+- **Styles:** the Settings page never loaded the admin stylesheet, so the old list had no styling at all. It is now enqueued there, and the chips are styled in `city-directory-admin.css`.
+- **Files:** `includes/class-cd-admin-settings.php`, `assets/js/city-directory-map.js`, `assets/css/city-directory-admin.css`.
+- **Tested:** `php -l`, `node --check`, and the new script, markup and styles loaded into the live Settings page in a browser without saving: two cities picked by click and by keyboard, chips shown, Enter did not reload the page, × removed a chip. The real save and the page after a reload were not tested.
+
+## Phase 126 — The Word "Hub" Is Gone From Public Text (plugin 0.78.1, drafted on a branch, not merged, not installed)
+
+Visitors and listing owners no longer see the site called a "hub". Each public sentence now says "site" or "website".
+
+- **Changed:** the reviews-disabled notice; the "address isn't in a city this website covers" message on the Add Listing form and the listing editor; the line above the address on the listing form; the Delete Listing confirm text; three owner and admin emails (a paid plan ended, a listing published, a listing approved); the labels in the personal data export ("Listings", "Claims"); and the suggested privacy policy sentence.
+- **Left as is on purpose:** the product name "We Are City Hub" in wp-admin (Settings, menus, Divi module names, tool labels), which only administrators and page builders see, and two admin help texts in Settings.
+- **Tested:** `php -l` on every changed file, and a search of the includes and templates for any remaining public use of the word. Not run in WordPress or a browser.
+
 ## Phase 125 — Listing Stats From Google Analytics (0.78.0)
 
 A "Listing Stats" box on a listing page: page views and visitors for the last 7, 30 and 90 days, a 30-day trend line, and where visits came from (Organic Search, Direct and so on). It is shown to the listing's owner when the listing holds the Featured badge, and to administrators on any listing. Owners see counts only.
