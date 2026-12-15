@@ -5881,3 +5881,12 @@ David's request (2026-12-13), after theme 1.4.0: on the Add Listing and Add Non-
 - **Tested on the live pages in a browser, with the rule injected before committing:** at a 1300px screen all five Add pages show the photo at y=182 (directly under the site header), 1300 x 557, with the title centred on it; at 390px the photo is 390 x 293 with the title on it; no sideways scrolling. Viewed Add Listing, Add Post and Add Event Listing (heads in, title readable) and Add Listing on a phone.
 - **Not changed:** the plugin; pages without a featured image (About, Terms, FAQ, Contact, Privacy, Register) keep their plain title; the Featured Listing header block on them is empty while no listing carries the Featured badge (separate).
 
+
+## Phase 136 — Facebook Auto-Post Opens With "New [Type] on [Site]!" (plugin 0.81.1, drafted on a branch, not merged, not installed)
+
+David's request (2026-12-15): when a new listing or post is auto-posted to the Facebook Page, open the message with a line like "New Business on We Are Goliad TX!".
+
+- **Plugin 0.81.1, `class-cd-facebook.php`:** `build_message()` now starts the text with "New %1$s on %2$s!", where %1 is the type's singular name (`CD_Directory_Types::singular_name()`, e.g. Business, Event, Non-Profit, Point of Interest, Post) and %2 is the site's title (`get_bloginfo( 'name' )`, so each city site uses its own). The listing title, the description or excerpt (40 words) and the listing address follow, as before, each after a blank line. The same text is the photo caption or the link-post message.
+- **Why "New X" and not "There's a new X":** the name starts with a capital and "a" or "an" would be wrong for some types ("a Event"), so the line avoids the article.
+- **Tested:** `php -l` only. Not run inside WordPress and nothing posted to Facebook.
+- **Check after install:** the site title (Settings > General) reads "We Are Goliad TX"; the next published listing shows the new first line on the Page.
