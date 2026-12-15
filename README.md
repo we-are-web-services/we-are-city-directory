@@ -5892,6 +5892,7 @@ David's request (2026-12-15): when a new listing or post is auto-posted to the F
 - **Check after install:** the site title (Settings > General) reads "We Are Goliad TX"; the next published listing shows the new first line on the Page.
 
 - **Installed 2026-12-15, about 3:35 PM Central** (monorepo PR 124, mirror PR 56, the dashboard helper's `updateplugin`): the plugins screen reads Version 0.81.1; home, Add Listing, Add Non-Profit, Add Event Listing, My Listings, Businesses, Non-Profits, Points of Interest and Events all answer 200. **Still not seen on a real post;** it shows the next time a listing, event, non-profit, place or post is published (imported listings never post).
+
 ## Phase 137 — One Address Box, Drag the Pin to Fill the Address (plugin 0.81.2, merged, mirrored and installed on wearegoliadtx.com 2026-12-15)
 
 David's request (2026-12-15), from a screenshot of the Add Listing form on We Are Goliad TX: the "Search for the address" box and the "Address" box were redundant (searching "North Courthouse Square" filled City, State and Zip but left Address empty), so remove the search box and let the Address box do both; and dragging the map pin to any spot should fill in the address details.
@@ -5903,3 +5904,14 @@ David's request (2026-12-15), from a screenshot of the Add Listing form on We Ar
 - **Check after install:** Add Listing and an admin listing edit screen: type an address and pick a suggestion; drag the pin; click the map; a spot in a field; the "only accepts listings in" message still applies on submit.
 
 - **Installed 2026-12-15, about 4:45 PM Central** (monorepo PR 126, mirror PR 57, the dashboard helper's `updateplugin`): plugins screen reads Version 0.81.2; home, Add Listing, Add Non-Profit, Add Event Listing, Add Point of Interest, My Listings, Businesses, Non-Profits, Points of Interest and Events all answer 200; the live Add Listing form has no search box and its Address box carries the suggestion dropdown, with "Set Address on Map" kept. **Not yet tried in a browser:** pin drag, map click, a spot with no street, and the admin edit screen.
+
+## Phase 138 — "+ Add a New Category" on the Listing Form (plugin 0.81.3, drafted on a branch, not merged, not installed)
+
+David's request (2026-12-15): add new categories directly on the Add Listing pages of each custom post type.
+
+- **Form:** under the Main category box (Add pages and the admin listing screen share the same rows), administrators see "+ Add a new category". It opens a name box, an optional parent (top-level categories only) and an Add category button. Enter in the name box adds instead of submitting the listing form.
+- **Server:** `CD_Listing_Form::ajax_add_category()` (`wp_ajax_cd_add_category`, logged-in only) checks a nonce and `manage_categories`, then `wp_insert_term()` in the type's own category taxonomy (`{post_type}_category`). A category with the same name under the same parent is returned instead of a duplicate. The category has no icon or colour yet (set under Listings > Categories, as for any category).
+- **Browser:** `city-directory-listing-form.js` adds the new category to both pickers (Main and More) and chooses it as the Main category; it works with the Choices pickers or the plain selects.
+- **Administrators only on purpose:** owners and visitors never see the control and the server refuses them; a public form that could create categories would clutter every type (and the bot guard history on this site is why). Easy to widen later if David wants owners to add categories.
+- **Tested:** `php -l`, `node --check`, and the browser script in a small test page with the real Choices library and a mocked server answer (Choices and plain selects: the category appears in both lists, becomes Main, Enter does not submit the form). **Not run inside WordPress:** the server handler has not been called for real.
+- **Check after install:** on Add Listing and one other type's Add page as an administrator, add a top-level and a child category; reload and see both in the lists; check the same category appears under Listings > Categories; a logged-in non-administrator sees no control.
