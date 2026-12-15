@@ -102,6 +102,13 @@ class CD_Facebook {
 		$message = self::build_message( $post );
 		$image_url = has_post_thumbnail( $post ) ? wp_get_attachment_image_url( get_post_thumbnail_id( $post ), 'full' ) : '';
 
+		// The Featured Image with the listing title across it (Settings > Facebook); the plain
+		// Featured Image is used when that is switched off or cannot be drawn.
+		if ( $image_url && CD_Facebook_Image::is_enabled() ) {
+			$titled    = CD_Facebook_Image::build( $post );
+			$image_url = $titled ? $titled : $image_url;
+		}
+
 		if ( $image_url ) {
 			$result = self::request(
 				self::page_id() . '/photos',
