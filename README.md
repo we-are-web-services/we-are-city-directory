@@ -5892,7 +5892,8 @@ David's request (2026-12-15): when a new listing or post is auto-posted to the F
 - **Check after install:** the site title (Settings > General) reads "We Are Goliad TX"; the next published listing shows the new first line on the Page.
 
 - **Installed 2026-12-15, about 3:35 PM Central** (monorepo PR 124, mirror PR 56, the dashboard helper's `updateplugin`): the plugins screen reads Version 0.81.1; home, Add Listing, Add Non-Profit, Add Event Listing, My Listings, Businesses, Non-Profits, Points of Interest and Events all answer 200. **Still not seen on a real post;** it shows the next time a listing, event, non-profit, place or post is published (imported listings never post).
-## Phase 137 — One Address Box, Drag the Pin to Fill the Address (plugin 0.81.2, drafted on a branch, not merged, not installed)
+
+## Phase 137 — One Address Box, Drag the Pin to Fill the Address (plugin 0.81.2, merged, mirrored and installed on wearegoliadtx.com 2026-12-15)
 
 David's request (2026-12-15), from a screenshot of the Add Listing form on We Are Goliad TX: the "Search for the address" box and the "Address" box were redundant (searching "North Courthouse Square" filled City, State and Zip but left Address empty), so remove the search box and let the Address box do both; and dragging the map pin to any spot should fill in the address details.
 
@@ -5901,6 +5902,8 @@ David's request (2026-12-15), from a screenshot of the Add Listing form on We Ar
 - **Kept:** "Set Address on Map" for an address typed without picking a suggestion; the Latitude and Longitude boxes.
 - **Tested:** `php -l` and `node --check` only. Not run in a browser or WordPress; reverse geocoding uses the Geocoding API the form's "Set Address on Map" button already uses.
 - **Check after install:** Add Listing and an admin listing edit screen: type an address and pick a suggestion; drag the pin; click the map; a spot in a field; the "only accepts listings in" message still applies on submit.
+
+- **Installed 2026-12-15, about 4:45 PM Central** (monorepo PR 126, mirror PR 57, the dashboard helper's `updateplugin`): plugins screen reads Version 0.81.2; home, Add Listing, Add Non-Profit, Add Event Listing, Add Point of Interest, My Listings, Businesses, Non-Profits, Points of Interest and Events all answer 200; the live Add Listing form has no search box and its Address box carries the suggestion dropdown, with "Set Address on Map" kept. **Not yet tried in a browser:** pin drag, map click, a spot with no street, and the admin edit screen.
 
 ## Phase 138 — "+ Add a New Category" on the Listing Form (plugin 0.81.3, drafted on a branch, not merged, not installed)
 
