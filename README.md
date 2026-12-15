@@ -5882,7 +5882,7 @@ David's request (2026-12-13), after theme 1.4.0: on the Add Listing and Add Non-
 - **Not changed:** the plugin; pages without a featured image (About, Terms, FAQ, Contact, Privacy, Register) keep their plain title; the Featured Listing header block on them is empty while no listing carries the Featured badge (separate).
 
 
-## Phase 136 — Facebook Auto-Post Opens With "New [Type] on [Site]!" (plugin 0.81.1, drafted on a branch, not merged, not installed)
+## Phase 136 — Facebook Auto-Post Opens With "New [Type] on [Site]!" (plugin 0.81.1, merged, mirrored and installed on wearegoliadtx.com 2026-12-15)
 
 David's request (2026-12-15): when a new listing or post is auto-posted to the Facebook Page, open the message with a line like "New Business on We Are Goliad TX!".
 
@@ -5891,6 +5891,7 @@ David's request (2026-12-15): when a new listing or post is auto-posted to the F
 - **Tested:** `php -l` only. Not run inside WordPress and nothing posted to Facebook.
 - **Check after install:** the site title (Settings > General) reads "We Are Goliad TX"; the next published listing shows the new first line on the Page.
 
+- **Installed 2026-12-15, about 3:35 PM Central** (monorepo PR 124, mirror PR 56, the dashboard helper's `updateplugin`): the plugins screen reads Version 0.81.1; home, Add Listing, Add Non-Profit, Add Event Listing, My Listings, Businesses, Non-Profits, Points of Interest and Events all answer 200. **Still not seen on a real post;** it shows the next time a listing, event, non-profit, place or post is published (imported listings never post).
 ## Phase 137 — One Address Box, Drag the Pin to Fill the Address (plugin 0.81.2, drafted on a branch, not merged, not installed)
 
 David's request (2026-12-15), from a screenshot of the Add Listing form on We Are Goliad TX: the "Search for the address" box and the "Address" box were redundant (searching "North Courthouse Square" filled City, State and Zip but left Address empty), so remove the search box and let the Address box do both; and dragging the map pin to any spot should fill in the address details.
