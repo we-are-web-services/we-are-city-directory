@@ -162,6 +162,7 @@ class CD_Admin_Settings {
 		register_setting( self::OPTION_GROUP, 'cd_notify_owners', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
 		register_setting( self::OPTION_GROUP, 'cd_facebook_page_id', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_facebook_page_access_token', array( 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( self::OPTION_GROUP, 'cd_facebook_title_image', array( 'sanitize_callback' => 'absint', 'default' => 1 ) );
 		register_setting( self::OPTION_GROUP, 'cd_recaptcha_site_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_recaptcha_secret_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( self::OPTION_GROUP, 'cd_turnstile_site_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
@@ -350,6 +351,13 @@ class CD_Admin_Settings {
 			'cd_facebook_page_access_token',
 			__( 'Page Access Token', 'city-directory' ),
 			array( __CLASS__, 'field_facebook_page_access_token' ),
+			self::PAGE_SLUG,
+			'cd_facebook'
+		);
+		add_settings_field(
+			'cd_facebook_title_image',
+			__( 'Title On The Image', 'city-directory' ),
+			array( __CLASS__, 'field_facebook_title_image' ),
 			self::PAGE_SLUG,
 			'cd_facebook'
 		);
@@ -981,6 +989,15 @@ class CD_Admin_Settings {
 			'<input type="password" class="regular-text" name="cd_facebook_page_access_token" value="%s" placeholder="%s"' . self::credential_attrs( true ) . ' />',
 			esc_attr( get_option( 'cd_facebook_page_access_token', '' ) ),
 			esc_attr__( 'Paste your Page Access Token (starts with EAA…)', 'city-directory' )
+		);
+	}
+
+	public static function field_facebook_title_image() {
+		printf(
+			'<label><input type="checkbox" name="cd_facebook_title_image" value="1" %s /> %s</label><p class="description">%s</p>',
+			checked( 1, (int) get_option( 'cd_facebook_title_image', 1 ), false ),
+			esc_html__( 'Put the listing title on its Featured Image in Facebook posts', 'city-directory' ),
+			esc_html__( 'The image is darkened and the title is written across it in white. Turn this off to post the Featured Image as it is. Applies to every type.', 'city-directory' )
 		);
 	}
 

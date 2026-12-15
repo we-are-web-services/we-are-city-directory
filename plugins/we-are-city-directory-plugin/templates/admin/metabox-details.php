@@ -48,7 +48,21 @@ $geocode_error = get_transient( 'cd_geocode_error_' . $post->ID );
 	<?php elseif ( get_post_meta( $post->ID, CD_Facebook::IMPORTED_META, true ) ) : ?>
 		<div class="cd-facebook-status"><?php esc_html_e( 'Imported — not auto-posted to Facebook (imports never are, so a bulk import can\'t flood the Page).', 'city-directory' ); ?></div>
 	<?php else : ?>
-		<div class="cd-facebook-status"><?php esc_html_e( 'Not yet posted to Facebook.', 'city-directory' ); ?></div>
+		<?php $cd_fb_error = get_post_meta( $post->ID, CD_Facebook::ERROR_META, true ); ?>
+		<?php if ( is_array( $cd_fb_error ) && ! empty( $cd_fb_error['message'] ) ) : ?>
+			<div class="cd-facebook-status failed">
+				<?php
+				printf(
+					/* translators: 1: a date and time; 2: Facebook's own error message */
+					esc_html__( 'Not posted to Facebook. Facebook refused the post on %1$s: %2$s. Fix this in Settings, then unpublish and publish the listing again to retry.', 'city-directory' ),
+					esc_html( mysql2date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $cd_fb_error['time'] ) ),
+					esc_html( $cd_fb_error['message'] )
+				);
+				?>
+			</div>
+		<?php else : ?>
+			<div class="cd-facebook-status"><?php esc_html_e( 'Not yet posted to Facebook.', 'city-directory' ); ?></div>
+		<?php endif; ?>
 	<?php endif; ?>
 <?php endif; ?>
 
