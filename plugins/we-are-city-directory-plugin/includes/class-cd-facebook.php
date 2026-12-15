@@ -25,6 +25,9 @@ class CD_Facebook {
 	 */
 	const IMPORTED_META = '_cd_imported';
 
+	/** Post meta holding the last failed attempt's message and time, shown on the listing's edit screen. */
+	const ERROR_META = '_cd_facebook_error';
+
 	public static function init() {
 		add_action( 'transition_post_status', array( __CLASS__, 'maybe_post_on_publish' ), 10, 3 );
 	}
@@ -74,6 +77,21 @@ class CD_Facebook {
 	}
 
 	/**
+	 * Keeps Facebook's own message (never the token) so the listing's edit screen can show why
+	 * the post did not go out, instead of the same "not yet posted" line a waiting listing gets.
+	 */
+	protected static function remember_error( $post_id, $message ) {
+		update_post_meta(
+			$post_id,
+			self::ERROR_META,
+			array(
+				'message' => sanitize_text_field( (string) $message ),
+				'time'    => current_time( 'mysql' ),
+			)
+		);
+	}
+
+	/**
 	 * Posts a photo (with the listing's own permalink in the caption) when the listing has a
 	 * featured image, since this site has no Open Graph tags anywhere for Facebook's own link
 	 * scraper to build a preview card from — falls back to a plain link post otherwise. Never
@@ -104,13 +122,16 @@ class CD_Facebook {
 
 		if ( is_wp_error( $result ) ) {
 			error_log( 'City Directory: Facebook auto-post failed for listing #' . $post->ID . ': ' . $result->get_error_message() ); // phpcs:ignore -- deliberate diagnostic logging for a background/non-fatal failure, matching this plugin's other best-effort integrations.
+			self::remember_error( $post->ID, $result->get_error_message() );
 			return;
 		}
 
 		$facebook_post_id = $result['post_id'] ?? $result['id'] ?? '';
 		if ( '' === $facebook_post_id ) {
+			self::remember_error( $post->ID, __( 'Facebook answered without a post ID.', 'city-directory' ) );
 			return;
 		}
+		delete_post_meta( $post->ID, self::ERROR_META );
 
 		// A brand-new listing published on its very first save (a no-moderation front-end
 		// submission, or the block editor's first "Publish", which saves the Listing Details box
