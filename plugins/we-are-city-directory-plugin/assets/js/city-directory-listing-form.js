@@ -346,6 +346,56 @@
 			.join(', ');
 	}
 
+	/** Splits a Geocoder result's address_components into the address fields' values. */
+	function parseGeocodeComponents(result) {
+		var out = { streetNumber: '', route: '', city: '', state: '', postalCode: '', country: '' };
+		(result.address_components || []).forEach(function (c) {
+			var types = c.types || [];
+			if (types.indexOf('street_number') !== -1) {
+				out.streetNumber = c.long_name;
+			} else if (types.indexOf('route') !== -1) {
+				out.route = c.long_name;
+			} else if (types.indexOf('locality') !== -1) {
+				out.city = c.long_name;
+			} else if (!out.city && (types.indexOf('postal_town') !== -1 || types.indexOf('sublocality') !== -1)) {
+				out.city = c.long_name;
+			} else if (types.indexOf('administrative_area_level_1') !== -1) {
+				out.state = c.short_name;
+			} else if (types.indexOf('postal_code') !== -1) {
+				out.postalCode = c.long_name;
+			} else if (types.indexOf('country') !== -1) {
+				out.country = c.short_name;
+			}
+		});
+		return out;
+	}
+
+	/** Fills the address boxes from the spot the pin was dropped on (Address Line 2 is left alone). */
+	function fillAddressFromSpot(scope, position, geocoder) {
+		if (!geocoder) {
+			return;
+		}
+		geocoder.geocode({ location: position }, function (res, status) {
+			if (status !== 'OK' || !res || !res[0]) {
+				return;
+			}
+			var parsed = parseGeocodeComponents(res[0]);
+			var set = function (sel, value) {
+				var input = scope.querySelector(sel);
+				if (input) {
+					input.value = value;
+				}
+			};
+			var street = (parsed.streetNumber + ' ' + parsed.route).trim();
+			set('.cd-address-line1-input', street);
+			set('.cd-city-input', parsed.city);
+			set('.cd-region-input', parsed.state);
+			set('.cd-postal-input', parsed.postalCode);
+			set('.cd-country-input', parsed.country);
+			pinMessage(scope, street ? '' : mapMessages.noStreet);
+		});
+	}
+
 	function initPinMap(mapEl) {
 		if (mapEl.dataset.cdReady) {
 			return;
@@ -372,7 +422,8 @@
 			formMapOptions.styles = cdSettings.mapStyles;
 		}
 		var map = new google.maps.Map(mapEl, formMapOptions);
-		var marker = new google.maps.Marker({ map: map, position: center, draggable: true, visible: hasPin });
+		// The pin is always on the map so it can be dragged to any spot (or the map clicked).
+		var marker = new google.maps.Marker({ map: map, position: center, draggable: true, visible: true });
 		var geocoder = google.maps.Geocoder ? new google.maps.Geocoder() : null;
 
 		function placePin(position, zoom) {
@@ -388,15 +439,24 @@
 			var pos = marker.getPosition();
 			setCoords(scope, pos.lat(), pos.lng());
 			pinMessage(scope, '');
+			fillAddressFromSpot(scope, pos, geocoder);
+		});
+
+		map.addListener('click', function (e) {
+			placePin(e.latLng);
+			setCoords(scope, e.latLng.lat(), e.latLng.lng());
+			pinMessage(scope, '');
+			fillAddressFromSpot(scope, e.latLng, geocoder);
 		});
 
 		// Start on the directory's own city when there's no pin yet.
 		var centerAddress = mapEl.getAttribute('data-center-address');
 		if (!hasPin && centerAddress && geocoder) {
 			geocoder.geocode({ address: centerAddress }, function (res, status) {
-				if (status === 'OK' && res[0] && !marker.getVisible()) {
+				if (status === 'OK' && res[0]) {
 					map.setCenter(res[0].geometry.location);
 					map.setZoom(12);
+					marker.setPosition(res[0].geometry.location);
 				}
 			});
 		}

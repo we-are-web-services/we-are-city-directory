@@ -595,7 +595,7 @@
 		attachPlacesAutocomplete(
 			input,
 			{ includedPrimaryTypes: ['street_address', 'premise', 'subpremise', 'route'], includedRegionCodes: ['us'] },
-			['addressComponents', 'location'],
+			['addressComponents', 'location', 'displayName'],
 			function (place) {
 				var parsed = parseAddressComponents(place);
 				var form = input.closest('form');
@@ -618,7 +618,8 @@
 				var countryField = form.querySelector('.cd-country-input');
 
 				if (line1Field) {
-					line1Field.value = (parsed.streetNumber + ' ' + parsed.route).trim();
+					// A named spot with no street number (a square, a park) falls back to its own name.
+					line1Field.value = (parsed.streetNumber + ' ' + parsed.route).trim() || place.displayName || line1Field.value;
 				}
 				if (cityField) {
 					cityField.value = parsed.city;
