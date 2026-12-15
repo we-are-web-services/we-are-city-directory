@@ -95,15 +95,9 @@ $cd_lng_value = isset( $details['lng'] ) && '' !== (string) $details['lng'] ? (s
 			: ''
 	);
 	?>
-	<?php if ( $cd_has_map ) : ?>
-		<?php CD_Listing_Form::open_row( __( 'Search for the address', 'city-directory' ), array( 'for' => 'cd_address_search' ) ); ?>
-			<input type="text" id="cd_address_search" class="cd-address-autocomplete-input" placeholder="<?php esc_attr_e( 'Start typing an address…', 'city-directory' ); ?>" autocomplete="off" />
-		<?php CD_Listing_Form::close_row( __( 'Pick a suggestion to fill in the address below and place the map pin.', 'city-directory' ) ); ?>
-	<?php endif; ?>
-
 	<?php CD_Listing_Form::open_row( __( 'Address', 'city-directory' ), array( 'for' => 'cd_address_line1', 'required' => ! $cd_is_admin ) ); ?>
-		<input type="text" id="cd_address_line1" name="cd_address_line1" class="cd-address-line1-input" value="<?php echo esc_attr( $details['address_line1'] ?? '' ); ?>" <?php echo $cd_is_admin ? '' : 'required'; ?> />
-	<?php CD_Listing_Form::close_row( __( 'Street address, e.g. 230 Vine Street.', 'city-directory' ) ); ?>
+		<input type="text" id="cd_address_line1" name="cd_address_line1" class="cd-address-line1-input<?php echo $cd_has_map ? ' cd-address-autocomplete-input' : ''; ?>" value="<?php echo esc_attr( $details['address_line1'] ?? '' ); ?>" <?php echo $cd_has_map ? 'autocomplete="off"' : ''; ?> <?php echo $cd_is_admin ? '' : 'required'; ?> />
+	<?php CD_Listing_Form::close_row( $cd_has_map ? __( 'Street address, e.g. 230 Vine Street. Start typing and pick a suggestion to fill in the rest and place the map pin.', 'city-directory' ) : __( 'Street address, e.g. 230 Vine Street.', 'city-directory' ) ); ?>
 
 	<?php CD_Listing_Form::open_row( __( 'Address Line 2', 'city-directory' ), array( 'for' => 'cd_address_line2' ) ); ?>
 		<input type="text" id="cd_address_line2" name="cd_address_line2" value="<?php echo esc_attr( $details['address_line2'] ?? '' ); ?>" />
@@ -128,7 +122,7 @@ $cd_lng_value = isset( $details['lng'] ) && '' !== (string) $details['lng'] ? (s
 	<?php if ( $cd_has_map ) : ?>
 		<?php CD_Listing_Form::open_row( '', array( 'class' => 'cd-form-row-map' ) ); ?>
 			<button type="button" class="button cd-set-on-map"><?php esc_html_e( 'Set Address on Map', 'city-directory' ); ?></button>
-			<p class="description cd-field-help"><?php esc_html_e( 'Click "Set Address on Map", then drag the pin to the exact spot if it needs adjusting.', 'city-directory' ); ?></p>
+			<p class="description cd-field-help"><?php esc_html_e( 'Drag the pin (or click the map) to the exact spot and the address above fills in from it. Typed an address without picking a suggestion? Click "Set Address on Map".', 'city-directory' ); ?></p>
 			<p class="cd-pin-map-message" role="status" hidden></p>
 		<?php CD_Listing_Form::close_row(); ?>
 		<div class="cd-pin-map" data-lat="<?php echo esc_attr( $cd_lat_value ); ?>" data-lng="<?php echo esc_attr( $cd_lng_value ); ?>" data-center-address="<?php echo esc_attr( trim( CD_Locations::primary_city() . ', ' . CD_Locations::primary_state(), ', ' ) ); ?>"></div>

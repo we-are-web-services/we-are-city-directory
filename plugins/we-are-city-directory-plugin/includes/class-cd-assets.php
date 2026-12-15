@@ -208,6 +208,7 @@ class CD_Assets {
 				'images' => CD_Images::script_rules(),
 				'map'    => array(
 					'noAddress' => __( 'Enter the address above first, or drag the pin.', 'city-directory' ),
+					'noStreet'  => __( 'No street address at that spot. The city, state and zip are filled in; type the street address if it has one.', 'city-directory' ),
 					'notFound'  => __( 'That address couldn\'t be found on the map. Drag the pin to the right spot, or type the latitude and longitude.', 'city-directory' ),
 				),
 			)
