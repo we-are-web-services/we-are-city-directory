@@ -157,7 +157,7 @@ class CD_Facebook {
 	protected static function build_message( WP_Post $post ) {
 		$excerpt = has_excerpt( $post ) ? $post->post_excerpt : wp_trim_words( wp_strip_all_tags( $post->post_content ), 40 );
 		/* translators: 1: directory type's singular name, e.g. "Business"; 2: the site's name, e.g. "We Are Goliad TX" */
-		$intro   = sprintf( __( 'New %1$s on %2$s!', 'city-directory' ), CD_Directory_Types::singular_name( $post ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) );
+		$intro   = sprintf( __( 'There is a New %1$s on %2$s!', 'city-directory' ), CD_Directory_Types::singular_name( $post ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) );
 		$parts   = array_filter( array( $intro, $post->post_title, $excerpt, get_permalink( $post ) ) );
 		return implode( "\n\n", $parts );
 	}
