@@ -15,7 +15,7 @@ class CD_Facebook_Image {
 
 	const WIDTH       = 1200;
 	const HEIGHT      = 630;
-	const DARKNESS    = 0.45; // How much black is laid over the photo.
+	const DARKNESS    = 0.28; // How much black is laid over the photo (the title's soft shadow keeps it readable).
 	const MAX_LINES   = 3;
 	const SIZE_START  = 60;
 	const SIZE_MIN    = 36;
@@ -224,11 +224,13 @@ class CD_Facebook_Image {
 		list( $lines, $size ) = self::fit( $title, $measure, (int) round( self::WIDTH * 0.88 ) );
 
 		$white       = imagecolorallocate( $img, 255, 255, 255 );
+		$shadow      = imagecolorallocatealpha( $img, 0, 0, 0, 80 );
 		$line_height = (int) round( $size * 1.25 );
 		$block       = $line_height * count( $lines );
 		$y           = (int) round( ( self::HEIGHT - $block ) / 2 + $size );
 		foreach ( $lines as $line ) {
 			$x = (int) round( ( self::WIDTH - $measure( $line, $size ) ) / 2 );
+			imagettftext( $img, $size, 0, $x + 2, $y + 3, $shadow, $font, $line );
 			imagettftext( $img, $size, 0, $x, $y, $white, $font, $line );
 			$y += $line_height;
 		}
@@ -266,9 +268,12 @@ class CD_Facebook_Image {
 
 		$draw->setFontSize( $size );
 		$draw->setTextAlignment( Imagick::ALIGN_CENTER );
+		$shadow_draw = clone $draw;
+		$shadow_draw->setFillColor( new ImagickPixel( 'rgba(0,0,0,0.6)' ) );
 		$line_height = $size * 1.25;
 		$y           = ( self::HEIGHT - $line_height * count( $lines ) ) / 2 + $size;
 		foreach ( $lines as $line ) {
+			$im->annotateImage( $shadow_draw, self::WIDTH / 2 + 2, $y + 3, 0, $line );
 			$im->annotateImage( $draw, self::WIDTH / 2, $y, 0, $line );
 			$y += $line_height;
 		}
