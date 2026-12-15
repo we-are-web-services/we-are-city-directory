@@ -206,6 +206,12 @@ class CD_Assets {
 			'cdListingForm',
 			array(
 				'images' => CD_Images::script_rules(),
+				'categories' => array(
+					'categoryName'   => __( 'Type a name for the category first.', 'city-directory' ),
+					'categoryFailed' => __( 'The category could not be added.', 'city-directory' ),
+					'categoryAdded'  => __( 'Added and chosen as the Main category.', 'city-directory' ),
+					'categoryExists' => __( 'That category already exists. It is chosen as the Main category.', 'city-directory' ),
+				),
 				'map'    => array(
 					'noAddress' => __( 'Enter the address above first, or drag the pin.', 'city-directory' ),
 					'noStreet'  => __( 'No street address at that spot. The city, state and zip are filled in; type the street address if it has one.', 'city-directory' ),

@@ -19,40 +19,142 @@
 	var rules = (window.cdListingForm && window.cdListingForm.images) || {};
 	var messages = rules.messages || {};
 	var mapMessages = (window.cdListingForm && window.cdListingForm.map) || {};
+	var catMessages = (window.cdListingForm && window.cdListingForm.categories) || {};
 
 	// ── 3. Category pickers ───────────────────────────────────────────────────────────────
 
 	function initCategoryPickers() {
-		if (typeof window.Choices !== 'function') {
-			return; // No script: the plain selects still work.
-		}
 		var main = document.querySelector('select.cd-category-primary');
 		var more = document.querySelector('select.cd-category-more');
 		if (!main || !more || main.dataset.cdReady) {
 			return;
 		}
 		main.dataset.cdReady = '1';
-		var common = { allowHTML: false, shouldSort: false, itemSelectText: '', noResultsText: 'No category found', searchEnabled: true };
-		var mainPicker = new window.Choices(main, Object.assign({}, common, {
-			searchPlaceholderValue: main.getAttribute('data-cd-search-placeholder') || ''
-		}));
-		var morePicker = new window.Choices(more, Object.assign({}, common, {
-			removeItemButton: true,
-			placeholder: true,
-			placeholderValue: more.getAttribute('data-cd-placeholder') || '',
-			searchPlaceholderValue: more.getAttribute('data-cd-search-placeholder') || '',
-			noChoicesText: 'No more categories to add'
-		}));
-		// The Main category is not also a tag: choosing it as Main takes it out of More.
-		function syncMore() {
-			var value = String(mainPicker.getValue(true));
-			var chosen = (morePicker.getValue(true) || []).map(String);
-			if (chosen.indexOf(value) !== -1) {
-				morePicker.removeActiveItemsByValue(value);
+		var mainPicker = null;
+		var morePicker = null;
+		if (typeof window.Choices === 'function') {
+			var common = { allowHTML: false, shouldSort: false, itemSelectText: '', noResultsText: 'No category found', searchEnabled: true };
+			mainPicker = new window.Choices(main, Object.assign({}, common, {
+				searchPlaceholderValue: main.getAttribute('data-cd-search-placeholder') || ''
+			}));
+			morePicker = new window.Choices(more, Object.assign({}, common, {
+				removeItemButton: true,
+				placeholder: true,
+				placeholderValue: more.getAttribute('data-cd-placeholder') || '',
+				searchPlaceholderValue: more.getAttribute('data-cd-search-placeholder') || '',
+				noChoicesText: 'No more categories to add'
+			}));
+			// The Main category is not also a tag: choosing it as Main takes it out of More.
+			var syncMore = function () {
+				var value = String(mainPicker.getValue(true));
+				var chosen = (morePicker.getValue(true) || []).map(String);
+				if (chosen.indexOf(value) !== -1) {
+					morePicker.removeActiveItemsByValue(value);
+				}
+			};
+			main.addEventListener('change', syncMore);
+			syncMore();
+		}
+		bindNewCategory(main, more, mainPicker, morePicker);
+	}
+
+	/**
+	 * "+ Add a new category" (administrators only; the server renders it only for them and checks
+	 * again): posts the name to admin-ajax, then adds the new category to both pickers and makes it
+	 * the Main category. Works with the Choices pickers or with the plain selects.
+	 */
+	function bindNewCategory(main, more, mainPicker, morePicker) {
+		var box = document.querySelector('.cd-new-category');
+		if (!box || box.dataset.cdReady) {
+			return;
+		}
+		box.dataset.cdReady = '1';
+		var toggle = box.querySelector('.cd-new-category-toggle');
+		var fields = box.querySelector('.cd-new-category-fields');
+		var nameInput = box.querySelector('.cd-new-category-name');
+		var parentSelect = box.querySelector('.cd-new-category-parent');
+		var addButton = box.querySelector('.cd-new-category-add');
+		var message = box.querySelector('.cd-new-category-message');
+
+		function say(text, isError) {
+			message.textContent = text || '';
+			message.className = 'cd-new-category-message' + (isError ? ' is-error' : '');
+		}
+
+		toggle.addEventListener('click', function () {
+			var open = fields.hidden;
+			fields.hidden = !open;
+			toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+			if (open) {
+				nameInput.focus();
+			}
+		});
+
+		function addChoice(select, picker, id, label, selectIt) {
+			if (picker) {
+				picker.setChoices([{ value: id, label: label, selected: !!selectIt }], 'value', 'label', false);
+				if (selectIt) {
+					picker.setChoiceByValue(id);
+				}
+				return;
+			}
+			var option = new Option(label, id, false, !!selectIt);
+			select.add(option);
+			if (selectIt) {
+				select.value = id;
 			}
 		}
-		main.addEventListener('change', syncMore);
-		syncMore();
+
+		function submit() {
+			var name = nameInput.value.trim();
+			if (!name) {
+				say(catMessages.categoryName || 'Type a name for the category first.', true);
+				return;
+			}
+			addButton.disabled = true;
+			say('');
+			var body = new URLSearchParams();
+			body.set('action', 'cd_add_category');
+			body.set('nonce', box.getAttribute('data-nonce'));
+			body.set('post_type', box.getAttribute('data-post-type'));
+			body.set('name', name);
+			body.set('parent', parentSelect.value);
+			fetch(box.getAttribute('data-ajax-url'), { method: 'POST', credentials: 'same-origin', body: body })
+				.then(function (r) { return r.json(); })
+				.then(function (res) {
+					addButton.disabled = false;
+					if (!res || !res.success) {
+						say(res && res.data && res.data.message ? res.data.message : (catMessages.categoryFailed || 'The category could not be added.'), true);
+						return;
+					}
+					var id = String(res.data.id);
+					var known = main.querySelector('option[value="' + id + '"]');
+					if (!known) {
+						addChoice(main, mainPicker, id, res.data.label, false);
+						addChoice(more, morePicker, id, res.data.label, false);
+					}
+					if (mainPicker) {
+						mainPicker.setChoiceByValue(id);
+					} else {
+						main.value = id;
+					}
+					main.dispatchEvent(new Event('change', { bubbles: true }));
+					nameInput.value = '';
+					say(res.data.created ? (catMessages.categoryAdded || 'Added and chosen as the Main category.') : (catMessages.categoryExists || 'That category already exists. It is chosen as the Main category.'), false);
+				})
+				.catch(function () {
+					addButton.disabled = false;
+					say(catMessages.categoryFailed || 'The category could not be added.', true);
+				});
+		}
+
+		addButton.addEventListener('click', submit);
+		nameInput.addEventListener('keydown', function (e) {
+			if (e.key === 'Enter') {
+				e.preventDefault();
+				submit();
+			}
+		});
 	}
 
 	// ── 1. Package-dependent fields ───────────────────────────────────────────────────────

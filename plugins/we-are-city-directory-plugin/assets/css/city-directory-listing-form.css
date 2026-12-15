@@ -394,3 +394,25 @@
 	background: transparent;
 	font-size: 1rem;
 }
+
+/* "+ Add a new category" (administrators). */
+.cd-listing-form-fields .cd-new-category-row {
+	border-top: 0;
+}
+.cd-listing-form-fields .cd-new-category .cd-new-category-fields {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-top: 8px;
+}
+.cd-listing-form-fields .cd-new-category .cd-new-category-fields[hidden] {
+	display: none;
+}
+.cd-listing-form-fields .cd-new-category .cd-new-category-message {
+	flex-basis: 100%;
+	font-size: 13px;
+}
+.cd-listing-form-fields .cd-new-category .cd-new-category-message.is-error {
+	color: #b32d2e;
+}

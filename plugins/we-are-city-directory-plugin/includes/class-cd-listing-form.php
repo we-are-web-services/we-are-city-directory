@@ -22,6 +22,73 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class CD_Listing_Form {
 
+	const ADD_CATEGORY_ACTION = 'cd_add_category';
+
+	public static function init() {
+		add_action( 'wp_ajax_' . self::ADD_CATEGORY_ACTION, array( __CLASS__, 'ajax_add_category' ) );
+	}
+
+	/**
+	 * "+ Add a new category" on the listing form: creates a category in the type's own category
+	 * taxonomy and returns it so the form can select it. Administrators only (manage_categories);
+	 * an existing category with the same name under the same parent is returned instead of a
+	 * duplicate.
+	 */
+	public static function ajax_add_category() {
+		if ( ! check_ajax_referer( self::ADD_CATEGORY_ACTION, 'nonce', false ) ) {
+			wp_send_json_error( array( 'message' => __( 'This page has expired. Reload it and try again.', 'city-directory' ) ), 403 );
+		}
+		if ( ! current_user_can( 'manage_categories' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Only administrators can add categories.', 'city-directory' ) ), 403 );
+		}
+		$post_type = sanitize_key( wp_unslash( $_POST['post_type'] ?? '' ) );
+		if ( ! CD_Directory_Types::is_registered( $post_type ) ) {
+			wp_send_json_error( array( 'message' => __( 'Unknown type.', 'city-directory' ) ), 400 );
+		}
+		$taxonomy = CD_Directory_Types::category_tax( $post_type );
+		$name     = trim( sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) ) );
+		$parent   = (int) ( $_POST['parent'] ?? 0 );
+		if ( '' === $name ) {
+			wp_send_json_error( array( 'message' => __( 'Type a name for the category first.', 'city-directory' ) ), 400 );
+		}
+		$parent_term = null;
+		if ( $parent ) {
+			$parent_term = get_term( $parent, $taxonomy );
+			if ( ! $parent_term || is_wp_error( $parent_term ) ) {
+				wp_send_json_error( array( 'message' => __( 'That parent category no longer exists.', 'city-directory' ) ), 400 );
+			}
+		}
+
+		$existing = get_terms(
+			array(
+				'taxonomy'   => $taxonomy,
+				'name'       => $name,
+				'parent'     => $parent,
+				'hide_empty' => false,
+				'number'     => 1,
+			)
+		);
+		$created = false;
+		if ( ! is_wp_error( $existing ) && $existing ) {
+			$term_id = (int) $existing[0]->term_id;
+		} else {
+			$result = wp_insert_term( $name, $taxonomy, array( 'parent' => $parent ) );
+			if ( is_wp_error( $result ) ) {
+				wp_send_json_error( array( 'message' => $result->get_error_message() ), 400 );
+			}
+			$term_id = (int) $result['term_id'];
+			$created = true;
+		}
+
+		wp_send_json_success(
+			array(
+				'id'      => $term_id,
+				'label'   => $parent_term ? $parent_term->name . ' › ' . $name : $name,
+				'created' => $created,
+			)
+		);
+	}
+
 	/**
 	 * @param array $args 'for' => the input's id (omit for a group of inputs), 'required' => show
 	 *                    a *, 'packages' => package IDs the row is shown for (null = all),
@@ -166,6 +233,33 @@ class CD_Listing_Form {
 			printf( '<option value="%1$d" %2$s>%3$s</option>', $o[0], selected( $o[0], $primary_id, false ), esc_html( $o[1] ) );
 		}
 		echo '</select><p class="cd-form-help">' . esc_html__( 'The category this listing is shown under first. It starts on Uncategorized; choose the one that fits best.', 'city-directory' ) . '</p></div></div>';
+
+		// Administrators can add a category without leaving the form (Phase 138).
+		if ( current_user_can( 'manage_categories' ) ) {
+			echo '<div class="cd-form-row cd-form-row-categories cd-new-category-row"><div class="cd-form-label"></div><div class="cd-form-input">';
+			printf(
+				'<div class="cd-new-category" data-post-type="%1$s" data-nonce="%2$s" data-ajax-url="%3$s">',
+				esc_attr( $post_type ),
+				esc_attr( wp_create_nonce( self::ADD_CATEGORY_ACTION ) ),
+				esc_url( admin_url( 'admin-ajax.php' ) )
+			);
+			echo '<button type="button" class="button-link cd-new-category-toggle" aria-expanded="false">' . esc_html__( '+ Add a new category', 'city-directory' ) . '</button>';
+			echo '<span class="cd-new-category-fields" hidden>';
+			echo '<input type="text" class="cd-new-category-name" maxlength="60" placeholder="' . esc_attr__( 'New category name', 'city-directory' ) . '" aria-label="' . esc_attr__( 'New category name', 'city-directory' ) . '" /> ';
+			echo '<select class="cd-new-category-parent" aria-label="' . esc_attr__( 'Parent category', 'city-directory' ) . '"><option value="0">' . esc_html__( 'Top level (no parent)', 'city-directory' ) . '</option>';
+			foreach ( $children[0] ?? array() as $top ) {
+				if ( (int) $top->term_id === $uncategorized ) {
+					continue;
+				}
+				printf( '<option value="%1$d">%2$s</option>', (int) $top->term_id, esc_html( $top->name ) );
+			}
+			echo '</select> ';
+			echo '<button type="button" class="button cd-new-category-add">' . esc_html__( 'Add category', 'city-directory' ) . '</button>';
+			echo '<span class="cd-new-category-message" role="status"></span>';
+			echo '</span></div>';
+			echo '<p class="cd-form-help">' . esc_html__( 'Adds it to this type\'s categories for everyone and chooses it as the Main category here.', 'city-directory' ) . '</p>';
+			echo '</div></div>';
+		}
 
 		echo '<div class="cd-form-row cd-form-row-categories"><div class="cd-form-label"><label for="cd_category_more">' . esc_html__( 'More categories', 'city-directory' ) . '</label></div><div class="cd-form-input">';
 		printf(
