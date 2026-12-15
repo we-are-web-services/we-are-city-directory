@@ -5905,7 +5905,7 @@ David's request (2026-12-15), from a screenshot of the Add Listing form on We Ar
 
 - **Installed 2026-12-15, about 4:45 PM Central** (monorepo PR 126, mirror PR 57, the dashboard helper's `updateplugin`): plugins screen reads Version 0.81.2; home, Add Listing, Add Non-Profit, Add Event Listing, Add Point of Interest, My Listings, Businesses, Non-Profits, Points of Interest and Events all answer 200; the live Add Listing form has no search box and its Address box carries the suggestion dropdown, with "Set Address on Map" kept. **Not yet tried in a browser:** pin drag, map click, a spot with no street, and the admin edit screen.
 
-## Phase 138 — "+ Add a New Category" on the Listing Form (plugin 0.81.3, drafted on a branch, not merged, not installed)
+## Phase 138 — "+ Add a New Category" on the Listing Form (plugin 0.81.3, merged, mirrored and installed on wearegoliadtx.com 2026-12-15)
 
 David's request (2026-12-15): add new categories directly on the Add Listing pages of each custom post type.
 
@@ -5915,3 +5915,6 @@ David's request (2026-12-15): add new categories directly on the Add Listing pag
 - **Administrators only on purpose:** owners and visitors never see the control and the server refuses them; a public form that could create categories would clutter every type (and the bot guard history on this site is why). Easy to widen later if David wants owners to add categories.
 - **Tested:** `php -l`, `node --check`, and the browser script in a small test page with the real Choices library and a mocked server answer (Choices and plain selects: the category appears in both lists, becomes Main, Enter does not submit the form). **Not run inside WordPress:** the server handler has not been called for real.
 - **Check after install:** on Add Listing and one other type's Add page as an administrator, add a top-level and a child category; reload and see both in the lists; check the same category appears under Listings > Categories; a logged-in non-administrator sees no control.
+
+- **Installed 2026-12-15, about 5:05 PM Central** (monorepo PR 128, mirror PR 58). The first `updateplugin` did nothing because WordPress had not yet seen the release; the plugin row's "Check for updates" link found 0.81.3 and the second run updated it. Read back: version 0.81.3; ten public pages 200; the live Add Listing form carries the control with the parent dropdown. The server handler was called with an empty name, a bad nonce and an unknown type and refused each correctly; **no real category has been added yet.**
+- **Lesson for Phase 136 and the Facebook auto-post (found 2026-12-15, 5:15 PM Central):** a Point of Interest published at 5:13 PM did not post. The saved token identified as a person (a User token), which Facebook refuses for Page posts ("A Page access token is required for this call for the new Pages experience"); the plugin only logged the error. Fixed on the site by saving the Page's own token (setting only, no code change). **Possible follow-up, not built:** show Facebook's error on the listing's edit screen instead of only logging it.
