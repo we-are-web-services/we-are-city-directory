@@ -217,45 +217,157 @@
 			write();
 		} );
 
-		return { state: state, rangesBox: rangesBox, addRange: addRange, write: write, show: show, input: input };
+		return { state: state, rangesBox: rangesBox, addRange: addRange, write: write, show: show, input: input, picker: picker, row: row };
 	}
 
+	/**
+	 * Copies one day's hours to any days chosen from a small panel ("Copy to..." on each day):
+	 * ticked days, or the quick choices Weekdays, Weekend, All other days. A day that holds typed
+	 * text the picker could not read is listed too (marked) and is replaced when ticked.
+	 */
 	function enhanceField( field ) {
 		if ( field.getAttribute( 'data-cd-hours-field' ) ) {
 			return;
 		}
 		field.setAttribute( 'data-cd-hours-field', '1' );
-		var rows = field.querySelectorAll( '.cd-hours-row' );
-		var handles = [];
-		Array.prototype.forEach.call( rows, function ( row ) {
+		var rows = Array.prototype.slice.call( field.querySelectorAll( '.cd-hours-row' ) );
+		var names = rows.map( function ( row ) {
 			var label = row.querySelector( 'label' );
-			handles.push( enhanceRow( row, label ? label.textContent : '' ) );
+			return label ? label.textContent : '';
 		} );
-		if ( rows.length < 5 || ! handles[ 0 ] ) {
+		var handles = rows.map( function ( row, i ) {
+			return enhanceRow( row, names[ i ] );
+		} );
+		if ( rows.length < 2 || ! handles.some( Boolean ) ) {
 			return;
 		}
-		var copy = el( 'p', { 'class': 'cd-hours-copy-wrap' }, [
-			el( 'button', { type: 'button', 'class': 'cd-hours-copy', text: t( 'copyMonday', 'Copy Monday’s hours to Tuesday–Friday' ) } )
-		] );
-		field.appendChild( copy );
-		copy.querySelector( 'button' ).addEventListener( 'click', function () {
-			var source = handles[ 0 ];
-			for ( var i = 1; i <= 4; i++ ) {
-				var target = handles[ i ];
-				if ( ! target ) {
-					continue; // A day left as typed text is not overwritten.
+
+		function ensureHandle( i ) {
+			if ( ! handles[ i ] ) {
+				var input = rows[ i ].querySelector( 'input[type="text"]' );
+				if ( input ) {
+					input.value = '';
+					handles[ i ] = enhanceRow( rows[ i ], names[ i ] );
 				}
-				target.state.value = source.state.value;
+			}
+			return handles[ i ];
+		}
+
+		var panel = el( 'div', { 'class': 'cd-hours-copy-panel', role: 'group' } );
+		panel.hidden = true;
+		var panelTitle = el( 'p', { 'class': 'cd-hours-copy-title' } );
+		var boxes = el( 'div', { 'class': 'cd-hours-copy-days' } );
+		var quick = el( 'p', { 'class': 'cd-hours-copy-quick' } );
+		var actions = el( 'p', { 'class': 'cd-hours-copy-actions' } );
+		var doCopy = el( 'button', { type: 'button', 'class': 'cd-hours-copy-do', text: t( 'copyDo', 'Copy' ) } );
+		var cancel = el( 'button', { type: 'button', 'class': 'cd-hours-copy-cancel', text: t( 'cancel', 'Cancel' ) } );
+		actions.appendChild( doCopy );
+		actions.appendChild( cancel );
+		panel.appendChild( panelTitle );
+		panel.appendChild( quick );
+		panel.appendChild( boxes );
+		panel.appendChild( actions );
+		var source = -1;
+
+		function boxFor( i ) {
+			return boxes.querySelector( 'input[data-day="' + i + '"]' );
+		}
+		function tick( indexes ) {
+			Array.prototype.forEach.call( boxes.querySelectorAll( 'input' ), function ( b ) {
+				b.checked = false;
+			} );
+			indexes.forEach( function ( i ) {
+				var b = boxFor( i );
+				if ( b && i !== source ) {
+					b.checked = true;
+				}
+			} );
+		}
+		function quickButton( label, indexes ) {
+			var b = el( 'button', { type: 'button', 'class': 'cd-hours-quick', text: label } );
+			b.addEventListener( 'click', function () {
+				tick( typeof indexes === 'function' ? indexes() : indexes );
+			} );
+			quick.appendChild( b );
+		}
+		quickButton( t( 'weekdays', 'Weekdays' ), [ 0, 1, 2, 3, 4 ] );
+		quickButton( t( 'weekend', 'Weekend' ), [ 5, 6 ] );
+		quickButton( t( 'allOther', 'All other days' ), function () {
+			return rows.map( function ( r, i ) { return i; } );
+		} );
+		quickButton( t( 'none', 'None' ), [] );
+
+		function openPanel( i ) {
+			source = i;
+			panelTitle.textContent = t( 'copyFrom', 'Copy {day}\u2019s hours to:' ).replace( '{day}', names[ i ] );
+			boxes.textContent = '';
+			rows.forEach( function ( row, j ) {
+				if ( j === i ) {
+					return;
+				}
+				var label = el( 'label', { 'class': 'cd-hours-copy-day' } );
+				var box = el( 'input', { type: 'checkbox', 'data-day': String( j ) } );
+				label.appendChild( box );
+				label.appendChild( document.createTextNode( ' ' + names[ j ] + ( handles[ j ] ? '' : ' ' + t( 'typed', '(typed text will be replaced)' ) ) ) );
+				boxes.appendChild( label );
+			} );
+			row_after( rows[ i ] );
+			panel.hidden = false;
+		}
+		function row_after( row ) {
+			row.parentNode.insertBefore( panel, row.nextSibling );
+		}
+
+		handles.forEach( function ( h, i ) {
+			if ( ! h ) {
+				return;
+			}
+			var button = el( 'button', { type: 'button', 'class': 'cd-hours-copyto', text: t( 'copyTo', 'Copy to\u2026' ) } );
+			button.setAttribute( 'aria-label', t( 'copyFrom', 'Copy {day}\u2019s hours to:' ).replace( '{day}', names[ i ] ).replace( /:$/, '' ) );
+			button.addEventListener( 'click', function () {
+				if ( ! panel.hidden && source === i ) {
+					panel.hidden = true;
+					return;
+				}
+				openPanel( i );
+			} );
+			h.picker.appendChild( button );
+		} );
+
+		cancel.addEventListener( 'click', function () {
+			panel.hidden = true;
+		} );
+		doCopy.addEventListener( 'click', function () {
+			var from = handles[ source ];
+			if ( ! from ) {
+				return;
+			}
+			var copied = [];
+			Array.prototype.forEach.call( boxes.querySelectorAll( 'input:checked' ), function ( b ) {
+				var j = parseInt( b.getAttribute( 'data-day' ), 10 );
+				var target = ensureHandle( j );
+				if ( ! target ) {
+					return;
+				}
+				target.state.value = from.state.value;
 				Array.prototype.forEach.call( target.rangesBox.querySelectorAll( '.cd-hours-range' ), function ( r ) {
 					r.parentNode.removeChild( r );
 				} );
-				Array.prototype.forEach.call( source.rangesBox.querySelectorAll( '.cd-hours-range' ), function ( r ) {
-					var s = r.querySelectorAll( 'select' );
-					target.addRange( parseInt( s[ 0 ].value, 10 ), parseInt( s[ 1 ].value, 10 ) );
+				Array.prototype.forEach.call( from.rangesBox.querySelectorAll( '.cd-hours-range' ), function ( r ) {
+					var sel = r.querySelectorAll( 'select' );
+					target.addRange( parseInt( sel[ 0 ].value, 10 ), parseInt( sel[ 1 ].value, 10 ) );
 				} );
 				target.show();
 				target.write();
-			}
+				// A day that has just become a picker gets its own Copy to... button.
+				if ( ! target.picker.querySelector( '.cd-hours-copyto' ) ) {
+					var extra = el( 'button', { type: 'button', 'class': 'cd-hours-copyto', text: t( 'copyTo', 'Copy to\u2026' ) } );
+					extra.addEventListener( 'click', function () { openPanel( j ); } );
+					target.picker.appendChild( extra );
+				}
+				copied.push( names[ j ] );
+			} );
+			panel.hidden = true;
 		} );
 	}
 

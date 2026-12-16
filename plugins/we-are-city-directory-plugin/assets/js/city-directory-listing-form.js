@@ -32,6 +32,11 @@
 		main.dataset.cdReady = '1';
 		var mainPicker = null;
 		var morePicker = null;
+		// Every category the More list can offer (kept here so the Main category can be left out of it).
+		var moreChoices = Array.prototype.map.call(more.options, function (o) {
+			return { value: String(o.value), label: o.textContent };
+		});
+		var lockMain = null;
 		if (typeof window.Choices === 'function') {
 			var common = { allowHTML: false, shouldSort: false, itemSelectText: '', noResultsText: 'No category found', searchEnabled: true };
 			mainPicker = new window.Choices(main, Object.assign({}, common, {
@@ -44,18 +49,42 @@
 				searchPlaceholderValue: more.getAttribute('data-cd-search-placeholder') || '',
 				noChoicesText: 'No more categories to add'
 			}));
-			// The Main category is not also a tag: choosing it as Main takes it out of More.
-			var syncMore = function () {
+			// The Main category is not also a tag: it is taken out of More (dropped if already added,
+			// and left out of the list so it cannot be picked there).
+			lockMain = function () {
 				var value = String(mainPicker.getValue(true));
-				var chosen = (morePicker.getValue(true) || []).map(String);
-				if (chosen.indexOf(value) !== -1) {
-					morePicker.removeActiveItemsByValue(value);
-				}
+				var chosen = (morePicker.getValue(true) || []).map(String).filter(function (v) { return v !== value; });
+				// Start the list from scratch: replacing alone would leave the old tags and options behind.
+				morePicker.clearStore();
+				morePicker.setChoices(
+					moreChoices.filter(function (c) { return c.value !== value; }).map(function (c) {
+						return { value: c.value, label: c.label, selected: chosen.indexOf(c.value) !== -1 };
+					}),
+					'value', 'label', true
+				);
 			};
-			main.addEventListener('change', syncMore);
-			syncMore();
+		} else {
+			// Plain selects: hide and clear the Main category's entry in More.
+			lockMain = function () {
+				Array.prototype.forEach.call(more.options, function (o) {
+					var isMain = String(o.value) === String(main.value);
+					o.disabled = isMain;
+					o.hidden = isMain;
+					if (isMain) {
+						o.selected = false;
+					}
+				});
+			};
 		}
-		bindNewCategory(main, more, mainPicker, morePicker);
+		main.addEventListener('change', lockMain);
+		lockMain();
+		var hooks = {
+			add: function (id, label) {
+				moreChoices.push({ value: String(id), label: label });
+				lockMain();
+			}
+		};
+		bindNewCategory(main, more, mainPicker, morePicker, hooks);
 	}
 
 	/**
@@ -63,7 +92,7 @@
 	 * again): posts the name to admin-ajax, then adds the new category to both pickers and makes it
 	 * the Main category. Works with the Choices pickers or with the plain selects.
 	 */
-	function bindNewCategory(main, more, mainPicker, morePicker) {
+	function bindNewCategory(main, more, mainPicker, morePicker, hooks) {
 		var box = document.querySelector('.cd-new-category');
 		if (!box || box.dataset.cdReady) {
 			return;
@@ -131,7 +160,11 @@
 					var known = main.querySelector('option[value="' + id + '"]');
 					if (!known) {
 						addChoice(main, mainPicker, id, res.data.label, false);
-						addChoice(more, morePicker, id, res.data.label, false);
+						if (hooks) {
+							hooks.add(id, res.data.label);
+						} else {
+							addChoice(more, morePicker, id, res.data.label, false);
+						}
 					}
 					if (mainPicker) {
 						mainPicker.setChoiceByValue(id);

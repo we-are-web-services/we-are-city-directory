@@ -122,7 +122,7 @@ $cd_lng_value = isset( $details['lng'] ) && '' !== (string) $details['lng'] ? (s
 	<?php if ( $cd_has_map ) : ?>
 		<?php CD_Listing_Form::open_row( '', array( 'class' => 'cd-form-row-map' ) ); ?>
 			<button type="button" class="button cd-set-on-map"><?php esc_html_e( 'Set Address on Map', 'city-directory' ); ?></button>
-			<p class="description cd-field-help"><?php esc_html_e( 'Drag the pin (or click the map) to the exact spot and the address above fills in from it. Typed an address without picking a suggestion? Click "Set Address on Map".', 'city-directory' ); ?></p>
+			<p class="description cd-field-help"><?php esc_html_e( 'Pick an address from the suggestions and the map sets itself, so you don\'t need to click "Set Address on Map". You can also drag the pin or click the map to the exact spot and the address fills in. Click "Set Address on Map" only if you typed the address yourself without picking a suggestion.', 'city-directory' ); ?></p>
 			<p class="cd-pin-map-message" role="status" hidden></p>
 		<?php CD_Listing_Form::close_row(); ?>
 		<div class="cd-pin-map" data-lat="<?php echo esc_attr( $cd_lat_value ); ?>" data-lng="<?php echo esc_attr( $cd_lng_value ); ?>" data-center-address="<?php echo esc_attr( trim( CD_Locations::primary_city() . ', ' . CD_Locations::primary_state(), ', ' ) ); ?>"></div>
