@@ -22,6 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php CD_Listing_Form::render_fields( 'submit', $post_type, null, array( 'packages' => $packages ) ); ?>
 
 	<div class="cd-form-actions">
+		<button type="button" class="cd-preview-button"><?php esc_html_e( 'Preview', 'city-directory' ); ?></button>
 		<button type="submit"><?php esc_html_e( 'Submit Listing', 'city-directory' ); ?></button>
 	</div>
 	<?php echo CD_Turnstile::form_markup( 'submit_listing' ); // phpcs:ignore -- already escaped internally. Shown under the Submit button, nothing for administrators and editors. ?>

@@ -217,10 +217,42 @@ class CD_Assets {
 					'opens'      => __( 'opens', 'city-directory' ),
 					'closes'     => __( 'closes', 'city-directory' ),
 					'remove'     => __( 'Remove these hours', 'city-directory' ),
-					'copyMonday' => __( 'Copy Monday’s hours to Tuesday–Friday', 'city-directory' ),
+					'copyTo'     => __( 'Copy to…', 'city-directory' ),
+					/* translators: keep {day} exactly as it is; the script replaces it with a day name */
+					'copyFrom'   => __( 'Copy {day}’s hours to:', 'city-directory' ),
+					'copyDo'     => __( 'Copy', 'city-directory' ),
+					'cancel'     => __( 'Cancel', 'city-directory' ),
+					'weekdays'   => __( 'Weekdays', 'city-directory' ),
+					'weekend'    => __( 'Weekend', 'city-directory' ),
+					'allOther'   => __( 'All other days', 'city-directory' ),
+					'none'       => __( 'None', 'city-directory' ),
+					'typed'      => __( '(typed text will be replaced)', 'city-directory' ),
 				),
 			)
 		);
+		// Preview before submitting (the public Add Listing form only).
+		if ( ! $admin ) {
+			wp_enqueue_script( 'cd-preview', CD_PLUGIN_URL . 'assets/js/city-directory-preview.js', array(), CD_VERSION, true );
+			wp_localize_script(
+				'cd-preview',
+				'cdPreview',
+				array(
+					'strings' => array(
+						'heading'     => __( 'Preview', 'city-directory' ),
+						'banner'      => __( 'This is a preview of what you have entered. Nothing has been submitted yet. The final page may be laid out a little differently.', 'city-directory' ),
+						'missing'     => __( 'Still needed before you can submit:', 'city-directory' ),
+						'noTitle'     => __( '(No title yet)', 'city-directory' ),
+						'address'     => __( 'Address', 'city-directory' ),
+						'pinSet'      => __( 'The map pin is set.', 'city-directory' ),
+						'pinNotSet'   => __( 'The map pin is not set yet.', 'city-directory' ),
+						'photos'      => __( 'Photos', 'city-directory' ),
+						'package'     => __( 'Package:', 'city-directory' ),
+						'keepEditing' => __( 'Keep editing', 'city-directory' ),
+						'submit'      => __( 'Submit Listing', 'city-directory' ),
+					),
+				)
+			);
+		}
 		wp_localize_script(
 			'cd-listing-form',
 			'cdListingForm',
