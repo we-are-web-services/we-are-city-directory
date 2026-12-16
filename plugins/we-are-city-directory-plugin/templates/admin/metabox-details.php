@@ -44,7 +44,6 @@ $geocode_error = get_transient( 'cd_geocode_error_' . $post->ID );
 			);
 			?>
 			— <a href="<?php echo esc_url( 'https://www.facebook.com/' . rawurlencode( $details['facebook_post_id'] ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'View post', 'city-directory' ); ?> →</a>
-			<br /><small><?php esc_html_e( 'To post it again, set the listing to Draft, then Publish it. The earlier post stays on the Page.', 'city-directory' ); ?></small>
 		</div>
 	<?php elseif ( get_post_meta( $post->ID, CD_Facebook::IMPORTED_META, true ) ) : ?>
 		<div class="cd-facebook-status"><?php esc_html_e( 'Imported — not auto-posted to Facebook (imports never are, so a bulk import can\'t flood the Page).', 'city-directory' ); ?></div>
@@ -55,7 +54,7 @@ $geocode_error = get_transient( 'cd_geocode_error_' . $post->ID );
 				<?php
 				printf(
 					/* translators: 1: a date and time; 2: Facebook's own error message */
-					esc_html__( 'Not posted to Facebook. Facebook refused the post on %1$s: %2$s. Fix this in Settings, then unpublish and publish the listing again to retry.', 'city-directory' ),
+					esc_html__( 'Not posted to Facebook. Facebook refused the post on %1$s: %2$s. Fix this in Settings, then use the button below to try again.', 'city-directory' ),
 					esc_html( mysql2date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $cd_fb_error['time'] ) ),
 					esc_html( $cd_fb_error['message'] )
 				);
@@ -63,6 +62,18 @@ $geocode_error = get_transient( 'cd_geocode_error_' . $post->ID );
 			</div>
 		<?php else : ?>
 			<div class="cd-facebook-status"><?php esc_html_e( 'Not yet posted to Facebook.', 'city-directory' ); ?></div>
+		<?php endif; ?>
+	<?php endif; ?>
+	<?php if ( current_user_can( 'manage_options' ) ) : ?>
+		<?php if ( 'publish' === $post->post_status ) : ?>
+			<p class="cd-facebook-repost">
+				<button type="button" class="button cd-facebook-repost-button" data-post="<?php echo esc_attr( $post->ID ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( CD_Facebook::REPOST_ACTION ) ); ?>" data-posted="<?php echo ! empty( $details['facebook_post_id'] ) ? '1' : '0'; ?>">
+					<?php echo ! empty( $details['facebook_post_id'] ) ? esc_html__( 'Post to Facebook again', 'city-directory' ) : esc_html__( 'Post to Facebook now', 'city-directory' ); ?>
+				</button>
+				<span class="cd-facebook-repost-message" role="status"></span>
+			</p>
+		<?php else : ?>
+			<p class="description"><?php esc_html_e( 'Publish the listing to post it to Facebook.', 'city-directory' ); ?></p>
 		<?php endif; ?>
 	<?php endif; ?>
 <?php endif; ?>

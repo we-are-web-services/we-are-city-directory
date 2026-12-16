@@ -188,6 +188,24 @@ class CD_Assets {
 		wp_enqueue_style( 'cd-choices', CD_PLUGIN_URL . 'assets/vendor/choices/choices.min.css', array(), '11.2.4' );
 		wp_enqueue_script( 'cd-choices', CD_PLUGIN_URL . 'assets/vendor/choices/choices.min.js', array(), '11.2.4', true );
 		wp_enqueue_style( 'cd-listing-form', CD_PLUGIN_URL . 'assets/css/city-directory-listing-form.css', array( 'cd-choices' ), CD_VERSION );
+		if ( $admin && current_user_can( 'manage_options' ) ) {
+			wp_enqueue_script( 'cd-facebook-repost', CD_PLUGIN_URL . 'assets/js/city-directory-facebook-repost.js', array(), CD_VERSION, true );
+			wp_localize_script(
+				'cd-facebook-repost',
+				'cdFacebookRepost',
+				array(
+					'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+					'strings' => array(
+						'confirm'  => __( 'Post this listing to the Facebook Page again? The earlier post stays on the Page.', 'city-directory' ),
+						'working'  => __( 'Posting…', 'city-directory' ),
+						'failed'   => __( 'The post could not be made.', 'city-directory' ),
+						'again'    => __( 'Post to Facebook again', 'city-directory' ),
+						'postedOn' => __( 'Posted to Facebook on', 'city-directory' ),
+						'view'     => __( 'View post', 'city-directory' ),
+					),
+				)
+			);
+		}
 		if ( $admin ) {
 			wp_enqueue_script( 'cd-pins', CD_PLUGIN_URL . 'assets/js/city-directory-pins.js', array(), CD_VERSION, true );
 			wp_enqueue_script( 'cd-map', CD_PLUGIN_URL . 'assets/js/city-directory-map.js', array( 'cd-pins' ), CD_VERSION, true );

@@ -28,8 +28,49 @@ class CD_Facebook {
 	/** Post meta holding the last failed attempt's message and time, shown on the listing's edit screen. */
 	const ERROR_META = '_cd_facebook_error';
 
+	const REPOST_ACTION = 'cd_facebook_repost';
+
 	public static function init() {
 		add_action( 'transition_post_status', array( __CLASS__, 'maybe_post_on_publish' ), 10, 3 );
+		add_action( 'wp_ajax_' . self::REPOST_ACTION, array( __CLASS__, 'ajax_repost' ) );
+	}
+
+	/**
+	 * "Post to Facebook again" / "Post to Facebook now" on the listing's edit screen. Administrators
+	 * only (manage_options) and only for a published listing. Posts straight away, whether or not the
+	 * listing has posted before and even for an imported one (an administrator choosing it is the
+	 * point); the earlier Facebook post stays on the Page and the listing now points at the new one.
+	 */
+	public static function ajax_repost() {
+		check_ajax_referer( self::REPOST_ACTION, 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Only an administrator can post to Facebook from here.', 'city-directory' ) ), 403 );
+		}
+		$post = get_post( absint( $_POST['post_id'] ?? 0 ) );
+		if ( ! $post || ! CD_Directory_Types::is_registered( $post->post_type ) ) {
+			wp_send_json_error( array( 'message' => __( 'That listing was not found.', 'city-directory' ) ), 404 );
+		}
+		if ( 'publish' !== $post->post_status ) {
+			wp_send_json_error( array( 'message' => __( 'Publish the listing first; Facebook needs its public address.', 'city-directory' ) ), 400 );
+		}
+		if ( ! self::is_configured() ) {
+			wp_send_json_error( array( 'message' => __( 'Add the Facebook Page ID and Page Access Token in Settings first.', 'city-directory' ) ), 400 );
+		}
+		$result = self::publish_listing( $post );
+		if ( is_wp_error( $result ) ) {
+			/* translators: %s: Facebook's own error message */
+			wp_send_json_error( array( 'message' => sprintf( __( 'Facebook refused the post: %s', 'city-directory' ), $result->get_error_message() ) ), 502 );
+		}
+		global $wpdb;
+		$table = CD_DB::table_name( $post->post_type );
+		$row   = $wpdb->get_row( $wpdb->prepare( "SELECT facebook_post_id, facebook_posted_at FROM {$table} WHERE listing_id = %d", $post->ID ), ARRAY_A ); // phpcs:ignore -- $table is derived from a registered post_type.
+		wp_send_json_success(
+			array(
+				'message' => __( 'Posted to Facebook.', 'city-directory' ),
+				'date'    => mysql2date( get_option( 'date_format' ), $row['facebook_posted_at'] ?? current_time( 'mysql' ) ),
+				'url'     => ! empty( $row['facebook_post_id'] ) ? 'https://www.facebook.com/' . rawurlencode( $row['facebook_post_id'] ) : '',
+			)
+		);
 	}
 
 	public static function page_id() {
@@ -46,10 +87,10 @@ class CD_Facebook {
 
 	/**
 	 * Fires on every real status transition, not on every save while already published (unlike
-	 * save_post, which fires regardless of whether the status actually changed). A listing posts
-	 * once, on its first publish. It posts again only when an administrator or editor sets it back
-	 * to Published after it was unpublished; the stored facebook_post_id is the once-only guard
-	 * for everything else (saving a published listing, automatic status changes).
+	 * save_post, which fires regardless of whether the status actually changed) — that alone
+	 * still wouldn't stop a listing from posting twice if it's ever unpublished and republished,
+	 * so the real once-only guard is the existing facebook_post_id check. A second post is made
+	 * only by an administrator, with the "Post to Facebook again" button on the listing's edit screen.
 	 */
 	public static function maybe_post_on_publish( $new_status, $old_status, $post ) {
 		if ( 'publish' !== $new_status || 'publish' === $old_status ) {
@@ -70,11 +111,7 @@ class CD_Facebook {
 		// Not posted yet: the public Add form and the editors attach the Featured Image just after
 		// the status changes, so posting here would find no photo and fall back to a plain link post
 		// (Facebook then shows the site's logo). Wait until the whole save has finished.
-		// A listing that already has a Facebook post is posted again when an administrator or editor
-		// sets it back to Published from Draft, Pending or similar (David, 2026-12-15). Automatic
-		// status changes (Stripe plan changes, imports) never repost: they run with no such user.
-		$repost = 'new' !== $old_status && 'auto-draft' !== $old_status && is_user_logged_in() && current_user_can( 'edit_others_posts' );
-		self::$queue[ $post->ID ] = $repost || ! empty( self::$queue[ $post->ID ] );
+		self::$queue[ $post->ID ] = true;
 		if ( ! self::$queue_hooked ) {
 			self::$queue_hooked = true;
 			add_action( 'shutdown', array( __CLASS__, 'process_queue' ) );
@@ -93,7 +130,7 @@ class CD_Facebook {
 	public static function process_queue() {
 		$ids         = self::$queue;
 		self::$queue = array();
-		foreach ( $ids as $id => $repost ) {
+		foreach ( array_keys( $ids ) as $id ) {
 			$post = get_post( $id );
 			if ( ! $post || 'publish' !== $post->post_status ) {
 				continue;
@@ -101,7 +138,7 @@ class CD_Facebook {
 			global $wpdb;
 			$table   = CD_DB::table_name( $post->post_type );
 			$already = $wpdb->get_var( $wpdb->prepare( "SELECT facebook_post_id FROM {$table} WHERE listing_id = %d", $post->ID ) ); // phpcs:ignore -- $table is derived from a registered post_type, not request input.
-			if ( $already && ! $repost ) {
+			if ( $already ) {
 				continue;
 			}
 			self::publish_listing( $post );
@@ -127,7 +164,8 @@ class CD_Facebook {
 	 * Posts a photo (with the listing's own permalink in the caption) when the listing has a
 	 * featured image, since this site has no Open Graph tags anywhere for Facebook's own link
 	 * scraper to build a preview card from — falls back to a plain link post otherwise. Never
-	 * lets a Facebook failure block the actual publish: any error is logged and swallowed, and
+	 * lets a Facebook failure block the actual publish: any error is logged and swallowed (it is also
+	 * returned as a WP_Error, for the admin button), and
 	 * the listing simply keeps showing "not yet posted" (see CD_Metabox) as the visible signal.
 	 */
 	public static function publish_listing( WP_Post $post ) {
@@ -162,13 +200,13 @@ class CD_Facebook {
 		if ( is_wp_error( $result ) ) {
 			error_log( 'City Directory: Facebook auto-post failed for listing #' . $post->ID . ': ' . $result->get_error_message() ); // phpcs:ignore -- deliberate diagnostic logging for a background/non-fatal failure, matching this plugin's other best-effort integrations.
 			self::remember_error( $post->ID, $result->get_error_message() );
-			return;
+			return $result;
 		}
 
 		$facebook_post_id = $result['post_id'] ?? $result['id'] ?? '';
 		if ( '' === $facebook_post_id ) {
 			self::remember_error( $post->ID, __( 'Facebook answered without a post ID.', 'city-directory' ) );
-			return;
+			return new WP_Error( 'cd_facebook_no_id', __( 'Facebook answered without a post ID.', 'city-directory' ) );
 		}
 		delete_post_meta( $post->ID, self::ERROR_META );
 
@@ -191,6 +229,7 @@ class CD_Facebook {
 		} else {
 			$wpdb->insert( $table, $data + array( 'listing_id' => $post->ID, 'created_at' => current_time( 'mysql' ), 'updated_at' => current_time( 'mysql' ) ) );
 		}
+		return true;
 	}
 
 	protected static function build_message( WP_Post $post ) {
