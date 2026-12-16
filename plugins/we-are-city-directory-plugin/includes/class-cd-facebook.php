@@ -33,6 +33,34 @@ class CD_Facebook {
 	public static function init() {
 		add_action( 'transition_post_status', array( __CLASS__, 'maybe_post_on_publish' ), 10, 3 );
 		add_action( 'wp_ajax_' . self::REPOST_ACTION, array( __CLASS__, 'ajax_repost' ) );
+		add_action( 'post_submitbox_start', array( __CLASS__, 'render_publish_box_button' ) );
+	}
+
+	/**
+	 * The "Post to Facebook again" / "Post to Facebook now" button, in the Publish box at the bottom
+	 * (the same place as other "Duplicate This" style links). Administrators only, only on a published
+	 * listing of a type with Facebook auto-post switched on; the server checks again in ajax_repost().
+	 */
+	public static function render_publish_box_button( $post = null ) {
+		$post = $post instanceof WP_Post ? $post : get_post();
+		if ( ! $post || 'publish' !== $post->post_status || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$type = CD_Directory_Types::get( $post->post_type );
+		if ( ! $type || empty( $type['facebook_autopost'] ) ) {
+			return;
+		}
+		global $wpdb;
+		$table  = CD_DB::table_name( $post->post_type );
+		$posted = (bool) $wpdb->get_var( $wpdb->prepare( "SELECT facebook_post_id FROM {$table} WHERE listing_id = %d", $post->ID ) ); // phpcs:ignore -- $table is derived from a registered post_type.
+		?>
+		<div class="cd-facebook-publish-action">
+			<button type="button" class="button cd-facebook-repost-button" data-post="<?php echo esc_attr( $post->ID ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( self::REPOST_ACTION ) ); ?>" data-posted="<?php echo $posted ? '1' : '0'; ?>">
+				<?php echo $posted ? esc_html__( 'Post to Facebook again', 'city-directory' ) : esc_html__( 'Post to Facebook now', 'city-directory' ); ?>
+			</button>
+			<span class="cd-facebook-repost-message" role="status"></span>
+		</div>
+		<?php
 	}
 
 	/**
@@ -232,11 +260,21 @@ class CD_Facebook {
 		return true;
 	}
 
+	/**
+	 * Facebook shows plain text only, so HTML entities (&hellip;, &amp;, &nbsp;, &#8217;) are turned
+	 * into the characters they stand for. WordPress stores some of them in titles and adds &hellip;
+	 * when it shortens text; left alone they appear on the Page as typed.
+	 */
+	protected static function plain( $text ) {
+		$text = html_entity_decode( wp_strip_all_tags( (string) $text ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		return trim( preg_replace( '/[ \t\x{00A0}]+/u', ' ', $text ) );
+	}
+
 	protected static function build_message( WP_Post $post ) {
-		$excerpt = has_excerpt( $post ) ? $post->post_excerpt : wp_trim_words( wp_strip_all_tags( $post->post_content ), 40 );
+		$excerpt = has_excerpt( $post ) ? $post->post_excerpt : wp_trim_words( wp_strip_all_tags( $post->post_content ), 80, '…' );
 		/* translators: 1: directory type's singular name, e.g. "Business"; 2: the site's name, e.g. "We Are Goliad TX" */
-		$intro   = sprintf( __( 'There is a New %1$s on %2$s!', 'city-directory' ), CD_Directory_Types::singular_name( $post ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) );
-		$parts   = array_filter( array( $intro, $post->post_title, $excerpt, get_permalink( $post ) ) );
+		$intro   = sprintf( __( 'There\'s a New %1$s on %2$s!', 'city-directory' ), CD_Directory_Types::singular_name( $post ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) );
+		$parts   = array_filter( array( $intro, self::plain( $post->post_title ), self::plain( $excerpt ), get_permalink( $post ) ) );
 		return implode( "\n\n", $parts );
 	}
 
