@@ -201,6 +201,26 @@ class CD_Assets {
 			CD_VERSION,
 			true
 		);
+		// Weekly Hours picker: dropdown times in place of typed text (the text box stays underneath).
+		wp_enqueue_script( 'cd-hours', CD_PLUGIN_URL . 'assets/js/city-directory-hours.js', array(), CD_VERSION, true );
+		wp_localize_script(
+			'cd-hours',
+			'cdHours',
+			array(
+				'strings' => array(
+					'notSet'     => __( 'Not set', 'city-directory' ),
+					'hours'      => __( 'Open', 'city-directory' ),
+					'closed'     => __( 'Closed', 'city-directory' ),
+					'open24'     => __( 'Open 24 hours', 'city-directory' ),
+					'addHours'   => __( '+ Add hours', 'city-directory' ),
+					'to'         => __( 'to', 'city-directory' ),
+					'opens'      => __( 'opens', 'city-directory' ),
+					'closes'     => __( 'closes', 'city-directory' ),
+					'remove'     => __( 'Remove these hours', 'city-directory' ),
+					'copyMonday' => __( 'Copy Monday’s hours to Tuesday–Friday', 'city-directory' ),
+				),
+			)
+		);
 		wp_localize_script(
 			'cd-listing-form',
 			'cdListingForm',
