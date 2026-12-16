@@ -260,11 +260,21 @@ class CD_Facebook {
 		return true;
 	}
 
+	/**
+	 * Facebook shows plain text only, so HTML entities (&hellip;, &amp;, &nbsp;, &#8217;) are turned
+	 * into the characters they stand for. WordPress stores some of them in titles and adds &hellip;
+	 * when it shortens text; left alone they appear on the Page as typed.
+	 */
+	protected static function plain( $text ) {
+		$text = html_entity_decode( wp_strip_all_tags( (string) $text ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		return trim( preg_replace( '/[ \t\x{00A0}]+/u', ' ', $text ) );
+	}
+
 	protected static function build_message( WP_Post $post ) {
-		$excerpt = has_excerpt( $post ) ? $post->post_excerpt : wp_trim_words( wp_strip_all_tags( $post->post_content ), 40 );
+		$excerpt = has_excerpt( $post ) ? $post->post_excerpt : wp_trim_words( wp_strip_all_tags( $post->post_content ), 40, '…' );
 		/* translators: 1: directory type's singular name, e.g. "Business"; 2: the site's name, e.g. "We Are Goliad TX" */
 		$intro   = sprintf( __( 'There\'s a New %1$s on %2$s!', 'city-directory' ), CD_Directory_Types::singular_name( $post ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) );
-		$parts   = array_filter( array( $intro, $post->post_title, $excerpt, get_permalink( $post ) ) );
+		$parts   = array_filter( array( $intro, self::plain( $post->post_title ), self::plain( $excerpt ), get_permalink( $post ) ) );
 		return implode( "\n\n", $parts );
 	}
 
