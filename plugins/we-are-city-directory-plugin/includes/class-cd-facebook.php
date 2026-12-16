@@ -33,6 +33,34 @@ class CD_Facebook {
 	public static function init() {
 		add_action( 'transition_post_status', array( __CLASS__, 'maybe_post_on_publish' ), 10, 3 );
 		add_action( 'wp_ajax_' . self::REPOST_ACTION, array( __CLASS__, 'ajax_repost' ) );
+		add_action( 'post_submitbox_start', array( __CLASS__, 'render_publish_box_button' ) );
+	}
+
+	/**
+	 * The "Post to Facebook again" / "Post to Facebook now" button, in the Publish box at the bottom
+	 * (the same place as other "Duplicate This" style links). Administrators only, only on a published
+	 * listing of a type with Facebook auto-post switched on; the server checks again in ajax_repost().
+	 */
+	public static function render_publish_box_button( $post = null ) {
+		$post = $post instanceof WP_Post ? $post : get_post();
+		if ( ! $post || 'publish' !== $post->post_status || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$type = CD_Directory_Types::get( $post->post_type );
+		if ( ! $type || empty( $type['facebook_autopost'] ) ) {
+			return;
+		}
+		global $wpdb;
+		$table  = CD_DB::table_name( $post->post_type );
+		$posted = (bool) $wpdb->get_var( $wpdb->prepare( "SELECT facebook_post_id FROM {$table} WHERE listing_id = %d", $post->ID ) ); // phpcs:ignore -- $table is derived from a registered post_type.
+		?>
+		<div class="cd-facebook-publish-action">
+			<button type="button" class="button cd-facebook-repost-button" data-post="<?php echo esc_attr( $post->ID ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( self::REPOST_ACTION ) ); ?>" data-posted="<?php echo $posted ? '1' : '0'; ?>">
+				<?php echo $posted ? esc_html__( 'Post to Facebook again', 'city-directory' ) : esc_html__( 'Post to Facebook now', 'city-directory' ); ?>
+			</button>
+			<span class="cd-facebook-repost-message" role="status"></span>
+		</div>
+		<?php
 	}
 
 	/**

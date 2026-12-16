@@ -664,13 +664,18 @@ body.cd-preview-open {
 	}
 }
 
-/* Post to Facebook again (administrators, listing edit screen). */
-.cd-facebook-repost {
-	margin: 8px 0 0;
+/* Post to Facebook again (administrators, in the Publish box on the listing edit screen). */
+.cd-facebook-publish-action {
+	clear: both;
+	margin: 0 0 12px;
 }
 .cd-facebook-repost-message {
-	margin-left: 8px;
+	display: block;
+	margin-top: 6px;
 	font-size: 13px;
+}
+.cd-facebook-repost-message:empty {
+	display: none;
 }
 .cd-facebook-repost-message.is-ok {
 	color: #1e7e34;

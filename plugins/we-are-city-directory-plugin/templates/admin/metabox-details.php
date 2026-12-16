@@ -54,7 +54,7 @@ $geocode_error = get_transient( 'cd_geocode_error_' . $post->ID );
 				<?php
 				printf(
 					/* translators: 1: a date and time; 2: Facebook's own error message */
-					esc_html__( 'Not posted to Facebook. Facebook refused the post on %1$s: %2$s. Fix this in Settings, then use the button below to try again.', 'city-directory' ),
+					esc_html__( 'Not posted to Facebook. Facebook refused the post on %1$s: %2$s. Fix this in Settings, then use the Facebook button in the Publish box to try again.', 'city-directory' ),
 					esc_html( mysql2date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $cd_fb_error['time'] ) ),
 					esc_html( $cd_fb_error['message'] )
 				);
@@ -66,12 +66,7 @@ $geocode_error = get_transient( 'cd_geocode_error_' . $post->ID );
 	<?php endif; ?>
 	<?php if ( current_user_can( 'manage_options' ) ) : ?>
 		<?php if ( 'publish' === $post->post_status ) : ?>
-			<p class="cd-facebook-repost">
-				<button type="button" class="button cd-facebook-repost-button" data-post="<?php echo esc_attr( $post->ID ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( CD_Facebook::REPOST_ACTION ) ); ?>" data-posted="<?php echo ! empty( $details['facebook_post_id'] ) ? '1' : '0'; ?>">
-					<?php echo ! empty( $details['facebook_post_id'] ) ? esc_html__( 'Post to Facebook again', 'city-directory' ) : esc_html__( 'Post to Facebook now', 'city-directory' ); ?>
-				</button>
-				<span class="cd-facebook-repost-message" role="status"></span>
-			</p>
+			<p class="description"><?php esc_html_e( 'To post it to Facebook again, use the button in the Publish box.', 'city-directory' ); ?></p>
 		<?php else : ?>
 			<p class="description"><?php esc_html_e( 'Publish the listing to post it to Facebook.', 'city-directory' ); ?></p>
 		<?php endif; ?>
