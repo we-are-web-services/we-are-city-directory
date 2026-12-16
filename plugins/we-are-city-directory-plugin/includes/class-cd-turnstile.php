@@ -29,6 +29,16 @@ class CD_Turnstile {
 		return trim( (string) get_option( 'cd_turnstile_secret_key', '' ) );
 	}
 
+	/**
+	 * Add Listing skips the check for people who can publish others' posts (administrators and
+	 * editors; David, 2026-12-15). They are trusted, and the bot this guards against makes ordinary
+	 * Subscriber accounts. Every other form, and every other user, is checked as before. The same
+	 * test hides the widget and skips the server check, so the two always agree.
+	 */
+	public static function is_exempt( $action ) {
+		return 'submit_listing' === $action && is_user_logged_in() && current_user_can( 'edit_others_posts' );
+	}
+
 	public static function is_configured() {
 		return '' !== self::site_key() && '' !== self::secret_key();
 	}
@@ -42,7 +52,7 @@ class CD_Turnstile {
 	 * @return true|WP_Error
 	 */
 	public static function verify_request( $expected_action ) {
-		if ( ! self::is_configured() ) {
+		if ( ! self::is_configured() || self::is_exempt( $expected_action ) ) {
 			return true;
 		}
 
@@ -87,7 +97,7 @@ class CD_Turnstile {
 	 * choose: nothing visible for most visitors, a checkbox for suspicious ones.
 	 */
 	public static function form_markup( $action ) {
-		if ( ! self::is_configured() ) {
+		if ( ! self::is_configured() || self::is_exempt( $action ) ) {
 			return '';
 		}
 		return sprintf(
