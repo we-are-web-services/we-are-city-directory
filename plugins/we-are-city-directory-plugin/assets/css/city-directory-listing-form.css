@@ -475,3 +475,8 @@
 .cd-listing-form-fields .cd-new-category .cd-new-category-message.is-error {
 	color: #b32d2e;
 }
+
+/* Cloudflare Turnstile under the Submit button on Add Listing. */
+.cd-submission-form .cd-turnstile {
+	margin-top: 12px;
+}
