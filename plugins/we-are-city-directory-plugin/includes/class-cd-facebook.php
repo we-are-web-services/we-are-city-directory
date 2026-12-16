@@ -46,9 +46,10 @@ class CD_Facebook {
 
 	/**
 	 * Fires on every real status transition, not on every save while already published (unlike
-	 * save_post, which fires regardless of whether the status actually changed) — that alone
-	 * still wouldn't stop a listing from posting twice if it's ever unpublished and republished,
-	 * so the real once-only guard is the existing facebook_post_id check below.
+	 * save_post, which fires regardless of whether the status actually changed). A listing posts
+	 * once, on its first publish. It posts again only when an administrator or editor sets it back
+	 * to Published after it was unpublished; the stored facebook_post_id is the once-only guard
+	 * for everything else (saving a published listing, automatic status changes).
 	 */
 	public static function maybe_post_on_publish( $new_status, $old_status, $post ) {
 		if ( 'publish' !== $new_status || 'publish' === $old_status ) {
@@ -69,7 +70,11 @@ class CD_Facebook {
 		// Not posted yet: the public Add form and the editors attach the Featured Image just after
 		// the status changes, so posting here would find no photo and fall back to a plain link post
 		// (Facebook then shows the site's logo). Wait until the whole save has finished.
-		self::$queue[ $post->ID ] = true;
+		// A listing that already has a Facebook post is posted again when an administrator or editor
+		// sets it back to Published from Draft, Pending or similar (David, 2026-12-15). Automatic
+		// status changes (Stripe plan changes, imports) never repost: they run with no such user.
+		$repost = 'new' !== $old_status && 'auto-draft' !== $old_status && is_user_logged_in() && current_user_can( 'edit_others_posts' );
+		self::$queue[ $post->ID ] = $repost || ! empty( self::$queue[ $post->ID ] );
 		if ( ! self::$queue_hooked ) {
 			self::$queue_hooked = true;
 			add_action( 'shutdown', array( __CLASS__, 'process_queue' ) );
@@ -86,9 +91,9 @@ class CD_Facebook {
 	 * are saved. Rechecks everything the status change checked, on the listing as it is now.
 	 */
 	public static function process_queue() {
-		$ids         = array_keys( self::$queue );
+		$ids         = self::$queue;
 		self::$queue = array();
-		foreach ( $ids as $id ) {
+		foreach ( $ids as $id => $repost ) {
 			$post = get_post( $id );
 			if ( ! $post || 'publish' !== $post->post_status ) {
 				continue;
@@ -96,7 +101,7 @@ class CD_Facebook {
 			global $wpdb;
 			$table   = CD_DB::table_name( $post->post_type );
 			$already = $wpdb->get_var( $wpdb->prepare( "SELECT facebook_post_id FROM {$table} WHERE listing_id = %d", $post->ID ) ); // phpcs:ignore -- $table is derived from a registered post_type, not request input.
-			if ( $already ) {
+			if ( $already && ! $repost ) {
 				continue;
 			}
 			self::publish_listing( $post );
