@@ -66,14 +66,41 @@ class CD_Facebook {
 			return;
 		}
 
-		global $wpdb;
-		$table   = CD_DB::table_name( $post->post_type );
-		$already = $wpdb->get_var( $wpdb->prepare( "SELECT facebook_post_id FROM {$table} WHERE listing_id = %d", $post->ID ) ); // phpcs:ignore -- $table is derived from a registered post_type, not request input.
-		if ( $already ) {
-			return;
+		// Not posted yet: the public Add form and the editors attach the Featured Image just after
+		// the status changes, so posting here would find no photo and fall back to a plain link post
+		// (Facebook then shows the site's logo). Wait until the whole save has finished.
+		self::$queue[ $post->ID ] = true;
+		if ( ! self::$queue_hooked ) {
+			self::$queue_hooked = true;
+			add_action( 'shutdown', array( __CLASS__, 'process_queue' ) );
 		}
+	}
 
-		self::publish_listing( $post );
+	/** Listings waiting for the end of the request, by ID. */
+	protected static $queue = array();
+
+	protected static $queue_hooked = false;
+
+	/**
+	 * Runs once the request is finished (shutdown): by now the listing's Featured Image and details
+	 * are saved. Rechecks everything the status change checked, on the listing as it is now.
+	 */
+	public static function process_queue() {
+		$ids         = array_keys( self::$queue );
+		self::$queue = array();
+		foreach ( $ids as $id ) {
+			$post = get_post( $id );
+			if ( ! $post || 'publish' !== $post->post_status ) {
+				continue;
+			}
+			global $wpdb;
+			$table   = CD_DB::table_name( $post->post_type );
+			$already = $wpdb->get_var( $wpdb->prepare( "SELECT facebook_post_id FROM {$table} WHERE listing_id = %d", $post->ID ) ); // phpcs:ignore -- $table is derived from a registered post_type, not request input.
+			if ( $already ) {
+				continue;
+			}
+			self::publish_listing( $post );
+		}
 	}
 
 	/**
